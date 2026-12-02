@@ -310,6 +310,12 @@ class Flow(Flow):
         return m.group(0) if m else None
 
     @staticmethod
+    def _speed_buff(frame) -> bool:
+        """Buff de velocidade ativo = ícone do sapato em QUALQUER posição da fileira de buffs do líder (0,98 com buff, <0,4 sem)."""
+        from nxb.vision import find
+        return bool(find(frame, "buff_speed", 0.8, (180, 110, 340, 65)))
+
+    @staticmethod
     def _chakra(frame):
         """Fração (0-1) da barra AZUL de chakra do líder (gasta ao usar skills; no Auto ele usa skills sempre que luta)."""
         band = frame[98:108, 194:415].astype(int)
@@ -344,8 +350,10 @@ class Flow(Flow):
                     zero = r["t"] if (r["t"] >= 30 and not self._repos_dir()) else None
                 elif r["ev"] == "reposicionado" and self._repos_dir():
                     want_v = bool(config.flow_get(self.name, "skill_velocidade_no_canto", True) and config.get("farm", "usar_skill_inicio"))
-                    same = r.get("direcao") == "+".join(self._repos_dir()) and bool(r.get("veloc", False)) == want_v
-                    zero = r["t"] if same else None   # aprende separado: com/sem velocidade no canto
+                    # aprende separado pelo buff REALMENTE ativo no canto (ícone do sapato); eventos antigos sem "buff" usam "veloc"
+                    had = r.get("buff", r.get("veloc", False))
+                    same = r.get("direcao") == "+".join(self._repos_dir()) and bool(had) == want_v
+                    zero = r["t"] if same else None
                 elif r["ev"] in ("sem_progresso", "auto_parado") and zero is not None:
                     zero = None                     # travou no caminho: tempo não representa o normal
                 elif r["ev"] == "target_aparece" and zero is not None:
@@ -397,10 +405,12 @@ class Flow(Flow):
         veloc = bool(config.flow_get(self.name, "skill_velocidade_no_canto", True) and config.get("farm", "usar_skill_inicio"))
         if veloc:   # trecho canto -> chefe SEMPRE com o buff de velocidade: o tempo até o chefe fica previsível
             ctx.click(*config.get("farm", "skill_inicio_botao")); ctx.stats.inc("skill_canto")
+            ctx.control.sleep(0.4)
+        buff = self._speed_buff(ctx.snap())     # ícone do sapato na fileira de buffs (posição varia): buff de velocidade ativo?
         self._ensure_auto(ctx)
         self._zero_t = time.monotonic()
         self._event(ctx, "reposicionado", direcao="+".join(self._repos_dir()), demora_s=round(self._zero_t - t_ini, 1),
-                    veloc=veloc)
+                    veloc=veloc, buff=buff)
 
     def _maybe_dash(self, ctx, enemies, now):
         """Usa a skill de dash pouco ANTES de entrar no andar final (o chefe ainda não apareceu), para entrar atacando."""

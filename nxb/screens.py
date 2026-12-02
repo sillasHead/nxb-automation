@@ -35,7 +35,9 @@ SCREENS: dict[str, Screen] = {
         ("tab_event", (0, 120, 1600, 110), 0.9), ("tab_special", (0, 120, 1600, 110), 0.9),
         ("tab_enhance", (0, 120, 1600, 110), 0.9)]),
     # Lista de estágios de uma missão (genérica: Roundup e afins). Título/lista variam; botões inferiores são fixos.
-    "stage_list": Screen("stage_list", min_match=2, alt=[[("pt/stage_next", (900, 740, 500, 160), 0.85), ("pt/stage_info", (760, 620, 300, 120), 0.85)]], anchors=[
+    "stage_list": Screen("stage_list", min_match=2, alt=[[("pt/stage_next", (900, 740, 500, 160), 0.85), ("pt/stage_info", (760, 620, 300, 120), 0.85)],
+                                                         # layout sem "Bônus de queda" (ex.: Ninja Card Evolution): Próximo + Insta-Achieve
+                                                         [("pt/stage_next", (900, 740, 500, 160), 0.85), ("stage_insta", (580, 740, 450, 160), 0.85)]], anchors=[
         ("stage_next", (900, 740, 500, 160), 0.85), ("stage_info", (760, 620, 300, 120), 0.85),
         ("stage_insta", (580, 740, 450, 160), 0.85)],
         forbidden=[(285, 775, 335, 100), (635, 775, 335, 100)]),   # Ticket Achieve, Insta-Achieve: proibidos até o usuário liberar
@@ -47,7 +49,8 @@ SCREENS: dict[str, Screen] = {
                                                      ("squad_change", (1220, 770, 300, 130), 0.9)],
                            forbidden=[(690, 795, 220, 95, "hearts")]),
     # Batalha (modo automático: botão inferior "Manual" <-> "Auto"). Âncoras: pausa e botão de golpe (fixos); o resto da tela varia muito.
-    "battle": Screen("battle", anchors=[("battle_pause", (1420, 150, 180, 200), 0.8), ("battle_attack", (1320, 640, 260, 260), 0.8)]),
+    "battle": Screen("battle", alt=[[("battle_pause_b", (1420, 150, 180, 200), 0.8), ("battle_attack", (1320, 640, 260, 260), 0.8)]],
+                     anchors=[("battle_pause", (1420, 150, 180, 200), 0.8), ("battle_attack", (1320, 640, 260, 260), 0.8)]),
     # Resultado da batalha (vitória): "Result" + "Touch"; há 2 telas seguidas (resumo e drops), ambas fecham tocando em "Touch".
     "result": Screen("result", alt=[[("result_title_b", (0, 40, 480, 180), 0.75), ("result_touch_b", (560, 760, 480, 140), 0.75)]],
                      anchors=[("result_title", (0, 30, 480, 200), 0.8), ("result_touch", (560, 760, 480, 140), 0.8)],
@@ -60,6 +63,9 @@ SCREENS: dict[str, Screen] = {
     # Recompensa de login diário (popup sobre a home; fecha tocando em qualquer lugar). ANTES de "home": a home escurecida casa por baixo.
     "login_bonus": Screen("login_bonus", anchors=[("login_bonus_title", (300, 40, 1000, 140), 0.85), ("login_bonus_note", (250, 700, 1100, 100), 0.85)],
                           tap_close=(800, 748)),
+    # Erro "Battle could not start" (503 storage_busy) sobre a seleção de squad. Os corações NÃO são gastos. Botão: "Tentar novamente".
+    # ANTES de squad_select (o squad escurecido aparece por baixo).
+    "battle_error": Screen("battle_error", anchors=[("err_battle_title", (520, 110, 560, 110), 0.85), ("pt/err_retry", (560, 660, 480, 110), 0.8)]),
     # "Defense Results" (popup após login: ataques à base enquanto offline). Fecha no botão OK (tocar no título NÃO fecha).
     "defense_results": Screen("defense_results", anchors=[("defense_title", (560, 180, 480, 120), 0.85), ("defense_sub", (560, 270, 480, 100), 0.85)],
                               close="defense_ok"),

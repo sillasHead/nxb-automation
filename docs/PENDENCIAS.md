@@ -81,3 +81,7 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [ ] Próximos testes combinados: (1) o usuário escolhe outra missão para testar o destravamento do Auto (direcional); (2) farm até gastar
       TODOS os corações (rodadas = 0) com coleta de LP quando faltar.
 - [ ] Lembrar o usuário de voltar o personagem forte no squad do Shura EX antes de farmar.
+- [ ] LIMITE DIÁRIO por estágio (ex.: "[Once-a-Day] Stage 1 (6/6)"): ler o contador (x/y) da linha do estágio por OCR antes do Próximo;
+      se esgotado, encerrar o fluxo com mensagem (não é erro). Ver como o jogo reage ao tocar Próximo num estágio esgotado.
+- [ ] Tela "Failed" (antes do Result na derrota): registrar quando aparecer de novo (reforço da detecção de derrota).
+- [ ] Testar a detecção de Auto parado pelo centro da tela num fluxo completo (até agora: destravamento manual ao vivo + análise dos frames).

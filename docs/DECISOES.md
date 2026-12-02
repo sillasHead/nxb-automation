@@ -205,3 +205,14 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   Shura EX antes de gastar (`stage_ok`).
 - Congelamento fora da batalha: `click_and_confirm` levanta GameFrozen se os toques não mudam NADA na imagem por travado_segundos -> para.
 - `direcional_segundos` configurável (destravamento do Auto).
+
+## Sessão 12 — Auto parado, 503, limites diários
+- AUTO PARADO observado ao vivo (Ninja Card Evolution, mapa SEM contador de inimigos — só inimigos genéricos): personagens parados ~3 min
+  com Auto ligado. Detecção por contador falhou (mapa sem contador). Nova detecção: CENTRO da tela (y130-660, x400-1200) com diferença
+  média < 2 entre amostras de 3 s por auto_parado_segundos (20 s). Medido: lutando 15-90; parado 0,2-1,5. Destravamento (Manual ->
+  direcional 4 direções -> Auto) aplicado ao vivo e FUNCIONOU (voltou a lutar, venceu com 27 s restantes).
+- Erro "Battle could not start — 503 storage_busy" (mesmo do print do irmão): tela `battle_error`, corações NÃO são gastos; o fluxo espera
+  5-15 s e toca "Tentar novamente" (até 5x, config [farm]).
+- Derrota: o jogo mostra "Failed" por instantes antes do Result (informação do usuário); a detecção usa a ausência de EXP no Result.
+- Incidente: um `run` interrompido pela interface continuou rodando em segundo plano (processo órfão) em paralelo com comandos manuais.
+  Sempre conferir processos python após interrupções (a trava de instância única não cobre scripts ad hoc).

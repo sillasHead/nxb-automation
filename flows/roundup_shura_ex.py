@@ -1,6 +1,7 @@
 """Farm da Roundup Mission, estágio "Super Difficulty [Shura EX]" (3 corações por rodada), em modo Auto.
 Decide SEMPRE pela tela atual (pode começar de qualquer lugar, inclusive no meio de uma batalha)."""
 import logging, re, time
+import cv2
 from nxb import config, ocr
 from nxb.engine import Flow
 from nxb.nav import go_home
@@ -36,6 +37,7 @@ def read_hearts(ctx):
 class Flow(Flow):
     name = "roundup_shura_ex"
     start = "identify"
+    user_selects_stage = False   # True em fluxos onde o USUÁRIO escolhe o estágio (a seleção de squad aberta é confiável)
 
     def __init__(self):
         self.results = Results()
@@ -52,7 +54,7 @@ class Flow(Flow):
                  self.results.wins, self.results.losses)
         if scr == "squad_select" and not self.stage_ok:
             return "squad_back"          # não sei de qual estágio é este squad: volta e escolhe o Shura EX antes de gastar
-        return {"battle": "battle", "result": "result", "squad_select": "squad", "stage_list": "stage",
+        return {"battle_error": "server_error", "battle": "battle", "result": "result", "squad_select": "squad", "stage_list": "stage",
                 "loading": "wait_transition", None: "wait_transition"}.get(scr, "to_roundup")
 
     def state_wait_transition(self, ctx):
@@ -124,15 +126,39 @@ class Flow(Flow):
             ctx.allow = set()
         if not ok:
             raise RuntimeError("OK da seleção de squad não iniciou a batalha.")
-        self.rounds += 1; self.stage_ok = False
+        self.rounds += 1; self.stage_ok = self.user_selects_stage
         ctx.stats.inc("rounds_started")
         log.info("Rodada %d iniciada (corações antes: %s).", self.rounds, have)
+        return "wait_battle_start"
+
+    def state_server_error(self, ctx):
+        """503 "Battle could not start": corações NÃO foram gastos. Espera um pouco e toca "Tentar novamente" (até N vezes)."""
+        import random
+        n = getattr(self, "_err503", 0) + 1; self._err503 = n
+        lim = config.get("farm", "erro_servidor_tentativas")
+        if n > lim:
+            raise RuntimeError(f"Servidor ocupado (503) {lim} vezes seguidas: parei. Tente mais tarde.")
+        wait = random.uniform(*config.get("farm", "erro_servidor_espera_s"))
+        log.warning("Erro 503 (servidor ocupado), tentativa %d/%d: tento de novo em %.0f s.", n, lim, wait)
+        ctx.stats.inc("server_503")
+        ctx.control.sleep(wait)
+        m = find_any(ctx.snap(), "err_retry", 0.8)
+        if m:
+            ctx.allow = {"hearts"}               # "Tentar novamente" reinicia a batalha (gasta corações se der certo)
+            try:
+                ctx.click(*m.center)
+            finally:
+                ctx.allow = set()
         return "wait_battle_start"
 
     def state_wait_battle_start(self, ctx):
         end = time.monotonic() + 60
         while time.monotonic() < end:
-            if ctx.screen() == "battle":
+            scr = ctx.screen()
+            if scr == "battle_error":
+                return "server_error"
+            if scr == "battle":
+                self._err503 = 0
                 return "battle"
             ctx.control.sleep(1.5)
         raise RuntimeError("A batalha não começou em 60 s.")
@@ -164,7 +190,7 @@ class Flow(Flow):
 
     def _unstick(self, ctx):
         """Auto "parado": Manual -> mexe o direcional em algumas direções -> Auto (sugestão do usuário)."""
-        log.warning("Auto parece parado (contador de inimigos sem mudar). Manual -> direcional -> Auto.")
+        log.warning("Auto parado (personagens sem se mover). Manual -> direcional -> Auto.")
         ctx.stats.inc("unstick")
         if self._mode(ctx) == "auto":
             ctx.click(*AUTO_BTN); ctx.control.sleep(1.0)
@@ -175,11 +201,14 @@ class Flow(Flow):
         self._ensure_auto(ctx)
 
     def state_battle(self, ctx):
+        """Acompanha a batalha: Auto ligado (confere a cada 30 s), Auto PARADO e congelamento.
+        Auto parado = o CENTRO da tela quase não se move (dif. média < 2 entre amostras a cada 3 s) por auto_parado_segundos.
+        Medido: lutando 15-90; parado < 1,5 por ~3 min (mapa sem contador de inimigos). Funciona em qualquer mapa."""
         self._ensure_auto(ctx)
         t0 = time.monotonic(); last_auto = t0
         stuck_lim = config.get("farm", "auto_parado_segundos"); frozen_lim = config.get("farm", "travado_segundos")
-        enemies, enemies_t = self._enemies(ctx), time.monotonic()
-        prev, same_since = ctx.frame.copy(), time.monotonic()
+        prev_full, same_since = ctx.frame.copy(), time.monotonic()
+        prev_c, still_since = ctx.frame[130:660, 400:1200].copy(), None
         while True:
             scr = ctx.screen()
             if scr != "battle":
@@ -188,18 +217,22 @@ class Flow(Flow):
             now = time.monotonic()
             if now - t0 > 420:
                 raise RuntimeError("Batalha passou de 7 min.")
-            # imagem idêntica por muito tempo = jogo congelado (a batalha sempre anima)
-            if changed(prev, ctx.frame, thresh=0.3):
-                prev, same_since = ctx.frame.copy(), now
+            # tela INTEIRA idêntica (nem o cronômetro muda) = jogo congelado
+            if changed(prev_full, ctx.frame, thresh=0.3):
+                prev_full, same_since = ctx.frame.copy(), now
             elif now - same_since > frozen_lim:
                 raise RuntimeError(f"Batalha congelada: imagem idêntica por {frozen_lim} s (jogo/BlueStacks travado?).")
-            if now - last_auto > 30:                       # o Auto continua ligado?
+            # centro sem movimento = personagens parados (Auto "bugado")
+            c = ctx.frame[130:660, 400:1200]
+            if float(cv2.absdiff(c, prev_c).mean()) < 2.0:
+                still_since = still_since or now
+                if now - still_since >= stuck_lim:
+                    self._unstick(ctx); still_since = None; last_auto = time.monotonic()
+            else:
+                still_since = None
+            prev_c = c.copy()
+            if now - last_auto > 30:
                 self._ensure_auto(ctx); last_auto = now
-            e = self._enemies(ctx)
-            if e and e != enemies:
-                enemies, enemies_t = e, now
-            elif now - enemies_t > stuck_lim and enemies != "0/4":
-                self._unstick(ctx); enemies_t = time.monotonic()
             ctx.control.sleep(3.0)
 
     def state_after_battle(self, ctx):

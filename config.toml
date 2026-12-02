@@ -33,10 +33,18 @@ bipe_ao_parar = true             # bipe quando o script para por algo que exige 
 rodadas = 3                      # rodadas por execução (0 = sem limite, até faltar coração ou você parar)
 esperar_coracoes = true          # faltou coração: true = espera recuperar; false = encerra
 aceitar_lp_armazenado = true     # faltou coração (e no fim): aceita o LP guardado em "Coleta de recursos" (grátis)
-auto_parado_segundos = 75        # batalha em Auto sem o contador de inimigos mudar por N s -> Manual, mexe o direcional, Auto de novo
-direcional_segundos = 1.0        # quanto tempo segurar o direcional em cada direção ao destravar (cima, direita, baixo, esquerda)
+auto_parado_segundos = 20        # AUTO PARADO: personagens sem se mover no centro da tela por N s -> Manual, direcional, Auto de novo
+direcional_segundos = 1.0        # DESTRAVAR O AUTO: quando o personagem fica parado mesmo no Auto, o script passa para Manual e
+                                 # anda com o direcional para cima, direita, baixo e esquerda; este é o tempo (s) andando em CADA
+                                 # direção (4 direções => 4x este valor). Depois volta para Auto. Aumente se ele não sair do lugar.
+erro_servidor_tentativas = 5      # "Battle could not start (503)": quantas vezes tocar "Tentar novamente" antes de parar
+erro_servidor_espera_s = [5, 15]  # espera aleatória antes de cada nova tentativa (o servidor está ocupado)
 travado_segundos = 60            # imagem IDÊNTICA por N s (na batalha, ou após toques sem efeito em qualquer tela) -> travado: para
 
 [fluxo.roundup_shura_ex]
 custo_coracoes = 3               # corações por rodada (0 = fluxo que não gasta corações: sem checagem nem coleta de LP)
 rodadas = 3
+
+[fluxo.repetir_selecionado]
+custo_coracoes = 3               # corações do estágio que VOCÊ deixar selecionado (confira na lista antes de rodar)
+rodadas = 5

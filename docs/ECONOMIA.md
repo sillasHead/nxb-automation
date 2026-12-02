@@ -20,8 +20,8 @@ Indicadores:
 ## Medições
 | Missão | C | T (s) | Vitórias | R por vitória | Observação |
 |---|---|---|---|---|---|
-| Roundup — Shura EX | 3 | ~150 (batalha ~100-130) | ~60-70% | ~40000-43000 (item laranja) + 2 cristais x5 | gasto ~70♥/h |
-| Roundup — Estágio 4 | 20 | ~75-90 (batalha 43 s) | 1/2 (1 derrota por tempo antes) | 97500 + 6 cristais x5 | 2/12: 1 vitória medida |
+| Roundup — Shura EX | 3 | ~150 (batalha ~100-130) | ~60-70% (≈30 rodadas) | média ≈40.600 (31k-49k, 33 vitórias) + 2 cristais x5 | gasta ~70♥/h |
+| Roundup — Estágio 4 | 20 | ~100 (batalha 43-49 s) | 5/6 (4/4 seguidas) | média ≈85.500 (73.500 ou 97.500) + 6 cristais x5 | gasta ~720♥/h |
 | Roundup — Estágio 2 | 5 | rápido | — | inconsistente (irmão) | descartado |
 
 ## Conta 20♥ x 3♥ (2/12, item laranja; Shura EX 70% de vitória, Estágio 4 ~100%)
@@ -36,3 +36,9 @@ Indicadores:
 - Farm contínuo (corações limitam): Shura EX (3♥) rende 2,2-3,3x mais POR CORAÇÃO que o Estágio 4 (20♥), se o 20♥ der 2-3x.
 - Sessão curta com corações sobrando: misturar 20♥ pode render mais por HORA (depende de T do 20♥ — medir).
 - Pendente: medir T e R do Estágio 4 numa vitória; ler a quantidade de drop por OCR na tela de resultado para R automático.
+
+## Fatos confirmados (2/12, 16:45)
+- "Aceite" do LP armazenado enche SÓ até o máximo de corações (aceitável +20 com 112 armazenados). O resto fica guardado.
+- Recalculado com os dados reais: Shura EX ≈ 0,65 x 40.600 / 3 ≈ **8.800/♥** e ≈ 0,65 x 40.600 x 24 ≈ **0,63 M/h**;
+  Estágio 4 ≈ 0,9 x 85.500 / 20 ≈ **3.850/♥** e ≈ 0,9 x 85.500 x 36 ≈ **2,8 M/h**. (Shura 2,3x por coração; Estágio 4 4,4x por hora.)
+- Drop agora é lido por OCR em toda vitória: logs/drops.jsonl e stats "drop_total" (base para o teste de 1 h por estratégia).

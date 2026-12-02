@@ -656,6 +656,22 @@ class Flow(Flow):
         t = " ".join(w.norm for w in ocr.read(frame, (0, 200, 760, 600)))
         return any(k in t for k in ("exp", "nivel", "niveldojogador", "playerlevel", "level"))
 
+    def _read_drop(self, ctx):
+        """Quantidade do item principal (1º ícone da tela de drops, ex. "x97500") -> stats e logs/drops.jsonl (economia real)."""
+        if getattr(self, "_drop_done", None) == self.rounds:
+            return
+        t = "".join(w.text for w in ocr.read(ctx.frame, (690, 255, 150, 145), scale=2.0)).replace(",", "").replace(".", "")
+        m = re.search(r"(\d{4,6})", t)
+        if not m:
+            return
+        qty = int(m.group(1)); self._drop_done = self.rounds
+        ctx.stats["drop_total"] = ctx.stats.get("drop_total", 0) + qty
+        import json
+        with open(ctx_root() / "logs" / "drops.jsonl", "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "fluxo": self.name, "rodada": self.rounds,
+                                 "qtd": qty, "custo": self.cost}) + "\n")
+        log.info("Drop: x%d (total nesta execução: x%d).", qty, ctx.stats["drop_total"])
+
     def state_result(self, ctx):
         if not self.counted and not getattr(self, "_battle_seen", False):
             self.counted = True   # resultado de uma batalha que este fluxo não acompanhou (ex.: começou no meio): não conta
@@ -673,6 +689,7 @@ class Flow(Flow):
             if ctx.screen() != "result":
                 break
             ctx.failure_shot(f"{self.name}_r{self.rounds}_tela{i + 1}", sub="resultados")   # recompensas, para comparar missões
+            self._read_drop(ctx)
             ctx.click(*TOUCH); ctx.control.sleep(2.5)
         return "identify"
 

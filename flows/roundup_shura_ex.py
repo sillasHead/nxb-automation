@@ -349,9 +349,12 @@ class Flow(Flow):
                 elif r["ev"] == "inimigos" and str(r.get("valor", "")).startswith("0/"):
                     zero = r["t"] if (r["t"] >= 30 and not self._repos_dir()) else None
                 elif r["ev"] == "reposicionado" and self._repos_dir():
-                    want_v = bool(config.flow_get(self.name, "skill_velocidade_no_canto", True) and config.get("farm", "usar_skill_inicio"))
-                    # aprende separado pelo buff REALMENTE ativo no canto (ícone do sapato); eventos antigos sem "buff" usam "veloc"
-                    had = r.get("buff", r.get("veloc", False))
+                    # aprende separado pelo buff de velocidade REALMENTE ativo no canto (ícone do sapato) — o Auto também usa a
+                    # skill, então o estado varia; vale o estado medido NESTA batalha (self._buff_now)
+                    want_v = bool(getattr(self, "_buff_now", False))
+                    if "buff" not in r:
+                        continue           # medições antigas (sem o estado do buff) não servem
+                    had = r["buff"]
                     same = r.get("direcao") == "+".join(self._repos_dir()) and bool(had) == want_v
                     zero = r["t"] if same else None
                 elif r["ev"] in ("sem_progresso", "auto_parado") and zero is not None:
@@ -362,8 +365,8 @@ class Flow(Flow):
         if gaps:
             import statistics
             base = statistics.median(gaps)
-        else:   # sem medições ainda: no modo canto o trecho é curto (medido ~5 s sem velocidade)
-            base = 5.0 if self._repos_dir() else config.get("farm", "dash_atraso_padrao_s")
+        else:   # sem medições deste caso ainda: valores típicos medidos (canto->chefe ~5,4-8,3 s com buff, 4-9 s sem)
+            base = (6.0 if getattr(self, "_buff_now", False) else 7.0) if self._repos_dir() else config.get("farm", "dash_atraso_padrao_s")
         return max(0.0, base - lead), len(gaps)
 
     def _repos_dir(self):
@@ -407,6 +410,7 @@ class Flow(Flow):
             ctx.click(*config.get("farm", "skill_inicio_botao")); ctx.stats.inc("skill_canto")
             ctx.control.sleep(0.4)
         buff = self._speed_buff(ctx.snap())     # ícone do sapato na fileira de buffs (posição varia): buff de velocidade ativo?
+        self._buff_now = buff
         self._ensure_auto(ctx)
         self._zero_t = time.monotonic()
         self._event(ctx, "reposicionado", direcao="+".join(self._repos_dir()), demora_s=round(self._zero_t - t_ini, 1),
@@ -425,7 +429,8 @@ class Flow(Flow):
             return
         if not hasattr(self, "_dash_wait"):
             self._dash_wait, n = self._dash_delay()
-            log.info("Dash: vou usar %.1f s após o 0/N (aprendido de %d batalhas).", self._dash_wait, n)
+            log.info("Dash: vou usar %.1f s após o canto/0/N (buff de velocidade %s; aprendido de %d batalhas).",
+                     self._dash_wait, "ativo" if getattr(self, "_buff_now", False) else "inativo", n)
         boss_here = getattr(self, "_tg_now", False)
         if now - self._zero_t >= self._dash_wait or boss_here:   # reserva: o chefe apareceu antes do previsto -> dash já
             self._dash_done = True

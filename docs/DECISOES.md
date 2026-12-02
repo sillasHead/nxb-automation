@@ -309,3 +309,6 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - A skill de velocidade torna variável o tempo canto -> chefe (efeito ativo ou não). Solução: skill_velocidade_no_canto (usa de novo após o
   canto) e aprendizado do tempo separado por "veloc" no evento reposicionado. As primeiras batalhas com o modo novo usam a reserva
   (chefe apareceu -> dash) até haver medições.
+- Buff de velocidade (usuário): tem duração em segundos e o próprio Auto usa a skill; a duração pode aumentar com o nível da carta.
+  O tempo do dash é aprendido SEPARADO pelo estado real do buff no canto (ícone do sapato, `_speed_buff`); mediana das últimas 12
+  batalhas de cada caso (adapta-se a mudanças). Medido com buff: canto->chefe 5,4-8,3 s. Usuário viu o dash certo na última rodada.

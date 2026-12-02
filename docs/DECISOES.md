@@ -306,3 +306,6 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   Telas level_up e fame registradas (popups prioritários). Checagem dos recentes agora pelos X dos cards (texto da miniatura confundia).
 - 1º sucesso completo do canto (usuário, -20° ±50°): foi ao canto certinho. 0/4 ainda ~2,6 s atrasado (fase rápida cobria só ~40% do
   tempo): janela da fase rápida 1 s -> 5 s (na fase 1/N a batalha não termina).
+- A skill de velocidade torna variável o tempo canto -> chefe (efeito ativo ou não). Solução: skill_velocidade_no_canto (usa de novo após o
+  canto) e aprendizado do tempo separado por "veloc" no evento reposicionado. As primeiras batalhas com o modo novo usam a reserva
+  (chefe apareceu -> dash) até haver medições.

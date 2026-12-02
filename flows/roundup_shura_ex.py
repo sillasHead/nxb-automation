@@ -343,7 +343,9 @@ class Flow(Flow):
                 elif r["ev"] == "inimigos" and str(r.get("valor", "")).startswith("0/"):
                     zero = r["t"] if (r["t"] >= 30 and not self._repos_dir()) else None
                 elif r["ev"] == "reposicionado" and self._repos_dir():
-                    zero = r["t"] if r.get("direcao") == "+".join(self._repos_dir()) else None
+                    want_v = bool(config.flow_get(self.name, "skill_velocidade_no_canto", True) and config.get("farm", "usar_skill_inicio"))
+                    same = r.get("direcao") == "+".join(self._repos_dir()) and bool(r.get("veloc", False)) == want_v
+                    zero = r["t"] if same else None   # aprende separado: com/sem velocidade no canto
                 elif r["ev"] in ("sem_progresso", "auto_parado") and zero is not None:
                     zero = None                     # travou no caminho: tempo não representa o normal
                 elif r["ev"] == "target_aparece" and zero is not None:
@@ -394,7 +396,8 @@ class Flow(Flow):
                 ctx.ptr.hold_drag(jx, jy, jx + 110 * dx, jy + 110 * dy, hold=secs)
         self._ensure_auto(ctx)
         self._zero_t = time.monotonic()
-        self._event(ctx, "reposicionado", direcao="+".join(self._repos_dir()), demora_s=round(self._zero_t - t_ini, 1))
+        self._event(ctx, "reposicionado", direcao="+".join(self._repos_dir()), demora_s=round(self._zero_t - t_ini, 1),
+                    veloc=veloc)
 
     def _maybe_dash(self, ctx, enemies, now):
         """Usa a skill de dash pouco ANTES de entrar no andar final (o chefe ainda não apareceu), para entrar atacando."""

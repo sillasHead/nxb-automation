@@ -57,7 +57,11 @@ travado_segundos = 60            # imagem IDÊNTICA por N s (na batalha, ou apó
 
 # Farm da Roundup Mission no estágio Super Difficulty [Shura EX] (o script navega sozinho até o estágio).
 [fluxo.roundup_shura_ex]
-custo_coracoes = 3               # corações por rodada (0 = fluxo que não gasta corações: sem checagem nem coleta de LP)
+custo_coracoes = 3
+dash_reposicionar_direcao = "baixo-direita"   # ao chegar a 0/4, corre até este canto antes de seguir no Auto (tempo do dash fica constante)
+                                              # opções: "cima" "baixo" "esquerda" "direita" "cima-direita" "cima-esquerda" "baixo-direita" "baixo-esquerda"
+dash_reposicionar_s = 3.0                     # segundos correndo até o canto
+dash_apos_canto_s = 0.0                       # espera entre chegar ao canto e usar o dash (0 = na hora, virado para a saída)               # corações por rodada (0 = fluxo que não gasta corações: sem checagem nem coleta de LP)
 rodadas = 3
 
 # "Repetir o estágio selecionado": para QUALQUER missão sem fluxo próprio. Abra a lista de estágios da missão, deixe o

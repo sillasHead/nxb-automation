@@ -23,6 +23,8 @@ STATUS = "em teste"
 HEARTS_ROI = (465, 20, 135, 48)   # só "31/33" (sem o ícone e sem o cronômetro acima); lido ampliado 2.5x
 AUTO_BTN = (797, 833)
 JOYSTICK = (250, 722)
+DIRECOES = {"cima": (0, -1), "baixo": (0, 1), "esquerda": (-1, 0), "direita": (1, 0), "cima-direita": (0.71, -0.71),
+            "cima-esquerda": (-0.71, -0.71), "baixo-direita": (0.71, 0.71), "baixo-esquerda": (-0.71, 0.71)}
 ULT_ROI = (1400, 420, 200, 240)    # botão da ultimate (abaixo do "+"); pronta = desenho completo             # centro do direcional da batalha
 TOUCH = (800, 840)
 COLLECT_BTN = (940, 810)          # "Coleta de recursos" na tela inicial
@@ -243,7 +245,9 @@ class Flow(Flow):
                 elif fluxo != self.name:
                     continue
                 elif r["ev"] == "inimigos" and str(r.get("valor", "")).startswith("0/"):
-                    zero = r["t"] if r["t"] >= 30 else None
+                    zero = r["t"] if (r["t"] >= 30 and not self._repos_dir()) else None
+                elif r["ev"] == "reposicionado" and self._repos_dir():
+                    zero = r["t"]
                 elif r["ev"] == "target_aparece" and zero is not None:
                     gaps.append(r["t"] - zero); zero = None
         gaps = [g for g in gaps if g >= 2][-12:]
@@ -254,10 +258,35 @@ class Flow(Flow):
             base = config.get("farm", "dash_atraso_padrao_s")
         return max(0.0, base - lead), len(gaps)
 
+    def _repos_dir(self):
+        return config.flow_get(self.name, "dash_reposicionar_direcao", None)
+
+    def _reposition(self, ctx):
+        """Ao chegar a 0/N: Manual -> corre até o canto (direção configurada) -> Auto. Assim o caminho até o andar final começa
+        sempre do mesmo lugar e o tempo até o chefe fica constante."""
+        d = DIRECOES[self._repos_dir()]
+        secs = config.flow_get(self.name, "dash_reposicionar_s", 3.0)
+        if self._mode(ctx) == "auto":
+            ctx.click(*AUTO_BTN); ctx.control.sleep(0.6)
+        jx, jy = JOYSTICK
+        ctx.ptr.hold_drag(jx, jy, jx + 90 * d[0], jy + 90 * d[1], hold=secs)
+        self._zero_t = time.monotonic()
+        self._event(ctx, "reposicionado", direcao=self._repos_dir())
+        # Medido: do canto até o chefe aparecer leva só 1,4-2,9 s (o canto fica junto da saída). Então o dash vai LOGO após o
+        # canto, ainda no Manual e virado para a saída, e só depois volta o Auto.
+        if config.get("farm", "usar_dash_final"):
+            ctx.control.sleep(config.flow_get(self.name, "dash_apos_canto_s", 0.0))
+            ctx.click(*config.get("farm", "dash_botao")); self._dash_done = True
+            ctx.stats.inc("dash"); self._event(ctx, "dash", atraso=round(time.monotonic() - self._zero_t, 1), motivo="apos_canto")
+        self._ensure_auto(ctx)
+
     def _maybe_dash(self, ctx, enemies, now):
         """Usa a skill de dash pouco ANTES de entrar no andar final (o chefe ainda não apareceu), para entrar atacando."""
         if not config.get("farm", "usar_dash_final") or self._dash_done or self._zero_t is None:
             return
+        if self._repos_dir() and not getattr(self, "_repos_done", False):
+            self._repos_done = True
+            self._reposition(ctx); return
         if not hasattr(self, "_dash_wait"):
             self._dash_wait, n = self._dash_delay()
             log.info("Dash: vou usar %.1f s após o 0/N (aprendido de %d batalhas).", self._dash_wait, n)
@@ -330,7 +359,7 @@ class Flow(Flow):
         prev_c, still_since = ctx.frame[130:660, 400:1200].copy(), None
         enemies, target = None, False
         self._sig, progress_t = None, t0
-        self._zero_t = None; self._dash_done = False
+        self._zero_t = None; self._dash_done = False; self._repos_done = False
         self._event(ctx, "inicio")
         while True:
             scr = ctx.screen()

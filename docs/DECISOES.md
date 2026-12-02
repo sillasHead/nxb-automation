@@ -260,3 +260,7 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - "Battle verification pending" (503 ao ENVIAR o resultado; "Your recording is saved... choose Retire"): tela battle_verification,
   fecha no X (Tentar novamente some e volta, segundo o usuário). Amostra assets/samples/battle_verification_pending.png.
 - 2ª vez que um `run` interrompido pela interface continuou rodando: sempre matar processos "-I -" após interrupção.
+- Reposicionamento no canto (baixo-direita, ideia do usuário), 3 rodadas, 3 vitórias: 0/4 -> canto leva ~9-10 s (3 s correndo +
+  trocas de modo/OCR); canto -> chefe aparece em 2,9 / 1,6 / 1,4 s (consistente e curto: o canto fica junto da saída).
+  Decisão: dash LOGO após o canto, ainda no Manual (virado para a saída), depois Auto. Falso "sem progresso" visto 1x (2/4, 30 s entre
+  andares, chakra cheio) — inofensivo, mas observar.

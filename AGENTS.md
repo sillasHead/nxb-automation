@@ -25,7 +25,7 @@ cria .venv, instala `requirements.txt` e roda `doctor`) e `run.bat <comando>`. S
 **Interface (usuário final): `NxB.bat`** = `pythonw -m nxb gui` (nxb/gui.py, Tkinter). Ela só observa/comanda: o farm roda em processo
 separado (`python -m nxb run <fluxo>`, sem console); status por `logs/run_state.json` (heartbeat de 2 s), log por `logs/nxb.log`,
 pausar/parar por `logs/control_cmd.txt` ("pause"/"resume"/"stop", lido por `Control._file_loop`), configurações gravadas em
-`config.local.toml` (só o que o usuário mudou). Novas opções para o usuário: acrescentar em `SETTINGS` (gui.py); novas estatísticas no painel:
+`config.local.toml` (só o que o usuário mudou). Abas: Farm, Log, Arquivos (lista `FILES`), Configurações. Novas opções para o usuário: acrescentar em `SETTINGS` (gui.py); novas estatísticas no painel:
 gravar em `ctx.stats` e mostrar em `App._refresh`.
 `.venv\Scripts\python -m nxb` (sem argumentos = menu de fluxos) `| gui | doctor | audit | frame NOME | record --every 5 --max 300 | snap [--out f] [--roi X Y W H] | template NOME X Y W H | click X Y | run <fluxo> [--allow-premium]`
 Pausar/retomar: Ctrl+Alt+P. Parar: Ctrl+Alt+S. Fluxos em `flows/`: `start` (abrir jogo até a home) e `roundup_shura_ex` (farm).

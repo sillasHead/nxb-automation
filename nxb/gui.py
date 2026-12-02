@@ -5,7 +5,7 @@ não afeta o farm, e um farm iniciado pelo terminal também aparece aqui.
 - Status ao vivo: logs/run_state.json (o farm grava a cada 2 s).  - Log: logs/nxb.log (lido incrementalmente).
 - Pausar/Parar: grava "pause" / "resume" / "stop" em logs/control_cmd.txt (lido pelo farm; ver nxb/control.py).
 - Configurações: gravadas em config.local.toml (desta máquina, fora do GitHub). O farm relê a cada rodada."""
-import json, os, subprocess, sys, time, tomllib
+import json, os, re, subprocess, sys, time, tomllib
 import tkinter as tk
 from datetime import datetime
 from tkinter import ttk, messagebox
@@ -149,34 +149,84 @@ def fmt_dur(s):
 
 
 # ---------------------------------------------------------------- janela
+BG, CARD, BORDER, TEXT, MUTED = "#f4f5f7", "#ffffff", "#dfe3e8", "#1f2328", "#6a737d"
+GREEN, GREEN_SOFT, AMBER, AMBER_SOFT, RED, BLUE, GREY = "#2e7d32", "#e8f5e9", "#b26a00", "#fff4e0", "#c62828", "#1565c0", "#616161"
+SEL_BG = "#eef6ee"
+F = "Segoe UI"
+
+FILES = [   # aba Arquivos: (título, caminho, descrição)
+    ("Log completo", LOG_FILE, "Tudo o que o script fez, com horário. É o primeiro lugar para entender uma parada."),
+    ("Prints de falhas", LOGS / "failures", "A tela no momento de cada erro."),
+    ("Prints de derrotas", LOGS / "derrotas", "A tela de cada derrota."),
+    ("Telas a ensinar", LOGS / "unknown", "Telas que o script não reconheceu, com o texto lido nelas. Mostre-as para ensinar o script."),
+    ("Level up e fama", LOGS / "resultados", "Telas de subida de nível e de fama vistas depois das batalhas."),
+    ("Mudanças de tela", LOGS / "drift", "Telas que mudaram um pouco (atualização do jogo?). Se crescer muito, avise."),
+    ("Drops", LOGS / "drops.jsonl", "Quantidade do item obtida em cada vitória."),
+    ("Execuções", LOGS / "stats.jsonl", "Resumo de cada execução: rodadas, vitórias, tempo, destravamentos..."),
+]
+FEED_WORDS = ("VITÓRIA (", "DERROTA (", "Coleta:", "Iniciado '", "Interrompido", "concluído", "Pausado pela", "Retomado pela", "Parar pedido", "Parei:")
+FEED_SKIP = ("Possível mudança de UI",)   # aviso técnico frequente: fica só no Log
+
+
+def _shade(c, f=0.88):
+    r, g, b = (int(c[i:i + 2], 16) for i in (1, 3, 5))
+    return "#%02x%02x%02x" % (int(r * f), int(g * f), int(b * f))
+
+
+def flat_button(parent, text, cmd, bg, fg="white", big=False):
+    b = tk.Button(parent, text=text, command=cmd, bg=bg, fg=fg, activebackground=_shade(bg), activeforeground=fg, relief="flat",
+                  bd=0, cursor="hand2", font=(F, 11 if big else 10, "bold"), padx=20 if big else 14, pady=9 if big else 6,
+                  disabledforeground="#a9aeb4", highlightthickness=0)
+    b._bg, b._fg = bg, fg
+    b.bind("<Enter>", lambda e: b["state"] != "disabled" and b.config(bg=_shade(b._bg)))
+    b.bind("<Leave>", lambda e: b["state"] != "disabled" and b.config(bg=b._bg))
+    return b
+
+
+def set_enabled(b, on):
+    if on and b["state"] == "disabled": b.config(state="normal", bg=b._bg)
+    elif not on and b["state"] != "disabled": b.config(state="disabled", bg="#e9ecef")
+
+
+def card(parent, **kw):
+    return tk.Frame(parent, bg=CARD, highlightbackground=BORDER, highlightcolor=BORDER, highlightthickness=1, **kw)
+
+
+def lbl(parent, text="", size=10, bold=False, fg=TEXT, bg=CARD, **kw):
+    return tk.Label(parent, text=text, font=(F, size, "bold" if bold else "normal"), fg=fg, bg=bg, justify="left", anchor="w", **kw)
+
+
 class App:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.proc = None          # farm iniciado por esta janela
         self.stop_asked = None    # quando pedimos para parar (para oferecer o "forçar")
+        self.started_at = 0.0
         self.log_pos = None
         self.flows = self._discover()
         self.prefs = self._load_prefs()
-        root.title("NxB Automation")
-        root.geometry("1060x720"); root.minsize(900, 600)
-        style = ttk.Style()
-        style.configure("TButton", padding=(10, 6))
-        style.configure("Big.TButton", font=("Segoe UI", 11, "bold"), padding=(14, 8))
-        style.configure("H.TLabel", font=("Segoe UI", 11, "bold"))
-        style.configure("Small.TLabel", foreground="#666")
-        nb = ttk.Notebook(root); nb.pack(fill="both", expand=True, padx=8, pady=8)
-        self.tab_farm = ttk.Frame(nb, padding=8); nb.add(self.tab_farm, text="  Farm  ")
-        self.tab_cfg = ttk.Frame(nb, padding=12); nb.add(self.tab_cfg, text="  Configurações  ")
-        self._build_farm(); self._build_cfg()
+        self.sel = 0
+        root.title("NxB Automation"); root.configure(bg=BG)
+        root.geometry("1200x780"); root.minsize(1000, 640)
+        st = ttk.Style()
+        st.configure("TNotebook", background=BG, borderwidth=0)
+        st.configure("TNotebook.Tab", padding=(18, 7), font=(F, 10))
+        st.configure("Card.TCheckbutton", background=CARD, font=(F, 10))
+        st.configure("Bg.TCheckbutton", background=BG, font=(F, 10))
+        nb = ttk.Notebook(root); nb.pack(fill="both", expand=True, padx=10, pady=10); self.nb = nb
+        self.tab_farm, self.tab_log, self.tab_files, self.tab_cfg = (tk.Frame(nb, bg=BG) for _ in range(4))
+        for fr, name in ((self.tab_farm, "Farm"), (self.tab_log, "Log"), (self.tab_files, "Arquivos"), (self.tab_cfg, "Configurações")):
+            nb.add(fr, text=f"  {name}  ")
+        nb.bind("<<NotebookTabChanged>>", lambda e: self.nb.select() == str(self.tab_files) and self._refresh_files())
+        self._build_farm(); self._build_log(); self._build_files(); self._build_cfg()
         self._load_log_tail()
         self.tick()
 
     # ------------------------------------------------------------ dados
     def _discover(self):
         from .menu import discover
-        fl = discover()
         order = {"farm_alternado": 0, "roundup_shura_ex": 1, "roundup_estagio4": 2, "repetir_selecionado": 3, "start": 9}
-        return sorted(fl, key=lambda f: order.get(f["id"], 5))
+        return sorted(discover(), key=lambda f: order.get(f["id"], 5))
 
     def _load_prefs(self):
         try: return json.loads(GUI_PREFS.read_text(encoding="utf-8"))
@@ -187,82 +237,251 @@ class App:
         except OSError: pass
 
     def selected(self):
-        sel = self.lst.curselection()
-        return self.flows[sel[0]] if sel else None
+        return self.flows[self.sel] if self.flows else None
 
     # ------------------------------------------------------------ aba Farm
     def _build_farm(self):
         t = self.tab_farm
         t.columnconfigure(1, weight=1); t.rowconfigure(0, weight=1)
-        left = ttk.Frame(t, width=330); left.grid(row=0, column=0, sticky="nsw", padx=(0, 10))
-        ttk.Label(left, text="Fluxo", style="H.TLabel").pack(anchor="w")
-        self.lst = tk.Listbox(left, height=len(self.flows), width=52, exportselection=False, font=("Segoe UI", 10), activestyle="none")
-        for f in self.flows:
-            self.lst.insert("end", f["title"] + (f"  [{f['status']}]" if f["status"] else ""))
-        self.lst.pack(fill="x", pady=(2, 6))
-        self.lst.bind("<<ListboxSelect>>", lambda e: self._on_flow())
-        self.desc = ttk.Label(left, wraplength=380, justify="left"); self.desc.pack(anchor="w")
-        self.steps = ttk.Label(left, wraplength=380, justify="left", style="Small.TLabel"); self.steps.pack(anchor="w", pady=(4, 8))
-        r = ttk.Frame(left); r.pack(anchor="w", pady=4)
-        ttk.Label(r, text="Rodadas:").pack(side="left")
-        self.rounds = tk.StringVar()
-        self.spin = ttk.Spinbox(r, from_=0, to=9999, width=6, textvariable=self.rounds); self.spin.pack(side="left", padx=6)
-        ttk.Label(r, text="(0 = sem limite)", style="Small.TLabel").pack(side="left")
-        b = ttk.Frame(left); b.pack(anchor="w", pady=(8, 4))
-        self.btn_start = ttk.Button(b, text="▶  Iniciar", style="Big.TButton", command=self.start); self.btn_start.pack(side="left")
-        self.btn_pause = ttk.Button(b, text="⏸  Pausar", command=self.pause); self.btn_pause.pack(side="left", padx=6)
-        self.btn_stop = ttk.Button(b, text="■  Parar", command=self.stop); self.btn_stop.pack(side="left")
-        ttk.Label(left, text="Atalhos (funcionam até com esta janela fechada):\nCtrl+Alt+P pausa/retoma · Ctrl+Alt+S para",
-                  style="Small.TLabel", justify="left").pack(anchor="w", pady=(4, 12))
-        ttk.Label(left, text="Arquivos", style="H.TLabel").pack(anchor="w")
-        for txt, target in (("Pasta de logs", LOGS), ("Prints de falhas", LOGS / "failures"),
-                            ("Telas a ensinar", LOGS / "telas_a_ensinar.txt"), ("Prints de derrotas", LOGS / "derrotas")):
-            ttk.Button(left, text=txt, command=lambda p=target: self._open(p)).pack(anchor="w", fill="x", pady=1)
+        left = tk.Frame(t, bg=BG, width=410); left.grid(row=0, column=0, sticky="nsw", padx=(4, 14), pady=6)
+        left.grid_propagate(False); left.columnconfigure(0, weight=1)
 
-        right = ttk.Frame(t); right.grid(row=0, column=1, sticky="nsew")
-        right.columnconfigure(0, weight=1); right.rowconfigure(2, weight=1)
-        self.banner = tk.Label(right, text="", font=("Segoe UI", 13, "bold"), anchor="w", padx=12, pady=8, fg="white", bg="#777")
+        lbl(left, "Escolha o fluxo", 12, True, bg=BG).grid(row=0, column=0, sticky="w", pady=(0, 6))
+        self.flow_cards = []
+        box = tk.Frame(left, bg=BG); box.grid(row=1, column=0, sticky="ew")
+        box.columnconfigure(0, weight=1)
+        for i, f in enumerate(self.flows):
+            main, _, sub = f["title"].partition(" — ")
+            c = card(box, cursor="hand2"); c.grid(row=i, column=0, sticky="ew", pady=3); c.columnconfigure(0, weight=1)
+            a = lbl(c, main, 10, True); a.grid(row=0, column=0, sticky="w", padx=(12, 6), pady=(8, 0))
+            b = lbl(c, sub or " ", 9, fg=MUTED); b.grid(row=1, column=0, sticky="w", padx=12, pady=(0, 8))
+            chip = None
+            if f["status"]:
+                ok = f["status"] == "pronto"
+                chip = tk.Label(c, text=f["status"], font=(F, 8, "bold"), fg=GREEN if ok else AMBER,
+                                bg=GREEN_SOFT if ok else AMBER_SOFT, padx=6, pady=1)
+                chip.grid(row=0, column=1, rowspan=2, padx=10)
+            for w in (c, a, b) + ((chip,) if chip else ()):
+                w.bind("<Button-1>", lambda e, i=i: self._select(i))
+            self.flow_cards.append((c, (a, b)))
+
+        d = card(left); d.grid(row=2, column=0, sticky="ew", pady=(12, 0)); d.columnconfigure(0, weight=1)
+        self.desc = lbl(d, "", 10, wraplength=370); self.desc.grid(row=0, column=0, sticky="w", padx=14, pady=(12, 4))
+        self.steps_btn = tk.Label(d, text="▸ Ver o caminho de telas", font=(F, 9, "underline"), fg=BLUE, bg=CARD, cursor="hand2")
+        self.steps_btn.grid(row=1, column=0, sticky="w", padx=14, pady=(0, 10))
+        self.steps_btn.bind("<Button-1>", lambda e: self._toggle_steps())
+        self.steps = lbl(d, "", 9, fg=MUTED, wraplength=370); self.steps_open = False
+
+        r = card(left); r.grid(row=3, column=0, sticky="ew", pady=(12, 0))
+        top = tk.Frame(r, bg=CARD); top.pack(fill="x", padx=14, pady=(12, 8))
+        lbl(top, "Rodadas", 10, True).pack(side="left")
+        self.rounds = tk.StringVar()
+        self.spin = ttk.Spinbox(top, from_=0, to=9999, width=6, textvariable=self.rounds, font=(F, 10)); self.spin.pack(side="left", padx=8)
+        lbl(top, "0 = sem limite", 9, fg=MUTED).pack(side="left")
+        btns = tk.Frame(r, bg=CARD); btns.pack(fill="x", padx=14)
+        self.btn_start = flat_button(btns, "▶  Iniciar", self.start, GREEN, big=True); self.btn_start.pack(side="left")
+        self.btn_pause = flat_button(btns, "⏸  Pausar", self.pause, AMBER); self.btn_pause.pack(side="left", padx=(8, 0), fill="y")
+        self.btn_stop = flat_button(btns, "■  Parar", self.stop, RED); self.btn_stop.pack(side="left", padx=(8, 0), fill="y")
+        lbl(r, "Atalhos (funcionam mesmo com esta janela fechada):\nCtrl+Alt+P pausa/retoma  ·  Ctrl+Alt+S para", 8, fg=MUTED).pack(
+            anchor="w", padx=14, pady=(8, 12))
+
+        right = tk.Frame(t, bg=BG); right.grid(row=0, column=1, sticky="nsew", pady=6, padx=(0, 4))
+        right.columnconfigure(0, weight=1); right.rowconfigure(3, weight=1)
+        self.banner = tk.Label(right, text="", font=(F, 13, "bold"), anchor="w", padx=16, pady=10, fg="white", bg=GREY)
         self.banner.grid(row=0, column=0, sticky="ew")
-        grid = ttk.Frame(right, padding=(4, 8)); grid.grid(row=1, column=0, sticky="ew")
+        grid = tk.Frame(right, bg=BG); grid.grid(row=1, column=0, sticky="ew", pady=(10, 0))
         self.fields = {}
-        names = [("flow", "Fluxo"), ("state", "Etapa"), ("time", "Tempo"), ("rounds", "Rodadas"), ("wl", "Vitórias / derrotas"),
-                 ("hearts", "Corações"), ("mode", "Modo"), ("stock", "Estoque de LP"), ("drop", "Item obtido"),
-                 ("rate", "Item por hora"), ("unstick", "Destravamentos"), ("errors", "Erros recuperados")]
-        for i, (k, lbl) in enumerate(names):
-            r_, c_ = divmod(i, 3)
-            cell = ttk.Frame(grid); cell.grid(row=r_, column=c_, sticky="w", padx=(0, 24), pady=3)
-            ttk.Label(cell, text=lbl, style="Small.TLabel").pack(anchor="w")
-            v = ttk.Label(cell, text="—", font=("Segoe UI", 11, "bold")); v.pack(anchor="w"); self.fields[k] = v
-        for c in range(3): grid.columnconfigure(c, weight=1)
-        lf = ttk.Frame(right); lf.grid(row=2, column=0, sticky="nsew")
-        lf.columnconfigure(0, weight=1); lf.rowconfigure(1, weight=1)
-        top = ttk.Frame(lf); top.grid(row=0, column=0, sticky="ew")
-        ttk.Label(top, text="Log", style="H.TLabel").pack(side="left")
-        self.only_warn = tk.BooleanVar(value=False)
-        ttk.Checkbutton(top, text="só avisos e erros", variable=self.only_warn, command=self._reload_log).pack(side="right")
-        self.log = ScrolledText(lf, height=14, font=("Consolas", 9), wrap="none", state="disabled")
-        self.log.grid(row=1, column=0, sticky="nsew")
-        self.log.tag_configure("warn", foreground="#b26a00"); self.log.tag_configure("err", foreground="#c62828")
-        self.log.tag_configure("good", foreground="#2e7d32")
+        names = [("flow", "Fluxo"), ("state", "Etapa"), ("time", "Tempo"), ("rounds", "Rodadas"),
+                 ("wl", "Vitórias / derrotas"), ("hearts", "Corações"), ("mode", "Modo"), ("stock", "Estoque de LP"),
+                 ("drop", "Item obtido"), ("rate", "Item por hora"), ("unstick", "Destravamentos"), ("errors", "Erros recuperados")]
+        for i, (k, name) in enumerate(names):
+            r_, c_ = divmod(i, 4)
+            cl = card(grid); cl.grid(row=r_, column=c_, sticky="nsew", padx=(0 if c_ == 0 else 8, 0), pady=(0 if r_ == 0 else 8, 0))
+            lbl(cl, name, 9, fg=MUTED).pack(anchor="w", padx=12, pady=(8, 0))
+            v = lbl(cl, "—", 13, True); v.pack(anchor="w", padx=12, pady=(0, 8)); self.fields[k] = v
+        for c in range(4): grid.columnconfigure(c, weight=1, uniform="stat")
+        lbl(right, "Atividade recente", 11, True, bg=BG).grid(row=2, column=0, sticky="w", pady=(14, 4))
+        fc = card(right); fc.grid(row=3, column=0, sticky="nsew")
+        self.feed = tk.Text(fc, font=(F, 10), bg=CARD, fg=TEXT, relief="flat", wrap="word", state="disabled", padx=12, pady=8,
+                            height=8, highlightthickness=0, cursor="arrow")
+        self.feed.pack(fill="both", expand=True)
+        self.feed.tag_configure("time", foreground=MUTED); self.feed.tag_configure("warn", foreground=AMBER)
+        self.feed.tag_configure("err", foreground=RED); self.feed.tag_configure("good", foreground=GREEN)
 
         last = self.prefs.get("flow")
-        idx = next((i for i, f in enumerate(self.flows) if f["id"] == last), 0)
-        self.lst.selection_set(idx); self._on_flow()
+        self._select(next((i for i, f in enumerate(self.flows) if f["id"] == last), 0))
 
-    def _on_flow(self):
+    def _select(self, i):
+        self.sel = i
+        for j, (c, labels) in enumerate(self.flow_cards):
+            on = j == i
+            bg = SEL_BG if on else CARD
+            c.config(bg=bg, highlightbackground=GREEN if on else BORDER, highlightcolor=GREEN if on else BORDER,
+                     highlightthickness=2 if on else 1)
+            for w in labels: w.config(bg=bg)
         f = self.selected()
-        if not f: return
         self.desc.config(text=f["desc"])
-        self.steps.config(text=("Caminho: " + " → ".join(f["steps"])) if f["steps"] else "")
+        self.steps.config(text=" → ".join(f["steps"]))
+        self.steps_btn.grid() if f["steps"] else self.steps_btn.grid_remove()
         from . import config
         cfg = config._load()
         if f["id"] == "start":
             self.rounds.set(""); self.spin.state(["disabled"])
         else:
             self.spin.state(["!disabled"])
-            v = cfg.get("fluxo", {}).get(f["id"], {}).get("rodadas", cfg.get("farm", {}).get("rodadas", 0))
-            self.rounds.set(str(v))
+            self.rounds.set(str(cfg.get("fluxo", {}).get(f["id"], {}).get("rodadas", cfg.get("farm", {}).get("rodadas", 0))))
         self.prefs["flow"] = f["id"]; self._save_prefs()
+
+    def _toggle_steps(self):
+        self.steps_open = not self.steps_open
+        if self.steps_open:
+            self.steps.grid(row=2, column=0, sticky="w", padx=14, pady=(0, 12)); self.steps_btn.config(text="▾ Esconder o caminho")
+        else:
+            self.steps.grid_remove(); self.steps_btn.config(text="▸ Ver o caminho de telas")
+
+    # ------------------------------------------------------------ aba Log
+    def _build_log(self):
+        t = self.tab_log
+        bar = tk.Frame(t, bg=BG); bar.pack(fill="x", padx=4, pady=(6, 6))
+        lbl(bar, "Log do script", 12, True, bg=BG).pack(side="left")
+        flat_button(bar, "Abrir no Bloco de notas", lambda: self._open(LOG_FILE), "#e9ecef", fg=TEXT).pack(side="right")
+        self.follow = tk.BooleanVar(value=True)
+        ttk.Checkbutton(bar, text="acompanhar o fim", variable=self.follow, style="Bg.TCheckbutton").pack(side="right", padx=12)
+        self.only_warn = tk.BooleanVar(value=False)
+        ttk.Checkbutton(bar, text="só avisos e erros", variable=self.only_warn, command=self._reload_log,
+                        style="Bg.TCheckbutton").pack(side="right")
+        c = card(t); c.pack(fill="both", expand=True, padx=4, pady=(0, 4))
+        self.log = ScrolledText(c, font=("Consolas", 10), wrap="none", state="disabled", relief="flat", bg=CARD, fg=TEXT,
+                                padx=10, pady=8, highlightthickness=0)
+        self.log.pack(fill="both", expand=True)
+        self.log.tag_configure("warn", foreground=AMBER); self.log.tag_configure("err", foreground=RED)
+        self.log.tag_configure("good", foreground=GREEN)
+
+    # ------------------------------------------------------------ aba Arquivos
+    def _build_files(self):
+        t = self.tab_files
+        t.columnconfigure(1, weight=1); t.rowconfigure(0, weight=1)
+        left = tk.Frame(t, bg=BG, width=300); left.grid(row=0, column=0, sticky="nsw", padx=(4, 14), pady=6); left.grid_propagate(False)
+        left.columnconfigure(0, weight=1)
+        lbl(left, "Arquivos e prints", 12, True, bg=BG).grid(row=0, column=0, sticky="w", pady=(0, 6))
+        self.file_cards = []
+        for i, (title, path, desc) in enumerate(FILES):
+            c = card(left, cursor="hand2"); c.grid(row=i + 1, column=0, sticky="ew", pady=3)
+            a = lbl(c, title, 10, True); a.pack(anchor="w", padx=12, pady=(7, 0))
+            b = lbl(c, "", 9, fg=MUTED); b.pack(anchor="w", padx=12, pady=(0, 7))
+            for w in (c, a, b): w.bind("<Button-1>", lambda e, i=i: self._select_file_cat(i))
+            self.file_cards.append((c, a, b))
+        flat_button(left, "Abrir a pasta de logs", lambda: self._open(LOGS), "#e9ecef", fg=TEXT).grid(
+            row=len(FILES) + 1, column=0, sticky="ew", pady=(10, 0))
+
+        right = card(t); right.grid(row=0, column=1, sticky="nsew", pady=6, padx=(0, 4))
+        right.columnconfigure(0, weight=1); right.rowconfigure(3, weight=1)
+        head = tk.Frame(right, bg=CARD); head.grid(row=0, column=0, sticky="ew", padx=14, pady=(12, 0)); head.columnconfigure(0, weight=1)
+        self.f_title = lbl(head, "", 12, True); self.f_title.grid(row=0, column=0, sticky="w")
+        self.f_open = flat_button(head, "Abrir", lambda: None, BLUE); self.f_open.grid(row=0, column=1, rowspan=2)
+        self.f_desc = lbl(head, "", 9, fg=MUTED, wraplength=640); self.f_desc.grid(row=1, column=0, sticky="w")
+        self.f_list = tk.Listbox(right, height=8, font=(F, 10), relief="flat", highlightthickness=1, highlightbackground=BORDER,
+                                 selectbackground=GREEN, activestyle="none", exportselection=False)
+        self.f_list.grid(row=2, column=0, sticky="ew", padx=(14, 0), pady=10)
+        sb = ttk.Scrollbar(right, orient="vertical", command=self.f_list.yview); self.f_list.config(yscrollcommand=sb.set)
+        self.f_sb = sb
+        self.f_list.bind("<<ListboxSelect>>", lambda e: self._preview_selected())
+        self.f_list.bind("<Double-Button-1>", lambda e: self._open_selected())
+        self.f_prev_img = tk.Label(right, bg=CARD); self.f_prev_txt = lbl(right, "", 9, fg=MUTED, wraplength=640)
+        self.f_text = ScrolledText(right, font=("Consolas", 9), wrap="none", relief="flat", bg="#fafbfc", height=10, highlightthickness=0)
+        self.f_cat = 0; self.f_files = []; self._img = None
+        self._select_file_cat(0)
+
+    def _cat_info(self, path):
+        if path.is_dir():
+            files = [p for p in path.iterdir() if p.suffix.lower() in (".png", ".jpg")]
+            if not files: return "vazio", []
+            files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+            last = datetime.fromtimestamp(files[0].stat().st_mtime)
+            return f"{len(files)} prints · último {last:%d/%m %H:%M}", files
+        if path.exists():
+            return f"atualizado {datetime.fromtimestamp(path.stat().st_mtime):%d/%m %H:%M}", []
+        return "ainda não existe", []
+
+    def _refresh_files(self):
+        for (title, path, _), (c, a, b) in zip(FILES, self.file_cards):
+            try: b.config(text=self._cat_info(path)[0])
+            except OSError: b.config(text="—")
+        self._select_file_cat(self.f_cat, keep=True)
+
+    def _select_file_cat(self, i, keep=False):
+        prev_sel = self.f_list.curselection() if keep else ()
+        self.f_cat = i
+        for j, (c, a, b) in enumerate(self.file_cards):
+            on = j == i; bg = SEL_BG if on else CARD
+            c.config(bg=bg, highlightbackground=GREEN if on else BORDER, highlightcolor=GREEN if on else BORDER,
+                     highlightthickness=2 if on else 1)
+            a.config(bg=bg); b.config(bg=bg)
+        title, path, desc = FILES[i]
+        self.f_title.config(text=title); self.f_desc.config(text=desc)
+        self.f_open.config(text="Abrir a pasta" if path.suffix == "" else "Abrir o arquivo", command=lambda: self._open(path))
+        for w in (self.f_list, self.f_sb, self.f_prev_img, self.f_prev_txt, self.f_text): w.grid_remove()
+        r = self.f_list.master; folder = path.suffix == ""
+        r.rowconfigure(3, weight=0 if folder else 1); r.rowconfigure(5, weight=1 if folder else 0)
+        try: info, files = self._cat_info(path)
+        except OSError: info, files = "—", []
+        self.f_files = files[:200]
+        if path.suffix == "":   # pasta de prints: lista + prévia
+            self.f_list.grid(); self.f_sb.grid(row=2, column=1, sticky="ns", padx=(0, 14), pady=10); self.f_list.delete(0, "end")
+            for p in self.f_files:
+                name = re.sub(r"^\d{8}_\d{6}_?", "", p.stem).replace("_", " ") or "tela"
+                self.f_list.insert("end", f"  {datetime.fromtimestamp(p.stat().st_mtime):%d/%m %H:%M:%S}    {name}")
+            if not self.f_files:
+                self.f_prev_txt.config(text="Nenhum print aqui (ótimo sinal)."); self.f_prev_txt.grid(row=3, column=0, sticky="nw", padx=14)
+                return
+            self.f_list.selection_set(prev_sel[0] if prev_sel and prev_sel[0] < len(self.f_files) else 0)
+            self._preview_selected()
+        else:                   # arquivo de texto: últimas linhas
+            self.f_text.grid(row=3, column=0, sticky="nsew", padx=14, pady=(10, 14))
+            self.f_text.config(state="normal"); self.f_text.delete("1.0", "end")
+            if path.exists():
+                with open(path, "rb") as fh:
+                    fh.seek(max(0, path.stat().st_size - 40000)); data = fh.read().decode("utf-8", "replace")
+                lines = data.splitlines()[1:][-150:]
+                self.f_text.insert("end", "\n".join(self._pretty(path, ln) for ln in lines))
+            else:
+                self.f_text.insert("end", "Ainda não existe.")
+            self.f_text.config(state="disabled"); self.f_text.see("end")
+
+    def _pretty(self, path, ln):
+        if path.suffix != ".jsonl": return ln
+        try: d = json.loads(ln)
+        except ValueError: return ln
+        when = str(d.get("t") or d.get("ts") or "")[:16].replace("T", " ")
+        if path.name == "drops.jsonl":
+            return f"{when}   rodada {d.get('rodada', '?'):>3}   x{fmt_int(d.get('qtd'))}   ({d.get('custo', '?')}♥, {d.get('fluxo', '')})"
+        w, l = d.get("wins", 0), d.get("losses", 0)
+        return (f"{when}   {d.get('flow', ''):<20} rodadas {d.get('rounds_started', 0):>3}   V {w} / D {l}   "
+                f"item x{fmt_int(d.get('drop_total', 0))}   {fmt_dur(d.get('seconds', 0))}")
+
+    def _preview_selected(self):
+        sel = self.f_list.curselection()
+        if not sel or sel[0] >= len(self.f_files): return
+        p = self.f_files[sel[0]]
+        try:
+            img = tk.PhotoImage(file=str(p))
+            k = max(1, -(-img.width() // 720))
+            self._img = img.subsample(k, k) if k > 1 else img
+            self.f_prev_img.config(image=self._img); self.f_prev_img.grid(row=3, column=0, sticky="n", padx=14, pady=(0, 6))
+        except tk.TclError:
+            self.f_prev_img.grid_remove()
+        side = p.with_suffix(".json")   # telas a ensinar: texto lido pelo OCR
+        if side.exists():
+            try: words = json.loads(side.read_text(encoding="utf-8"))
+            except ValueError: words = []
+            self.f_prev_txt.config(text="Texto lido: " + " | ".join(map(str, words[:25])))
+            self.f_prev_txt.grid(row=4, column=0, sticky="w", padx=14, pady=(0, 12))
+        else:
+            self.f_prev_txt.grid_remove()
+
+    def _open_selected(self):
+        sel = self.f_list.curselection()
+        if sel and sel[0] < len(self.f_files): os.startfile(self.f_files[sel[0]])
 
     def _open(self, p):
         if not p.exists():
@@ -369,15 +588,15 @@ class App:
                 self._banner(f"⚠  PRECISA DE VOCÊ: {st.get('reason', '')}", "#c62828")
         else:
             self._banner("Parado", "#616161")
-        self.btn_start.state(["disabled"] if alive or starting else ["!disabled"])
-        self.btn_pause.state(["!disabled"] if alive else ["disabled"])
-        self.btn_stop.state(["!disabled"] if alive or starting else ["disabled"])
+        set_enabled(self.btn_start, not (alive or starting))
+        set_enabled(self.btn_pause, alive)
+        set_enabled(self.btn_stop, alive or starting)
         self.btn_pause.config(text="▶  Retomar" if alive and st.get("paused") else "⏸  Pausar")
         self.root.title(("⚠ " if st and st.get("exit_code") not in (None, 0) and not alive else "") + "NxB Automation")
         if not st: return
         s = st.get("stats", {})
         title = next((x["title"] for x in self.flows if x["id"] == st.get("flow")), st.get("flow"))
-        f["flow"].config(text=title if len(title) < 40 else title[:38] + "…")
+        f["flow"].config(text=title.partition(" — ")[0])
         f["state"].config(text=STATE_PT.get(st.get("state"), st.get("state") or "—") if alive else "—")
         try:
             t0 = datetime.fromisoformat(st["started"]); t1 = datetime.now() if alive else datetime.fromisoformat(st["updated"])
@@ -413,7 +632,8 @@ class App:
     def _tag(self, line):
         if " ERROR " in line or "CRITICAL" in line: return "err"
         if " WARNING " in line: return "warn"
-        if "Drop:" in line or "MODO:" in line or "iniciada (cora" in line: return "good"
+        if "Drop:" in line or "MODO:" in line or "VITÓRIA (" in line: return "good"
+        if "DERROTA (" in line: return "warn"
         return None
 
     def _append(self, text, tag=None):
@@ -422,26 +642,37 @@ class App:
         n = int(self.log.index("end-1c").split(".")[0])
         if n > 3000: self.log.delete("1.0", f"{n - 3000}.0")
         self.log.config(state="disabled")
-        self.log.see("end")
+        if self.follow.get(): self.log.see("end")
 
-    def _show_lines(self, lines):
+    def _feed(self, ln, tag):
+        """Atividade recente (aba Farm): só o que importa para quem usa, em linguagem curta."""
+        if not (tag or any(k in ln for k in FEED_WORDS)) or any(k in ln for k in FEED_SKIP): return
+        hhmm, msg = ln[:5], ln[17:].strip() if len(ln) > 17 and ln[2] == ":" else ln
+        self.feed.config(state="normal")
+        self.feed.insert("end", f"{hhmm}  ", "time"); self.feed.insert("end", msg + "\n", tag)
+        n = int(self.feed.index("end-1c").split(".")[0])
+        if n > 200: self.feed.delete("1.0", f"{n - 200}.0")
+        self.feed.config(state="disabled"); self.feed.see("end")
+
+    def _show_lines(self, lines, feed=True):
         for ln in lines:
             tag = self._tag(ln)
+            if feed: self._feed(ln, tag)
             if self.only_warn.get() and tag not in ("warn", "err"): continue
             self._append(ln + "\n", tag)
 
-    def _load_log_tail(self):
+    def _load_log_tail(self, feed=True):
         if not LOG_FILE.exists(): self.log_pos = 0; return
         size = LOG_FILE.stat().st_size
         with open(LOG_FILE, "rb") as fh:
             fh.seek(max(0, size - 60000)); data = fh.read()
         self.log_pos = size
-        lines = data.decode("utf-8", "replace").splitlines()[1:][-200:]
-        self._show_lines(lines)
+        lines = data.decode("utf-8", "replace").splitlines()[1:][-300:]
+        self._show_lines(lines, feed=feed)
 
     def _reload_log(self):
         self.log.config(state="normal"); self.log.delete("1.0", "end"); self.log.config(state="disabled")
-        self._load_log_tail()
+        self._load_log_tail(feed=False)
 
     def _poll_log(self):
         if not LOG_FILE.exists(): return
@@ -458,28 +689,39 @@ class App:
     # ------------------------------------------------------------ aba Configurações
     def _build_cfg(self):
         t = self.tab_cfg
-        ttk.Label(t, text="As mudanças valem a partir da próxima rodada (o farm relê a configuração). "
-                          "Ficam gravadas só neste computador (config.local.toml).", style="Small.TLabel").grid(
-            row=0, column=0, columnspan=2, sticky="w", pady=(0, 8))
+        lbl(t, "Configurações", 12, True, bg=BG).pack(anchor="w", padx=4, pady=(6, 0))
+        lbl(t, "Valem a partir da próxima rodada (o farm relê a configuração) e ficam gravadas só neste computador "
+               "(config.local.toml).", 9, fg=MUTED, bg=BG).pack(anchor="w", padx=4, pady=(0, 8))
+        cols = tk.Frame(t, bg=BG); cols.pack(fill="x", padx=4)
+        cols.columnconfigure(0, weight=1, uniform="c"); cols.columnconfigure(1, weight=1, uniform="c")
         self.cfg_vars = []
-        row = 1
-        for label, sec, key, typ, extra in SETTINGS:
-            if typ == "header":
-                ttk.Label(t, text=label, style="H.TLabel").grid(row=row, column=0, sticky="w", pady=(12, 2)); row += 1; continue
-            if typ is bool:
-                v = tk.BooleanVar(); ttk.Checkbutton(t, text=label, variable=v).grid(row=row, column=0, columnspan=2, sticky="w", pady=2)
-            else:
-                ttk.Label(t, text=label).grid(row=row, column=0, sticky="w", pady=2, padx=(20, 12))
-                v = tk.StringVar()
-                w = (ttk.Combobox(t, textvariable=v, values=extra, state="readonly", width=8) if typ == "choice"
-                     else ttk.Spinbox(t, from_=extra[0], to=extra[1], textvariable=v, width=8))
-                w.grid(row=row, column=1, sticky="w")
-            self.cfg_vars.append((label, sec, key, typ, extra, v)); row += 1
-        b = ttk.Frame(t); b.grid(row=row, column=0, columnspan=2, sticky="w", pady=(18, 0))
-        ttk.Button(b, text="Salvar", style="Big.TButton", command=self._save_cfg).pack(side="left")
-        ttk.Button(b, text="Desfazer alterações", command=self._fill_cfg).pack(side="left", padx=8)
-        ttk.Button(b, text="Configuração avançada (config.toml)", command=lambda: os.startfile(ROOT / "config.toml")).pack(side="left")
-        self.cfg_msg = ttk.Label(t, text=""); self.cfg_msg.grid(row=row + 1, column=0, columnspan=2, sticky="w", pady=8)
+        groups, cur = [], None
+        for item in SETTINGS:
+            if item[3] == "header": cur = (item[0], []); groups.append(cur)
+            else: cur[1].append(item)
+        for gi, (head, items) in enumerate(groups):
+            c = card(cols); c.grid(row=gi // 2, column=gi % 2, sticky="nsew", padx=(0, 10) if gi % 2 == 0 else 0, pady=(0, 10))
+            c.columnconfigure(0, weight=1)
+            lbl(c, head, 11, True).grid(row=0, column=0, columnspan=2, sticky="w", padx=14, pady=(10, 4))
+            for ri, (label, sec, key, typ, extra) in enumerate(items, start=1):
+                if typ is bool:
+                    v = tk.BooleanVar()
+                    ttk.Checkbutton(c, text=label, variable=v, style="Card.TCheckbutton").grid(
+                        row=ri, column=0, columnspan=2, sticky="w", padx=12, pady=3)
+                else:
+                    lbl(c, label, 10).grid(row=ri, column=0, sticky="w", padx=14, pady=3)
+                    v = tk.StringVar()
+                    w = (ttk.Combobox(c, textvariable=v, values=extra, state="readonly", width=8) if typ == "choice"
+                         else ttk.Spinbox(c, from_=extra[0], to=extra[1], textvariable=v, width=7))
+                    w.grid(row=ri, column=1, sticky="e", padx=14)
+                self.cfg_vars.append((label, sec, key, typ, extra, v))
+            tk.Frame(c, bg=CARD, height=8).grid(row=len(items) + 1, column=0)
+        b = tk.Frame(t, bg=BG); b.pack(fill="x", padx=4, pady=(6, 0))
+        flat_button(b, "Salvar", self._save_cfg, GREEN, big=True).pack(side="left")
+        flat_button(b, "Desfazer alterações", self._fill_cfg, "#e9ecef", fg=TEXT).pack(side="left", padx=8, fill="y")
+        flat_button(b, "Configuração avançada (config.toml)", lambda: os.startfile(ROOT / "config.toml"), "#e9ecef",
+                    fg=TEXT).pack(side="left", fill="y")
+        self.cfg_msg = lbl(t, "", 10, bg=BG); self.cfg_msg.pack(anchor="w", padx=4, pady=8)
         self._fill_cfg()
 
     def _fill_cfg(self):
@@ -515,13 +757,13 @@ class App:
         if vals.get("estoque_baixo", 0) >= vals.get("estoque_alto", 999):
             messagebox.showerror("NxB", "O estoque para voltar ao Shura EX precisa ser MENOR que o estoque para ir ao Estágio 4."); return
         if not changes:
-            self.cfg_msg.config(text="Nada mudou.", foreground="#666"); return
+            self.cfg_msg.config(text="Nada mudou.", fg=MUTED); return
         try:
             save_local(changes)
         except Exception as e:
             messagebox.showerror("NxB", f"Não consegui gravar o config.local.toml: {e}"); return
         self._fill_cfg()
-        self.cfg_msg.config(text=f"Salvo às {datetime.now():%H:%M:%S} ({len(changes)} alteração(ões)).", foreground="#2e7d32")
+        self.cfg_msg.config(text=f"Salvo às {datetime.now():%H:%M:%S} ({len(changes)} alteração(ões)).", fg=GREEN)
 
 
 def main():

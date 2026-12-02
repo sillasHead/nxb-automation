@@ -14,6 +14,10 @@ Funciona em segundo plano (pode usar o PC normalmente; só **não minimize** o B
 - Pausar/retomar: **Ctrl+Alt+P** · Parar: **Ctrl+Alt+S**.
 - Logs e screenshots de falha ficam em `logs/`.
 
+## Se parar ou se você interromper (Ctrl+C / Ctrl+Alt+S)
+Pode rodar de novo a qualquer momento: o script olha a **tela atual** e continua dali (não depende de onde parou). Só uma cópia roda por vez.
+Se ele parar sozinho porque precisa de você, toca um bipe e escreve o motivo em `logs/STATUS.txt`.
+
 ## Segurança
 Nunca gasta gemas vermelhas (shinobite). Nunca faz login/logout. Se algo inesperado acontecer, para e salva um screenshot.
 

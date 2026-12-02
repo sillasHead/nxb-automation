@@ -57,3 +57,10 @@ Amostras: assets/samples/titulo_manutencao_servidor.png, titulo_dialogo_signin_r
       `Screen.absent` (âncoras que NÃO podem aparecer) e um detector genérico de diálogo pergaminho, para não clicar "por baixo" do popup.
 - [x] Instalação para o irmão: setup.bat/run.bat/README (winget -> Python 3.12). Testar num PC realmente limpo quando possível.
 - [ ] Se o irmão tiver outra resolução/escala do BlueStacks, validar com `doctor` (o frame é normalizado para 1600x900; proporção 16:9 esperada).
+- [ ] CONTRATO para todo Flow de farm: estado inicial `identify` que mapeia a tela atual -> estado (ex.: batalha em andamento -> aguardar fim; resultado -> coletar;
+      stage_list -> selecionar estágio; home -> ir a Mission). Nunca assumir que se começa na home. Estados idempotentes.
+- [ ] Batalha em andamento ao reiniciar o script: NÃO sair da batalha; esperar terminar (os corações já foram gastos). Depende de aprendermos as telas de batalha.
+- [ ] Cenários a tratar: conta logada em outro aparelho ("logged in elsewhere" -> parar, nunca "brigar" pela sessão), BlueStacks fechado durante a
+      execução (hoje: erro claro e para), PC suspenso/bloqueado, jogo atualizado/APK novo exigido, rede caiu, usuário mexendo no jogo ao mesmo tempo,
+      corações insuficientes (esperar), mesma tela por muito tempo sem progresso (watchdog global), limite de rodadas/horas, virada de dia (resets diários).
+- [ ] Watchdog global: se nenhum contador (rodadas, cliques confirmados) avançar em N minutos -> notificar e parar (ou reiniciar o jogo se permitido).

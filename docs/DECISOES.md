@@ -121,3 +121,14 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - Android "não responde/parou" detectado por OCR -> fecha e reinicia. Manutenção do servidor -> `wait_maintenance` (sem loops de reinício).
 - Bug do launcher: clique sem hover prévio é ignorado (descoberto ao reabrir o jogo): `Pointer.click` agora faz move -> pausa -> press.
 - `python -m nxb record --every N --max S`: grava frames reduzidos + folhas de contato (revisão barata em tokens: ~1 imagem por 16 frames).
+
+## Sessão 6 — interrupção, reinício e cenários de falha
+- **Princípio: a TELA é a fonte da verdade.** Ao iniciar (inclusive após Ctrl+C, queda do script, reinício do PC) o script nunca retoma "às cegas" de um estado
+  salvo: `ensure_game` descobre a tela atual e o fluxo escolhe o estado a partir dela (cada Flow deve ter um estado inicial `identify` com um mapa
+  tela -> estado, idempotente). `logs/run_state.json` guarda só diagnóstico (fluxo, estado, estatísticas, `clean_exit`); se a execução anterior não
+  terminou limpa, o script avisa no log e segue pela tela.
+- Trava de instância única (mutex do Windows `NxBAutomationSingleton`): segunda instância sai com código 4.
+- Ctrl+C / parada: `Pointer.release()` solta um toque preso; `finally` grava estatísticas e libera a trava.
+- Precisa de humano (código != 0): bipe + `logs/STATUS.txt`.
+- BUG corrigido: a pausa de "hover" no `Pointer.click` não estava aplicada (edição que não casou). Medido: o launcher do BlueStacks ignora clique sem
+  hover; toque > ~0.4 s vira long-press e falha; `wake()` não deve ser usado fora do jogo; `open_game` reabre a Home se o ícone não responder.

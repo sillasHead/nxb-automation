@@ -66,6 +66,10 @@ SCREENS: dict[str, Screen] = {
     # Erro "Battle could not start" (503 storage_busy) sobre a seleção de squad. Os corações NÃO são gastos. Botão: "Tentar novamente".
     # ANTES de squad_select (o squad escurecido aparece por baixo).
     "battle_error": Screen("battle_error", anchors=[("err_battle_title", (520, 110, 560, 110), 0.85), ("pt/err_retry", (560, 660, 480, 110), 0.8)]),
+    # "Battle verification pending" (503 ao ENVIAR o resultado; aparece depois da batalha, ex. na home). "Tentar novamente" costuma
+    # sumir e voltar (usuário): fechar no X. O resultado fica salvo e é verificado depois pelo jogo.
+    "battle_verification": Screen("battle_verification", anchors=[("verif_title", (480, 100, 660, 130), 0.8), ("pt/verif_fechar", (420, 620, 320, 130), 0.8)],
+                                  close="verif_close"),
     # "Defense Results" (popup após login: ataques à base enquanto offline). Fecha no botão OK (tocar no título NÃO fecha).
     "defense_results": Screen("defense_results", anchors=[("defense_title", (560, 180, 480, 120), 0.85), ("defense_sub", (560, 270, 480, 100), 0.85)],
                               close="defense_ok"),

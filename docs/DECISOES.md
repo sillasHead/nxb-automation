@@ -249,3 +249,14 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   ~9 s e a vida dele começou a cair.
 - Ultimate DESLIGADA por padrão: usada na hora errada (0/4 antes do chefe aparecer) e o template "pronta" casa 0,78-0,90 mesmo com
   carga incompleta (o contorno é igual). Usuário: dano baixo; talvez rever em updates.
+
+## Sessão 16 — dash, chakra, verificação pendente
+- DASH = a skill MAIS BAIXA do grupo (1220,815) — o usuário chama de "primeira"; eu tinha usado a mais alta (1355,535), errado.
+  Momento: mediana do intervalo "0/N -> TARGET do chefe" (aprendido de battle_events.jsonl; medido 5,9/7,4/8,4/11,2 s) menos
+  dash_antecedencia_s (2,5); RESERVA: se o chefe aparecer antes, dash na hora. Batalhas retomadas no meio (0/N < 30 s) são ignoradas.
+- Chakra (barra azul y98-107 x194-414) entra no sinal de progresso: no Auto ele usa skills sempre que luta; parado, o chakra não muda.
+- Ultimate (usuário): a carga é um "gráfico de pizza" preenchendo a imagem; pronta = imagem completa. Se reativar: medir a fração do
+  círculo preenchida, e só com TARGET do chefe na tela.
+- "Battle verification pending" (503 ao ENVIAR o resultado; "Your recording is saved... choose Retire"): tela battle_verification,
+  fecha no X (Tentar novamente some e volta, segundo o usuário). Amostra assets/samples/battle_verification_pending.png.
+- 2ª vez que um `run` interrompido pela interface continuou rodando: sempre matar processos "-I -" após interrupção.

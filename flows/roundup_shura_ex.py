@@ -61,6 +61,8 @@ class Flow(Flow):
                  self.results.wins, self.results.losses)
         if scr == "squad_select" and not self.stage_ok:
             return "squad_back"          # não sei de qual estágio é este squad: volta e escolhe o Shura EX antes de gastar
+        if scr == "battle_verification":
+            return "close_verification"
         return {"battle_error": "server_error", "battle": "battle", "result": "result", "squad_select": "squad", "stage_list": "stage",
                 "loading": "wait_transition", None: "wait_transition"}.get(scr, "to_roundup")
 
@@ -142,6 +144,16 @@ class Flow(Flow):
         log.info("Rodada %d iniciada (corações antes: %s).", self.rounds, have)
         return "wait_battle_start"
 
+    def state_close_verification(self, ctx):
+        """503 ao enviar o resultado ("Battle verification pending"): fecha no X. A rodada fica com resultado desconhecido."""
+        log.warning("Verificação da batalha pendente (503): fechando no X; o jogo verifica o resultado depois.")
+        ctx.stats.inc("verification_pending")
+        m = ctx.find("verif_close", 0.8, (1300, 40, 200, 160))
+        if not m or not ctx.click_and_confirm(*m.center, lambda c: c.screen() != "battle_verification", timeout=5):
+            raise RuntimeError("Não consegui fechar o popup de verificação pendente.")
+        ctx.control.sleep(1.5)
+        return "identify"
+
     def state_server_error(self, ctx):
         """503 "Battle could not start": corações NÃO foram gastos. Espera um pouco e toca "Tentar novamente" (até N vezes)."""
         import random
@@ -200,18 +212,68 @@ class Flow(Flow):
         return m.group(0) if m else None
 
     @staticmethod
+    def _chakra(frame):
+        """Fração (0-1) da barra AZUL de chakra do líder (gasta ao usar skills; no Auto ele usa skills sempre que luta)."""
+        band = frame[98:108, 194:415].astype(int)
+        blue = ((band[:, :, 0] > 180) & (band[:, :, 2] < 120) & (band[:, :, 1] > 120)).mean(axis=0)
+        return float((blue > 0.5).mean())
+
+    @staticmethod
     def _target_hp(frame):
         """Fração (0-1) da barra verde de vida do alvo (canto superior direito)."""
         band = frame[60:74, 1105:1415].astype(int)
         green = ((band[:, :, 1] > 150) & (band[:, :, 2] < 140)).mean(axis=0)
         return float((green > 0.5).mean())
 
-    def _maybe_ultimate(self, ctx, e=None):
+    def _dash_delay(self):
+        """Atraso (s) entre o contador chegar a 0/N e usar o dash, aprendido das batalhas anteriores DESTE fluxo em
+        logs/battle_events.jsonl: intervalo "0/N -> TARGET do chefe". Ignora batalhas retomadas no meio (0/N nos primeiros 30 s).
+        Usa a MEDIANA menos a antecedência; como o intervalo varia (medido: 5,9-11,2 s), há a reserva em _maybe_dash: se o chefe
+        aparecer antes, o dash é usado na hora."""
+        import json
+        lead = config.get("farm", "dash_antecedencia_s")
+        p = ctx_root() / "logs" / "battle_events.jsonl"
+        gaps, fluxo, zero = [], None, None
+        if p.exists():
+            for line in p.read_text(encoding="utf-8").splitlines():
+                try: r = json.loads(line)
+                except ValueError: continue
+                if r.get("ev") == "inicio":
+                    fluxo, zero = r.get("fluxo"), None
+                elif fluxo != self.name:
+                    continue
+                elif r["ev"] == "inimigos" and str(r.get("valor", "")).startswith("0/"):
+                    zero = r["t"] if r["t"] >= 30 else None
+                elif r["ev"] == "target_aparece" and zero is not None:
+                    gaps.append(r["t"] - zero); zero = None
+        gaps = [g for g in gaps if g >= 2][-12:]
+        if gaps:
+            import statistics
+            base = statistics.median(gaps)
+        else:
+            base = config.get("farm", "dash_atraso_padrao_s")
+        return max(0.0, base - lead), len(gaps)
+
+    def _maybe_dash(self, ctx, enemies, now):
+        """Usa a skill de dash pouco ANTES de entrar no andar final (o chefe ainda não apareceu), para entrar atacando."""
+        if not config.get("farm", "usar_dash_final") or self._dash_done or self._zero_t is None:
+            return
+        if not hasattr(self, "_dash_wait"):
+            self._dash_wait, n = self._dash_delay()
+            log.info("Dash: vou usar %.1f s após o 0/N (aprendido de %d batalhas).", self._dash_wait, n)
+        boss_here = getattr(self, "_tg_now", False)
+        if now - self._zero_t >= self._dash_wait or boss_here:   # reserva: o chefe apareceu antes do previsto -> dash já
+            self._dash_done = True
+            ctx.click(*config.get("farm", "dash_botao"))
+            ctx.stats.inc("dash")
+            self._event(ctx, "dash", atraso=round(now - self._zero_t, 1), motivo="chefe_apareceu" if boss_here and now - self._zero_t < self._dash_wait else "tempo")
+
+    def _maybe_ultimate(self, ctx, e=None, tg=False):
         """Usa a ultimate quando ela está PRONTA e estamos no andar final (contador de inimigos-personagem em 0/N).
         Mapas sem contador: não usa (não sabemos qual é o andar final). config [farm] usar_ultimate."""
         if not config.get("farm", "usar_ultimate"):
             return
-        if not e or not e.startswith("0/"):
+        if not e or not e.startswith("0/") or not tg:   # andar final E chefe na tela (TARGET)
             return
         from nxb.vision import find
         m = find(ctx.frame, "battle_ult_ready", 0.78, ULT_ROI)
@@ -256,6 +318,7 @@ class Flow(Flow):
         log.info("batalha t=%.1fs: %s %s", rec["t"], kind, kw or "")
 
     def state_battle(self, ctx):
+        if hasattr(self, "_dash_wait"): del self._dash_wait
         """Acompanha a batalha (amostra a cada 1 s): Auto ligado (a cada 30 s), Auto PARADO (centro sem movimento, medido a cada 3 s),
         congelamento, ultimate no andar final e a linha do tempo de eventos (contador de inimigos, barra TARGET)."""
         from nxb.vision import find
@@ -267,6 +330,7 @@ class Flow(Flow):
         prev_c, still_since = ctx.frame[130:660, 400:1200].copy(), None
         enemies, target = None, False
         self._sig, progress_t = None, t0
+        self._zero_t = None; self._dash_done = False
         self._event(ctx, "inicio")
         while True:
             scr = ctx.screen()
@@ -284,17 +348,21 @@ class Flow(Flow):
             e = self._enemies(ctx)
             if e and e != enemies:
                 self._event(ctx, "inimigos", valor=e); enemies = e
+                if e.startswith("0/"):
+                    self._zero_t = now
             tg = bool(find(ctx.frame, "battle_target", 0.75, (1150, 40, 400, 110)))
             if tg != target:
                 self._event(ctx, "target_aparece" if tg else "target_some", inimigos=enemies); target = tg
             # PROGRESSO (mapas com contador): contador de inimigos, barra TARGET e vida do alvo. O personagem pode "parecer" lutar
             # (ex.: batendo numa barreira, com números de dano na tela) sem progredir: nada disso muda.
             boss = self._target_hp(ctx.frame) if tg else None
-            sig = (enemies, tg, None if boss is None else round(boss, 2))
+            chakra = round(self._chakra(ctx.frame), 2)
+            sig = (enemies, tg, None if boss is None else round(boss, 2), chakra)
             if sig != getattr(self, "_sig", None):
                 self._sig, progress_t = sig, now
-            elif enemies and now - progress_t >= config.get("farm", "sem_progresso_segundos"):
-                self._event(ctx, "sem_progresso", inimigos=enemies, alvo=sig[2])
+            elif now - progress_t >= config.get("farm", "sem_progresso_segundos"):
+                # (mapas sem contador: só o chakra conta; andares longos sem inimigos podem dar falso positivo — destravar é inofensivo)
+                self._event(ctx, "sem_progresso", inimigos=enemies, alvo=sig[2], chakra=chakra)
                 self._unstick(ctx); progress_t = time.monotonic(); last_auto = progress_t
             if not enemies and now - last_center >= 3.0:
                 c = ctx.frame[130:660, 400:1200]
@@ -308,7 +376,9 @@ class Flow(Flow):
                 prev_c = c.copy(); last_center = now
             if now - last_auto > 30:
                 self._ensure_auto(ctx); last_auto = now
-            self._maybe_ultimate(ctx, enemies)
+            self._maybe_ultimate(ctx, enemies, tg)
+            self._tg_now = tg
+            self._maybe_dash(ctx, enemies, now)
             ctx.control.sleep(1.0)
 
     def state_after_battle(self, ctx):

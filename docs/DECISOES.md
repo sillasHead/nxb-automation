@@ -238,3 +238,14 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - Custo do estágio > máximo de corações: para com mensagem. O máximo (x/MAX) é relido a cada rodada (level up atualiza sozinho).
 - Ideia do usuário (NÃO implementada): usar a 1ª skill (dash) logo ANTES de entrar no andar final, para entrar atacando e aplicar debuffs
   antes do boss se bufar (o boss se curando por RNG causa derrotas). Precisa detectar "portão do andar final aberto/prestes a entrar".
+
+## Sessão 15 — linha do tempo da batalha, Auto preso no Shura EX
+- logs/battle_events.jsonl: eventos com tempo (inimigos x/4, target_aparece/some, ultimate, sem_progresso, fim).
+  Shura EX, rodada 1: 4/4 em 0,8 s; 3/4 18,9; 2/4 38,8; 1/4 57,4; 0/4 76,5; TARGET do chefe 87,7 s => ~11 s entre 0/4 e o chefe
+  (dado para o DASH antes do andar final). Rodada 2: 0/4 em 68 s e o Auto ficou PRESO (batendo numa barreira roxa, com números de dano
+  na tela — por isso a detecção por movimento NÃO disparou).
+- Nova detecção (mapas com contador): sem PROGRESSO (contador, TARGET e vida do alvo inalterados) por sem_progresso_segundos (30) ->
+  destrava. Vida do alvo = fração verde da barra (y60-74, x1105-1415). Destravamento em círculo aplicado ao vivo: chegou ao chefe em
+  ~9 s e a vida dele começou a cair.
+- Ultimate DESLIGADA por padrão: usada na hora errada (0/4 antes do chefe aparecer) e o template "pronta" casa 0,78-0,90 mesmo com
+  carga incompleta (o contorno é igual). Usuário: dano baixo; talvez rever em updates.

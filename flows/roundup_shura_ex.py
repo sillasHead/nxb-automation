@@ -30,7 +30,12 @@ LP_ACCEPT = (1365, 740)           # botão Aceite da linha de LP na Coleta de re
 
 
 def read_hearts(ctx):
-    t = "".join(w.text for w in ocr.read(ctx.snap(), HEARTS_ROI, scale=2.5))
+    words = ocr.read(ctx.snap(), HEARTS_ROI, scale=2.5)
+    # usa o trecho COM a barra (o OCR às vezes devolve fragmentos repetidos, ex.: "15/33" + "15")
+    cands = [w for w in words if "/" in w.text] or words
+    t = max(cands, key=lambda w: w.score).text if cands else ""
+    if "/" not in t:
+        t = "".join(w.text for w in words)
     m = re.search(r"(\d+)\s*/\s*(\d+)", t)
     return (int(m.group(1)), int(m.group(2))) if m else (None, None)
 
@@ -194,19 +199,25 @@ class Flow(Flow):
         m = re.search(r"(\d)\s*/\s*(\d)", t)
         return m.group(0) if m else None
 
-    def _maybe_ultimate(self, ctx):
+    @staticmethod
+    def _target_hp(frame):
+        """Fração (0-1) da barra verde de vida do alvo (canto superior direito)."""
+        band = frame[60:74, 1105:1415].astype(int)
+        green = ((band[:, :, 1] > 150) & (band[:, :, 2] < 140)).mean(axis=0)
+        return float((green > 0.5).mean())
+
+    def _maybe_ultimate(self, ctx, e=None):
         """Usa a ultimate quando ela está PRONTA e estamos no andar final (contador de inimigos-personagem em 0/N).
         Mapas sem contador: não usa (não sabemos qual é o andar final). config [farm] usar_ultimate."""
         if not config.get("farm", "usar_ultimate"):
             return
-        e = self._enemies(ctx)
         if not e or not e.startswith("0/"):
             return
         from nxb.vision import find
         m = find(ctx.frame, "battle_ult_ready", 0.78, ULT_ROI)
         if m:
             log.info("Andar final (%s) e ultimate pronta (%.2f): usando.", e, m.score)
-            ctx.click(*m.center); ctx.stats.inc("ultimates")
+            ctx.click(*m.center); ctx.stats.inc("ultimates"); self._event(ctx, "ultimate")
             ctx.control.sleep(1.0)
 
     def _unstick(self, ctx):
@@ -236,42 +247,69 @@ class Flow(Flow):
                 ctx.control.checkpoint(); ctx.ptr.hold_drag(jx, jy, jx + dx, jy + dy, hold=secs)
         self._ensure_auto(ctx)
 
+    def _event(self, ctx, kind, **kw):
+        """Linha do tempo da batalha em logs/battle_events.jsonl (para estudar o momento do dash, etc.)."""
+        import json
+        rec = {"t": round(time.monotonic() - self._bt0, 1), "fluxo": self.name, "rodada": self.rounds, "ev": kind, **kw}
+        with open(ctx_root() / "logs" / "battle_events.jsonl", "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        log.info("batalha t=%.1fs: %s %s", rec["t"], kind, kw or "")
+
     def state_battle(self, ctx):
+        """Acompanha a batalha (amostra a cada 1 s): Auto ligado (a cada 30 s), Auto PARADO (centro sem movimento, medido a cada 3 s),
+        congelamento, ultimate no andar final e a linha do tempo de eventos (contador de inimigos, barra TARGET)."""
+        from nxb.vision import find
         self._unsticks = 0; self.saw_failed = False
-        """Acompanha a batalha: Auto ligado (confere a cada 30 s), Auto PARADO e congelamento.
-        Auto parado = o CENTRO da tela quase não se move (dif. média < 2 entre amostras a cada 3 s) por auto_parado_segundos.
-        Medido: lutando 15-90; parado < 1,5 por ~3 min (mapa sem contador de inimigos). Funciona em qualquer mapa."""
         self._ensure_auto(ctx)
-        t0 = time.monotonic(); last_auto = t0
+        t0 = self._bt0 = time.monotonic(); last_auto = t0; last_center = t0
         stuck_lim = config.get("farm", "auto_parado_segundos"); frozen_lim = config.get("farm", "travado_segundos")
         prev_full, same_since = ctx.frame.copy(), time.monotonic()
         prev_c, still_since = ctx.frame[130:660, 400:1200].copy(), None
+        enemies, target = None, False
+        self._sig, progress_t = None, t0
+        self._event(ctx, "inicio")
         while True:
             scr = ctx.screen()
             if scr != "battle":
                 ctx.stats["battle_s_last"] = round(time.monotonic() - t0)
+                self._event(ctx, "fim", tela=scr)
                 return "after_battle"
             now = time.monotonic()
             if now - t0 > 420:
                 raise RuntimeError("Batalha passou de 7 min.")
-            # tela INTEIRA idêntica (nem o cronômetro muda) = jogo congelado
             if changed(prev_full, ctx.frame, thresh=0.3):
                 prev_full, same_since = ctx.frame.copy(), now
             elif now - same_since > frozen_lim:
                 raise RuntimeError(f"Batalha congelada: imagem idêntica por {frozen_lim} s (jogo/BlueStacks travado?).")
-            # centro sem movimento = personagens parados (Auto "bugado")
-            c = ctx.frame[130:660, 400:1200]
-            if float(cv2.absdiff(c, prev_c).mean()) < 2.0:
-                still_since = still_since or now
-                if now - still_since >= stuck_lim:
-                    self._unstick(ctx); still_since = None; last_auto = time.monotonic()
-            else:
-                still_since = None
-            prev_c = c.copy()
+            e = self._enemies(ctx)
+            if e and e != enemies:
+                self._event(ctx, "inimigos", valor=e); enemies = e
+            tg = bool(find(ctx.frame, "battle_target", 0.75, (1150, 40, 400, 110)))
+            if tg != target:
+                self._event(ctx, "target_aparece" if tg else "target_some", inimigos=enemies); target = tg
+            # PROGRESSO (mapas com contador): contador de inimigos, barra TARGET e vida do alvo. O personagem pode "parecer" lutar
+            # (ex.: batendo numa barreira, com números de dano na tela) sem progredir: nada disso muda.
+            boss = self._target_hp(ctx.frame) if tg else None
+            sig = (enemies, tg, None if boss is None else round(boss, 2))
+            if sig != getattr(self, "_sig", None):
+                self._sig, progress_t = sig, now
+            elif enemies and now - progress_t >= config.get("farm", "sem_progresso_segundos"):
+                self._event(ctx, "sem_progresso", inimigos=enemies, alvo=sig[2])
+                self._unstick(ctx); progress_t = time.monotonic(); last_auto = progress_t
+            if not enemies and now - last_center >= 3.0:
+                c = ctx.frame[130:660, 400:1200]
+                if float(cv2.absdiff(c, prev_c).mean()) < 2.0:
+                    still_since = still_since or now
+                    if now - still_since >= stuck_lim:
+                        self._event(ctx, "auto_parado")
+                        self._unstick(ctx); still_since = None; last_auto = time.monotonic()
+                else:
+                    still_since = None
+                prev_c = c.copy(); last_center = now
             if now - last_auto > 30:
                 self._ensure_auto(ctx); last_auto = now
-            self._maybe_ultimate(ctx)
-            ctx.control.sleep(3.0)
+            self._maybe_ultimate(ctx, enemies)
+            ctx.control.sleep(1.0)
 
     def state_after_battle(self, ctx):
         """Entre o fim da batalha e o Result há animações ("Concluído", personagens). Só a tela Result conta como vitória."""

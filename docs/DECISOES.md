@@ -304,3 +304,5 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   para Manual (agora não toca se o modo não for legível). Inclinação ajustada pelo usuário para -30° ±30°. Próximo: dash ~2,7 s após o canto.
 - Pós-batalha com level up: Result -> "Level Up!" (Nível 14->15, Max LP 33->34; toque) -> "Fama" (Nível da Fama, +20 pts; OK) -> lista.
   Telas level_up e fame registradas (popups prioritários). Checagem dos recentes agora pelos X dos cards (texto da miniatura confundia).
+- 1º sucesso completo do canto (usuário, -20° ±50°): foi ao canto certinho. 0/4 ainda ~2,6 s atrasado (fase rápida cobria só ~40% do
+  tempo): janela da fase rápida 1 s -> 5 s (na fase 1/N a batalha não termina).

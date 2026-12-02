@@ -429,7 +429,7 @@ class Flow(Flow):
         if m:
             log.info("Andar final (%s) e ultimate pronta (%.2f): usando.", e, m.score)
             ctx.click(*m.center); ctx.stats.inc("ultimates"); self._event(ctx, "ultimate")
-            self._full_check_t = time.monotonic()     # a fase rápida roda por até 1 s DEPOIS de cada verificação completa
+            self._full_check_t = time.monotonic()     # a fase rápida roda por até 5 s DEPOIS de cada verificação completa
             ctx.control.sleep(0.05 if (enemies or "").startswith("1/") else 0.5)
 
     def _unstick(self, ctx):
@@ -497,7 +497,7 @@ class Flow(Flow):
             # FASE RÁPIDA: falta só o último inimigo-personagem (1/N) e há canto configurado -> só procura "0/" (template, ~2 ms)
             # a cada ~0,15 s, sem as verificações pesadas; ao ver o 0/, reposiciona NA HORA (o Auto sai do andar em ~2 s).
             if (self._repos_dir() and not self._repos_done and enemies and enemies.startswith("1/")
-                    and time.monotonic() - getattr(self, "_full_check_t", 0) < 1.0):
+                    and time.monotonic() - getattr(self, "_full_check_t", 0) < 5.0):   # 1/N: a batalha não acaba antes do chefe
                 f = ctx.snap()
                 if find(f, "enemies_zero", 0.85, (960, 65, 110, 55)):
                     enemies = self._last_enemies = "0/" + enemies.split("/")[1]

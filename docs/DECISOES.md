@@ -294,3 +294,5 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - Verificação pendente, regra final (usuário): Tentar novamente/X (2 ciclos) -> reabrir o jogo (até verificacao_reinicios_antes_de_desistir)
   -> "Aposentadoria" UMA vez -> parar. Teste ao vivo de 2/12: após reabrir o jogo, o popup não voltou (Aposentadoria não foi necessária).
 - Popups têm prioridade no reconhecimento (screens._POPUPS no início da ordem). Erro 503 na tela de título: `title_retry` ("Retry connection").
+- CONFIRMADO pelo usuário (2/12): "Aposentadoria" -> "Retire battle?" -> Aposentadoria (verde) resolveu a verificação pendente
+  persistente; a seleção de squad fica um tempo com fundo preto e depois a batalha inicia normalmente. É a solução de último recurso.

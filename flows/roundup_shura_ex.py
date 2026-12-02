@@ -60,6 +60,7 @@ def read_hearts(ctx):
 class Flow(Flow):
     name = "roundup_shura_ex"
     start = "identify"
+    interrupts = {"battle_verification": "close_verification", "battle_error": "server_error"}
     user_selects_stage = False   # True em fluxos onde o USUÁRIO escolhe o estágio (a seleção de squad aberta é confiável)
 
     def __init__(self):

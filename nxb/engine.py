@@ -203,6 +203,7 @@ class Ctx:
 
 
 class Flow:
+    interrupts: dict = {}      # {tela: estado} — popups tratados antes de qualquer etapa (ver Flow.run)
     max_game_left = config.get("erros", "max_reinicios_por_hora")   # reaberturas por hora antes de desistir (config.toml)
     _left_times: list = None
     """Subclasse: defina `name`, `start` e métodos `state_<x>(self, ctx) -> próximo estado | None`."""
@@ -233,6 +234,12 @@ class Flow:
         state, errors = self.start, 0
         while state:
             ctx.control.checkpoint()
+            # Popups que podem surgir a QUALQUER momento (ex.: verificação pendente): tratados antes de qualquer etapa.
+            if self.interrupts and state not in self.interrupts.values():
+                scr_now = ctx.screen()
+                if scr_now in self.interrupts:
+                    log.info("[%s] popup '%s' na tela: tratando antes de '%s'.", self.name, scr_now, state)
+                    state = self.interrupts[scr_now]
             fn = getattr(self, f"state_{state}", None)
             if fn is None:
                 raise RuntimeError(f"Estado inexistente: {state}")

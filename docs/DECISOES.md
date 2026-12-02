@@ -312,3 +312,5 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - Buff de velocidade (usuário): tem duração em segundos e o próprio Auto usa a skill; a duração pode aumentar com o nível da carta.
   O tempo do dash é aprendido SEPARADO pelo estado real do buff no canto (ícone do sapato, `_speed_buff`); mediana das últimas 12
   batalhas de cada caso (adapta-se a mudanças). Medido com buff: canto->chefe 5,4-8,3 s. Usuário viu o dash certo na última rodada.
+- O buff pode acabar no trecho canto -> chefe: o script vigia o ícone do sapato e reativa a skill; se não conseguir (recarga), a batalha
+  sai do aprendizado (evento buff_renovado ok=false).

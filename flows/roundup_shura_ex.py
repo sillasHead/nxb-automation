@@ -357,6 +357,8 @@ class Flow(Flow):
                     had = r["buff"]
                     same = r.get("direcao") == "+".join(self._repos_dir()) and bool(had) == want_v
                     zero = r["t"] if same else None
+                elif r["ev"] == "buff_renovado" and not r.get("ok", True) and zero is not None:
+                    zero = None                     # o buff caiu e não voltou no trecho: tempo não representativo
                 elif r["ev"] in ("sem_progresso", "auto_parado") and zero is not None:
                     zero = None                     # travou no caminho: tempo não representa o normal
                 elif r["ev"] == "target_aparece" and zero is not None:
@@ -427,6 +429,16 @@ class Flow(Flow):
             return
         if not config.get("farm", "usar_dash_final") or self._dash_done:
             return
+        if self._repos_dir() and getattr(self, "_repos_done", False) and getattr(self, "_buff_now", False)                 and config.flow_get(self.name, "skill_velocidade_no_canto", True):
+            # do canto ao dash o trecho deve ser TODO com o buff de velocidade (tempo previsível): se o buff acabar, reativa
+            if not self._speed_buff(ctx.frame) and now - getattr(self, "_buff_retap_t", 0) > 1.5:
+                self._buff_retap_t = now
+                ctx.click(*config.get("farm", "skill_inicio_botao")); ctx.stats.inc("buff_renovado")
+                ctx.control.sleep(0.3)
+                ok = self._speed_buff(ctx.snap())
+                self._event(ctx, "buff_renovado", ok=ok)
+                if not ok:
+                    self._buff_broken = True    # skill em recarga: trecho sem buff -> batalha fora do aprendizado
         if not hasattr(self, "_dash_wait"):
             self._dash_wait, n = self._dash_delay()
             log.info("Dash: vou usar %.1f s após o canto/0/N (buff de velocidade %s; aprendido de %d batalhas).",
@@ -511,7 +523,7 @@ class Flow(Flow):
         enemies, target = getattr(self, "_last_enemies", None) if resume else None, False
         self._sig, progress_t = None, time.monotonic()
         if not resume:
-            self._zero_t = None; self._dash_done = False; self._repos_done = False
+            self._zero_t = None; self._dash_done = False; self._repos_done = False; self._buff_broken = False
         self._event(ctx, "retomada" if resume else "inicio")
         if getattr(self, "_skill_now", False):
             self._skill_now = False; self._event(ctx, "skill_inicio")

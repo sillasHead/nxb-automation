@@ -347,13 +347,17 @@ class Flow(Flow):
         o andar final passa a começar sempre do mesmo lugar, e o tempo "canto -> chefe" é medido (battle_events.jsonl)."""
         secs = config.flow_get(self.name, "dash_reposicionar_s", 1.5)
         t_ini = time.monotonic()
-        for _ in range(3):                       # passa para MANUAL e confere por imagem (no Auto o direcional é ignorado)
-            if self._mode(ctx) == "manual":
-                break
+        ok = False
+        for _ in range(6):                       # passa para MANUAL e confere por imagem (no Auto o direcional é ignorado)
+            mode = self._mode(ctx)
+            if mode == "manual":
+                ok = True; break
+            if mode == "?":                      # botão encoberto (efeitos): NÃO toca às cegas (poderia desfazer o Manual)
+                ctx.control.sleep(0.2); continue
             ctx.ptr._last = time.monotonic()     # evita o "wake" (0,5 s) antes deste toque
             ctx.ptr.click(*AUTO_BTN, hold=0.1)
-            ctx.control.sleep(0.3)
-        else:
+            ctx.control.sleep(0.35)
+        if not ok:
             log.warning("Não consegui passar para Manual: reposicionamento cancelado.")
             self._ensure_auto(ctx); return
         jx, jy = JOYSTICK

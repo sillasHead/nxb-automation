@@ -300,3 +300,5 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   Reabrir o jogo foi retirado (não resolve esse caso, segundo o usuário).
 - Canto: o mapa tem inclinação dominante; "cima" precisa ir mais para a esquerda. dash_reposicionar_inclinacao_graus (-30) gira a
   direção e o zigue-zague.
+- Zigue-zague (incl. -45°, ±45°, 3,5 s), 3 rodadas: canto -> chefe 5,6 e 4,9 s (consistente), sem travar; 1 rodada falhou em passar
+  para Manual (agora não toca se o modo não for legível). Inclinação ajustada pelo usuário para -30° ±30°. Próximo: dash ~2,7 s após o canto.

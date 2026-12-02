@@ -43,7 +43,7 @@ skill_inicio_botao = [1355, 535] # posição da skill (tela 1600x900): a mais AL
 # --- DASH antes do andar final (EXPERIMENTAL): quando o contador de inimigos chega a 0/N, espera e usa a skill de dash
 usar_dash_final = true           # usa a skill de dash pouco antes do andar final (tempo aprendido após o canto)
 dash_botao = [1220, 815]         # posição da skill de dash (tela 1600x900): a skill MAIS BAIXA do grupo (perto do botão de golpe)
-dash_antecedencia_s = 2.0        # MOMENTO DO DASH: segundos ANTES de o chefe costumar aparecer (maior = mais cedo; menor = mais tarde)
+dash_antecedencia_s = 3        # MOMENTO DO DASH: segundos ANTES de o chefe costumar aparecer (maior = mais cedo; menor = mais tarde)
 dash_atraso_padrao_s = 11.0      # tempo 0/N -> chefe usado até o script aprender (ele mede em cada batalha)
 usar_ultimate = false            # EXPERIMENTAL (desligado): usa a ultimate no andar final. Ainda erra o momento e a carga.
 # --- DESTRAVAR O AUTO (personagem parado mesmo no Auto): Manual -> mexe o direcional -> Auto de novo
@@ -72,7 +72,7 @@ skill_velocidade_no_canto = true              # usa a skill de velocidade no can
                                               # (trecho canto->chefe sempre com velocidade = tempo previsível)
 chefe_apos_canto_max_s = 12                   # se o chefe não aparecer em N s após o canto, o personagem prendeu: destrava na hora
 dash_reposicionar_balanco = true              # zigue-zague para os lados enquanto corre (não gruda na parede)
-dash_reposicionar_balanco_graus = 70          # quanto o zigue-zague inclina para CADA lado (graus); aumente se ainda grudar
+dash_reposicionar_balanco_graus = 75          # quanto o zigue-zague inclina para CADA lado (graus); aumente se ainda grudar
 dash_reposicionar_s = 3.5                     # segundos correndo em CADA direção (depois o Auto segue; o dash espera o tempo aprendido)
 
 # "Repetir o estágio selecionado": para QUALQUER missão sem fluxo próprio. Abra a lista de estágios da missão, deixe o

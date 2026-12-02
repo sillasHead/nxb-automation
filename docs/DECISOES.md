@@ -316,3 +316,5 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   sai do aprendizado (evento buff_renovado ok=false).
 - Farm de 10 (dash por tempo aprendido com buff): 7V/3D. Canto->chefe com buff: 5,1-9,3 s (maioria 5,9-7,3); dash 1-2 s antes do chefe.
   2 rodadas presas após o canto (46/52 s; destravou só após 30 s) = 2 das 3 derrotas. Novo: chefe_apos_canto_max_s (12) -> destrava na hora.
+- Falso "sem progresso" no andar final (chefe com vida parada enquanto se cura/bufa): com alvo na tela, movimento no centro (>4) conta
+  como progresso. Atalhos Ctrl+Alt+P/S são globais (RegisterHotKey).

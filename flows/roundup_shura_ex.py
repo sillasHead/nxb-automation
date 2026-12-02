@@ -595,7 +595,13 @@ class Flow(Flow):
             boss = self._target_hp(ctx.frame) if tg else None
             chakra = round(self._chakra(ctx.frame), 2)
             sig = (enemies, tg, None if boss is None else round(boss, 2), chakra)
-            if sig != getattr(self, "_sig", None):
+            moving = False
+            if tg:   # lutando com um alvo (ex.: chefe se curando/bufado, vida parada): movimento na tela também é progresso
+                c2 = ctx.frame[130:660, 400:1200]
+                pc = getattr(self, "_prog_c", None)
+                moving = pc is not None and float(cv2.absdiff(c2, pc).mean()) > 4.0
+                self._prog_c = c2.copy()
+            if sig != getattr(self, "_sig", None) or moving:
                 self._sig, progress_t = sig, now
             elif now - progress_t >= config.get("farm", "sem_progresso_segundos"):
                 # (mapas sem contador: só o chakra conta; andares longos sem inimigos podem dar falso positivo — destravar é inofensivo)

@@ -7,5 +7,8 @@
 # dash_botao = [1220, 815]       # posição da skill de dash no SEU grupo de skills (mais baixa = [1220, 815]; mais alta = [1355, 535];
                                  # do meio = [1230, 650])
 
+# usar_skill_inicio = false      # skill usada 1x no começo da batalha (ex.: velocidade)
+# skill_inicio_botao = [1355, 535]
+
 # [fluxo.roundup_shura_ex]
 # rodadas = 10

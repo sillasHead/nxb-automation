@@ -153,3 +153,10 @@ def identify(frame) -> str | None:
         p = d / f"{time.strftime('%Y%m%d_%H%M%S')}_{s.name}.png"; cv2.imwrite(str(p), frame)
         log.warning("Possível mudança de UI: '%s' casou %d/%d âncoras (precisa %d). Screenshot: %s", s.name, n, len(s.anchors), need, p)
     return None
+
+
+def in_game_ui(frame) -> bool:
+    """Tela do jogo ainda não ensinada, mas com o cabeçalho padrão (seta de voltar ou hambúrguer/Menu): dá para voltar à home
+    DENTRO do jogo (hambúrguer -> Home), sem sair pelo BlueStacks."""
+    return bool(find(frame, "hud_hamburger", 0.85, (1450, 0, 150, 110)) or find(frame, "hud_back", 0.85, (0, 0, 180, 110))
+                or find(frame, "home_menu", 0.85, (1380, 0, 220, 90)))

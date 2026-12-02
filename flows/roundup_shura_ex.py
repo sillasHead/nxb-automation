@@ -69,7 +69,11 @@ class Flow(Flow):
                 "loading": "wait_transition", None: "wait_transition"}.get(scr, "to_roundup")
 
     def state_wait_transition(self, ctx):
-        """Carregamentos e animações (ex.: "Concluído") entre telas: espera até 40 s por uma tela conhecida."""
+        """Carregamentos e animações (ex.: "Concluído") entre telas: espera até 40 s por uma tela conhecida.
+        Tela do jogo não ensinada, com o cabeçalho do jogo (ex.: menu Shinobi): vai à home pelo menu do jogo."""
+        from nxb.screens import in_game_ui
+        if in_game_ui(ctx.snap()):
+            return "to_roundup"
         end = time.monotonic() + 40
         while time.monotonic() < end:
             scr = ctx.screen()
@@ -363,6 +367,9 @@ class Flow(Flow):
         self._sig, progress_t = None, t0
         self._zero_t = None; self._dash_done = False; self._repos_done = False
         self._event(ctx, "inicio")
+        if config.get("farm", "usar_skill_inicio"):          # ex.: skill de velocidade, 1x no começo da batalha
+            ctx.click(*config.get("farm", "skill_inicio_botao")); ctx.stats.inc("skill_inicio")
+            self._event(ctx, "skill_inicio")
         while True:
             scr = ctx.screen()
             if scr != "battle":

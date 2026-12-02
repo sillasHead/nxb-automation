@@ -81,6 +81,14 @@ def ensure_game(ctx) -> str | None:
     scr = ctx.screen()
     if scr:
         return scr
+    from .screens import in_game_ui
+    if in_game_ui(ctx.frame):
+        from .nav import go_home, NavError
+        log.info("Tela do jogo ainda não ensinada (com o cabeçalho do jogo): voltando à home pelo menu do jogo.")
+        try:
+            go_home(ctx); return ctx.screen()
+        except NavError as e:
+            log.warning("Não consegui voltar pelo menu do jogo (%s).", e)
     log.info("Tela desconhecida: voltando ao jogo pela Home do BlueStacks.")
     return open_game(ctx, timeout=15.0)
 

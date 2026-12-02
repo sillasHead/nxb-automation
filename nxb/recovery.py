@@ -116,6 +116,16 @@ def recover(ctx, allow_restart: bool = False) -> str:
                     if scr:
                         return scr
                     break
+    from .screens import in_game_ui
+    if in_game_ui(ctx.snap()):
+        from .nav import go_home, NavError
+        log.info("Recuperação: tela do jogo não ensinada; voltando à home pelo menu do jogo.")
+        try:
+            go_home(ctx)
+            if ctx.screen():
+                return ctx.screen()
+        except NavError as e:
+            log.warning("go_home falhou (%s).", e)
     log.info("Recuperação: voltando ao jogo pela Home do BlueStacks.")
     scr = open_game(ctx, timeout=20.0)
     if scr:

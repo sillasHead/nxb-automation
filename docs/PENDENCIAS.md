@@ -103,3 +103,11 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
       experimentais (ligar: [fluxo.roundup_shura_ex] dash_reposicionar = ["cima"] e [perfil...] usar_dash_final = true).
 - [x] Aprendizado do tempo até o andar final separado por fluxo E estágio (evento "estagio"; no repetir_selecionado a chave é o
       título da missão + alvos de POW da lista).
+
+## PRÓXIMO (combinado em 2/12 ~17:30)
+- [ ] INTERFACE GRÁFICA (Tkinter, sem dependências novas; abrir por NxB.bat): escolher fluxo (com descrição/caminho), Iniciar/Pausar/
+      Parar, painel ao vivo (rodada, vitórias/derrotas, corações, modo, total do item), log com avisos, configurações principais
+      editáveis (validação) gravando no config.toml, atalhos para STATUS.txt/pastas de prints. A janela só OBSERVA/COMANDA o farm
+      (processo separado): se ela fechar/travar, o farm não é afetado. Usuário quer praticidade total para quem usa.
+- [ ] Continuar o farm_alternado e medir: regeneração natural, taxa real do estoque, quando o Estágio 4 é acionado (estoque >= 100).
+- [ ] Reavaliar limites/economia quando os personagens ficarem mais fortes (usuário vai mostrar).

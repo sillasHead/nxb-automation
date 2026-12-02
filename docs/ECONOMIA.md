@@ -42,3 +42,13 @@ Indicadores:
 - Recalculado com os dados reais: Shura EX ≈ 0,65 x 40.600 / 3 ≈ **8.800/♥** e ≈ 0,65 x 40.600 x 24 ≈ **0,63 M/h**;
   Estágio 4 ≈ 0,9 x 85.500 / 20 ≈ **3.850/♥** e ≈ 0,9 x 85.500 x 36 ≈ **2,8 M/h**. (Shura 2,3x por coração; Estágio 4 4,4x por hora.)
 - Drop agora é lido por OCR em toda vitória: logs/drops.jsonl e stats "drop_total" (base para o teste de 1 h por estratégia).
+
+## Farm alternado — 1º teste (2/12, 16:56-17:29, 33 min, canto/dash DESLIGADOS)
+- 12 rodadas, TODAS no Shura EX (estoque começou em 66 < 100): **11 vitórias / 1 derrota (92%)**, drop médio ≈ 40.000,
+  total x440.000 em 33 min (≈ 0,8 M/h). Taxa de vitória sem canto/dash (92%) >> com canto/dash (50-70%): manter desligado.
+- Corações: 39 -> 9 em 33 min (≈ -55/h líquido, já contando a regeneração natural).
+- LP armazenado: 66 -> 74 (13,7 min) -> 77 (14 min) = **só ~+0,4/min**, NÃO 1/min (o "1 LP cada 01:00" não é a taxa real do
+  estoque, ou ela é menor enquanto o coração não está cheio — a confirmar).
+- Conclusão provisória: no Shura EX o consumo (~70♥/h) SUPERA a entrada (natural + estoque ~24/h) -> o estoque não enche durante o
+  farm; o Estágio 4 só entra quando há sobra acumulada (ex.: depois de horas parado). Os limites 100/40 do farm_alternado já fazem isso.
+- Pendente: medir a regeneração natural (cronômetro do HUD) e a taxa do estoque com o coração cheio vs. não cheio.

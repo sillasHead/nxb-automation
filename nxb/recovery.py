@@ -20,7 +20,7 @@ ERROR_HINTS = ("couldnotstart", "couldnotcomplete", "pleaseretry", "storagebusy"
 # Em ordem de preferência (o jogo pode estar em PT-BR ou EN: o botão "Tentar novamente" apareceu em PT no print real).
 ANDROID_CRASH = ("isntresponding", "notresponding", "hasstopped", "keepsstopping", "stopped", "naorespondendo", "parou")  # diálogos do Android
 SAFE_BUTTONS = ("tentarnovamente", "retry", "tryagain", "reconnect", "returntotitle", "backtotitle", "close", "fechar", "ok")
-NEVER_CLICK = ("cancelconnection", "cancelarconexao", "downloadupdate", "update", "atualizar", "logout", "delete", "reset", "buy", "purchase", "confirmpurchase", "gem", "exchange", "summon")
+NEVER_CLICK = ("aposentadoria", "retire", "desistir", "surrender", "cancelconnection", "cancelarconexao", "downloadupdate", "update", "atualizar", "logout", "delete", "reset", "buy", "purchase", "confirmpurchase", "gem", "exchange", "summon")
 
 
 # Palavras que indicam GASTO/compra/confirmação de troca. Se qualquer uma aparecer no texto do popup, NENHUM botão é tocado

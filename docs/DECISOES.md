@@ -157,3 +157,14 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - `recovery.SPEND_HINTS`: se o texto de um popup tiver qualquer palavra de gasto (shinobite, buy, purchase, use, confirm, exchange, comprar,
   usar, trocar...), NENHUM botão é tocado automaticamente, nem "OK". Vale para popups de recompensa e mensagens de erro.
 - Collecting Resources agora mostra "1 LP cada 01:00" (antes 01:30): valores do jogo mudam com updates/level; ler, não fixar.
+
+## Sessão 8b — primeira batalha (Roundup, Shura EX, 3♥) — VITÓRIA
+- Sequência: squad_select -> OK(♥3) -> animação (portão da vila) -> NOW LOADING (~11 s, tela `loading`) -> `battle` (~18 s após OK).
+- Batalha: tempo no topo (contagem regressiva, começa ~291-300 s), HP/chakra do líder, 4 ninjas à esquerda, joystick, golpes/jutsus,
+  pausa (■). Botão inferior "Manual" -> tocar -> "Auto" (templates battle_manual/battle_auto; estado lido por OCR). Personagens parados em Manual.
+  Contador de chama "4/4" -> "0/4" = inimigos fortes/ondas restantes ("Um poderoso inimigo apareceu!").
+- Vitória em 135,2 s (objetivo: vencer em até 150 s): "Concluído" -> personagens -> `result` (Result, Tempo livre, EXP obtida, Nível,
+  objetivos COMPLETE!, "Touch") -> toque -> `result` com drops (ex.: x43000, "Touch") -> toque -> volta à stage_list COM o Shura EX selecionado.
+- Corações: 33 -> 30 após OK; HUD mostra contagem até o próximo coração (~3 min/coração observado: 03:04 -> 02:45...).
+- Derrota: ainda não observada (tela desconhecida).
+- Empilhamento de telas (Recover LP, rajada de 6 toques): NÃO reproduziu após o update (abriu 1 vez, fechou com 1 X).

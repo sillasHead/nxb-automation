@@ -57,6 +57,8 @@ quase casa em frames de outras. Telas exigem VÁRIAS âncoras + ROI, nunca uma s
 - Janela minimizada não é capturável. Maximizar SEMPRE pelo botão do próprio BlueStacks (`window.fit_to_screen`), nunca SW_MAXIMIZE. O usuário pode estar jogando junto: checar a tela antes de agir.
 - Tela desconhecida NUNCA reinicia o jogo (só crash/ANR/mesmo erro repetido). Popup com palavra de gasto (`SPEND_HINTS`) = não tocar em nada.
 - Recorte templates de frames ESTÁVEIS (3 frames iguais), nunca logo após transição: âncoras têm teste de brilho (popups escurecem o fundo).
+- Ao EXPLORAR telas, use SEMPRE `ctx.click` (checa regiões proibidas), nunca `ctx.ptr.click`, e pare assim que a tela for conhecida/tiver botões.
+  (Um loop exploratório com `ptr.click` tocou 2x no Insta-Achieve — estava desabilitado, nada aconteceu, mas foi sorte.)
 - A tela de título tem o botão **Log out** (proibido). Deslogado = parar e avisar (nunca logar sozinho).
 - O jogo pode EMPILHAR telas se um botão for clicado várias vezes durante um atraso (voltar então repete a mesma tela). Por isso
   `click_and_confirm` não reclica se a tela já mudou. Clique uma vez e espere por condição.

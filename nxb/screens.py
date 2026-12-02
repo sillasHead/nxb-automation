@@ -46,6 +46,11 @@ SCREENS: dict[str, Screen] = {
     "squad_select": Screen("squad_select", alt=[[("pt/squad_title", (520, 100, 560, 80), 0.85), ("pt/squad_rations", (20, 790, 200, 100), 0.85), ("pt/squad_change", (1220, 770, 300, 130), 0.85)]], anchors=[("squad_title", (560, 100, 480, 80), 0.9), ("squad_rations", (20, 790, 200, 100), 0.9),
                                                      ("squad_change", (1220, 770, 300, 130), 0.9)],
                            forbidden=[(690, 795, 220, 95, "hearts")]),
+    # Batalha (modo automático: botão inferior "Manual" <-> "Auto"). Âncoras: pausa e botão de golpe (fixos); o resto da tela varia muito.
+    "battle": Screen("battle", anchors=[("battle_pause", (1420, 150, 180, 200), 0.8), ("battle_attack", (1320, 640, 260, 260), 0.8)]),
+    # Resultado da batalha (vitória): "Result" + "Touch"; há 2 telas seguidas (resumo e drops), ambas fecham tocando em "Touch".
+    "result": Screen("result", anchors=[("result_title", (0, 30, 480, 200), 0.8), ("result_touch", (560, 760, 480, 140), 0.8)],
+                     tap_close=(800, 840)),
     # Carregamento ("NOW LOADING"): arte e texto variam, só o rótulo é fixo. Transitória: apenas aguardar.
     "loading": Screen("loading", anchors=[("loading_text", (1100, 780, 500, 120), 0.85)]),
     # Tela de título ("Touch Start"). Contém o botão "Log out": proibido clicar.

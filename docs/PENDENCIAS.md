@@ -7,9 +7,10 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 
 ## Próximo passo imediato
 0. [FEITO] idioma do jogo em PORTUGUÊS + variantes pt/ de todas as telas aprendidas (falta: login_bonus/defense_results em PT quando reaparecerem).
-   Próximos: (b) [pedido do usuário] teste de pilha de telas
-   (clicar várias vezes no "+" do coração e fechar/voltar contando); (c) capturar a batalha: OK♥3 -> batalha -> botão cinza (auto) -> resultado,
-   usando `python -m nxb record --every 5 --max 300` (grava sem custo de tokens e gera folha de contato para eu revisar).
+   (b) [FEITO] teste de pilha: não reproduziu. (c) [FEITO] 1ª batalha capturada (vitória; ver DECISOES "Sessão 8b").
+   PRÓXIMO: implementar o fluxo de farm `roundup_shura_ex` com o usuário: loop stage_list(EX) -> Próximo -> squad -> OK♥3 -> loading -> battle
+   (garantir "Auto") -> aguardar fim -> result (toques) -> stage_list; checar corações (OCR do HUD "31/33") antes do OK e esperar se < 3;
+   registrar vitória/derrota em `Results`. Falta aprender: tela de DERROTA, tempo esgotado, level up pós-batalha, personagem parado no Auto.
 1. A tela de seleção de squad (`squad_select`) já foi aprendida; o botão **OK (♥3)** inicia a batalha e está proibido até o usuário
    orientar a batalha: o que acontece, modo automático, tela de resultado, vitória/derrota.
 2. Fluxo de farm completo: Roundup → estágio → batalha (modo automático) → resultado → repetir, checando corações antes (3♥/rodada).

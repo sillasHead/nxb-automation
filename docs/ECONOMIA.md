@@ -20,9 +20,17 @@ Indicadores:
 ## Medições
 | Missão | C | T (s) | Vitórias | R por vitória | Observação |
 |---|---|---|---|---|---|
-| Roundup — Shura EX | 3 | ~150 | 7/10 (com canto+dash) | drops x5000-x8000 (+ item da tela 2) | gasto ~70♥/h |
-| Roundup — Estágio 4 | 20 | ? (>300 na única tentativa) | 0/1 | x12000-x20000 | falta medir |
+| Roundup — Shura EX | 3 | ~150 (batalha ~100-130) | ~60-70% | ~40000-43000 (item laranja) + 2 cristais x5 | gasto ~70♥/h |
+| Roundup — Estágio 4 | 20 | ~75-90 (batalha 43 s) | 1/2 (1 derrota por tempo antes) | 97500 + 6 cristais x5 | 2/12: 1 vitória medida |
 | Roundup — Estágio 2 | 5 | rápido | — | inconsistente (irmão) | descartado |
+
+## Conta 20♥ x 3♥ (2/12, item laranja; Shura EX 70% de vitória, Estágio 4 ~100%)
+- Por coração: Shura EX ≈ 42000 x 0,7 / 3 ≈ **9800/♥**; Estágio 4 ≈ 97500 / 20 ≈ **4900/♥** -> o de 3♥ rende ~2x por coração.
+- Por hora (com corações sobrando): Shura EX ≈ 0,7 x 42000 x 3600/150 ≈ **0,7 M/h**; Estágio 4 ≈ 97500 x 3600/80 ≈ **4,4 M/h** (~6x).
+- Logo: corações são o limite no longo prazo -> Shura EX. O Estágio 4 só compensa para gastar um ESTOQUE de corações que, de outro
+  modo, ficaria parado no teto (ex.: ao voltar depois de horas: coração cheio + 130 armazenados). Alternativa útil: quando o coração
+  está no máximo, a regeneração para — usar o excedente rápido no Estágio 4 evita desperdiçar regeneração.
+- Falta: mais rodadas do Estágio 4 para a taxa de vitória (o Estágio 4 também dá 6 cristais contra 2 do Shura EX).
 
 ## Conclusões até agora
 - Farm contínuo (corações limitam): Shura EX (3♥) rende 2,2-3,3x mais POR CORAÇÃO que o Estágio 4 (20♥), se o 20♥ der 2-3x.

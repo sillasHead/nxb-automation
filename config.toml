@@ -78,8 +78,8 @@ dash_reposicionar_s = 3.5                     # segundos correndo em CADA direç
 # "Repetir o estágio selecionado": para QUALQUER missão sem fluxo próprio. Abra a lista de estágios da missão, deixe o
 # estágio marcado (borda verde) e rode este fluxo. Ajuste aqui o custo em corações DAQUELE estágio.
 [fluxo.repetir_selecionado]
-custo_coracoes = 3               # corações do estágio que VOCÊ deixar selecionado (confira na lista antes de rodar)
-rodadas = 5
+custo_coracoes = 20               # corações do estágio que VOCÊ deixar selecionado (confira na lista antes de rodar)
+rodadas = 1
 
 # =====================================================================================================
 # PERFIS DE PERSONAGEM — posições e uso das skills de cada líder. Escolha o perfil ativo em [farm] perfil = "...".

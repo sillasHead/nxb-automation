@@ -166,33 +166,40 @@ class Flow(Flow):
         return "wait_battle_start"
 
     def state_close_verification(self, ctx):
-        """"Battle verification pending" (o servidor não confirmou o fim de uma batalha anterior). Segundo o próprio texto, "Tentar
-        novamente" re-confirma SEM desistir ("Aposentadoria"/Retire = desistir: proibido). Tenta até 3x; se o popup persistir, fecha
-        no X e espera 1 min (o servidor está ocupado). Mais de 3 ciclos -> para."""
+        """"Battle verification pending" (o servidor não confirmou o fim de uma batalha). Receita do usuário:
+          ciclos 1-2: "Tentar novamente" (re-confirma sem desistir); se o popup voltar, fecha no X e tenta a ação de novo;
+          ciclo 3: fecha o jogo por completo e reabre; se ainda aparecer depois disso -> para.
+        "Aposentadoria" (Retire = desistir da batalha) é proibido."""
         cyc = getattr(self, "_verif_cycles", 0) + 1; self._verif_cycles = cyc
-        if cyc > 3:
-            raise RuntimeError("Verificação de batalha pendente persiste (servidor ocupado): parei. Tente mais tarde.")
         ctx.stats.inc("verification_pending")
-        def gone_for(secs):   # o popup some por alguns segundos e VOLTA (observado): só conta como resolvido se ficar sumido
+
+        def gone_for(secs):   # o popup some por alguns segundos e VOLTA (observado): só conta se ficar sumido
             end = time.monotonic() + secs
             while time.monotonic() < end:
                 if ctx.screen() == "battle_verification":
                     return False
                 ctx.control.sleep(1.0)
             return True
-        for i in range(3):
-            if ctx.screen() != "battle_verification" and gone_for(15):
-                log.info("Verificação confirmada (popup sumiu por 15 s)."); return "identify"
-            btn = next((w for w in ocr.read(ctx.frame, (820, 600, 420, 160)) if "tentar" in w.norm or "novamente" in w.norm), None)
-            log.warning("Verificação pendente (ciclo %d/3): tocando 'Tentar novamente' (%d/3).", cyc, i + 1)
-            ctx.click(*(btn.center if btn else (1030, 690)))
-            ctx.control.sleep(6.0)
-        if ctx.screen() == "battle_verification":
-            m = ctx.find("verif_close", 0.8, (1300, 40, 200, 160))
-            if m:
-                ctx.click(*m.center)
-            log.warning("Verificação ainda pendente: fechei no X; espero 60 s antes de tentar a próxima rodada.")
-            ctx.control.sleep(60)
+
+        if cyc > 3:
+            raise RuntimeError("Verificação de batalha pendente continua mesmo após reabrir o jogo: parei. Tente mais tarde.")
+        if cyc == 3:
+            if not config.get("erros", "permitir_reiniciar_jogo"):
+                raise RuntimeError("Verificação pendente persiste e reiniciar o jogo está desativado: parei.")
+            from nxb.guard import restart_game
+            log.warning("Verificação pendente persiste: fechando o jogo por completo e reabrindo.")
+            restart_game(ctx)
+            return "identify"
+        btn = next((w for w in ocr.read(ctx.snap(), (820, 600, 420, 160)) if "tentar" in w.norm or "novamente" in w.norm), None)
+        log.warning("Verificação pendente (ciclo %d/3): 'Tentar novamente'.", cyc)
+        ctx.click(*(btn.center if btn else (1030, 690)))
+        ctx.control.sleep(5.0)
+        if gone_for(15):
+            log.info("Verificação confirmada (popup sumiu por 15 s)."); return "identify"
+        m = ctx.find("verif_close", 0.8, (1300, 40, 200, 160))
+        if m:
+            log.warning("O popup voltou: fechando no X e tentando a ação de novo.")
+            ctx.click(*m.center); ctx.control.sleep(2.0)
         return "identify"
 
     def state_server_error(self, ctx):

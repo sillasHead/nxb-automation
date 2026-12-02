@@ -289,3 +289,5 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - "Battle verification pending" (battle_not_finished) aparece também ao tocar OK na seleção de squad (o servidor não confirmou a
   batalha anterior); depois dele a seleção de squad fica com FUNDO PRETO (bug do jogo; variante de âncoras). Ação: "Tentar novamente"
   (re-confirma sem desistir) até 3x; se persistir, X e espera 60 s; >3 ciclos -> para. "Aposentadoria" (Retire) é proibido.
+- Receita do usuário para a verificação pendente que volta: "Tentar novamente" -> se voltar, X e tentar a ação de novo (2 ciclos) ->
+  fechar o jogo por completo e reabrir -> se ainda aparecer, parar. Implementado em state_close_verification.

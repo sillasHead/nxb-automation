@@ -354,8 +354,8 @@ class Flow(Flow):
         if gaps:
             import statistics
             base = statistics.median(gaps)
-        else:
-            base = config.get("farm", "dash_atraso_padrao_s")
+        else:   # sem medições ainda: no modo canto o trecho é curto (medido ~5 s sem velocidade)
+            base = 5.0 if self._repos_dir() else config.get("farm", "dash_atraso_padrao_s")
         return max(0.0, base - lead), len(gaps)
 
     def _repos_dir(self):

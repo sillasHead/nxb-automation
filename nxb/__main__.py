@@ -18,8 +18,9 @@ def cmd_doctor(_):
     conf = open(r"C:\ProgramData\BlueStacks_nxt\bluestacks.conf", encoding="utf-8", errors="ignore").read()
     line('bst.enable_adb_access="0"' in conf, "ADB desativado no BlueStacks")
     w = find_window(); line(True, f"Janela: top={w.top:#x} input={w.input:#x} render={w.render:#x}")
-    cw, ch = w.client_size(); line(abs(cw / ch - 16 / 9) < 0.02, f"Área de render {cw}x{ch} (esperado 16:9)")
+    cw, ch = w.client_size()
     cap = Capture(w); f = cap.grab()
+    line(True, f"Área de render {cw}x{ch}; Android em {w.content} (faixas pretas descontadas)")
     line(f.shape == (CANON_H, CANON_W, 3) and f.std() > 5, f"Captura normalizada {f.shape[1]}x{f.shape[0]}, desvio={f.std():.1f} (não-preto)")
     p = psutil.Process(); p.cpu_percent(None); t = time.perf_counter(); n = 40
     for _ in range(n): cap.grab()
@@ -79,6 +80,16 @@ def cmd_audit(_):
     return audit_main()
 
 
+def cmd_menu(_):
+    from .menu import choose
+    fid = choose()
+    if not fid:
+        return 0
+    class A: pass
+    a = A(); a.flow = fid; a.allow_premium = False
+    return cmd_run(a)
+
+
 def cmd_run(a):
     sys.path.insert(0, str(ROOT))
     mod = importlib.import_module(f"flows.{a.flow}")
@@ -87,7 +98,8 @@ def cmd_run(a):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(prog="nxb"); sub = ap.add_subparsers(required=True)
+    ap = argparse.ArgumentParser(prog="nxb"); sub = ap.add_subparsers()
+    sub.add_parser("menu").set_defaults(fn=cmd_menu)
     sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
     s = sub.add_parser("snap"); s.add_argument("--out"); s.add_argument("--roi", type=int, nargs=4, metavar=("X", "Y", "W", "H")); s.set_defaults(fn=cmd_snap)
     s = sub.add_parser("template"); s.add_argument("name"); s.add_argument("roi", type=int, nargs=4, metavar=("X", "Y", "W", "H")); s.set_defaults(fn=cmd_template)
@@ -96,7 +108,8 @@ def main():
     s = sub.add_parser("frame"); s.add_argument("name"); s.set_defaults(fn=cmd_frame)
     sub.add_parser("audit").set_defaults(fn=cmd_audit)
     s = sub.add_parser("run"); s.add_argument("flow"); s.add_argument("--allow-premium", action="store_true"); s.set_defaults(fn=cmd_run)
-    a = ap.parse_args(); sys.exit(a.fn(a) or 0)
+    a = ap.parse_args()
+    sys.exit((a.fn if hasattr(a, "fn") else cmd_menu)(a) or 0)   # sem argumentos: menu
 
 
 main()

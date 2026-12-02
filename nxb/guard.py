@@ -20,7 +20,7 @@ def outside_ok(fn):
             ctx.expect_outside = prev
             ctx.ptr.wake_enabled = prev_w
     return wrapper
-BTN_HOME, BTN_RECENTS = (561, 17), (593, 17)   # moldura do BlueStacks, a 96 dpi, janela maximizada
+BTN_HOME, BTN_RECENTS = (244, 17), (276, 17)   # moldura do BlueStacks: dx a partir da borda esquerda da área do jogo, a 96 dpi
 
 
 class GameNotRunning(RuntimeError):

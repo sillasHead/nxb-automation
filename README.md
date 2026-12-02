@@ -9,14 +9,21 @@ Funciona em segundo plano (pode usar o PC normalmente; só **não minimize** o B
    (Deixe o BlueStacks aberto com o jogo para o teste final.)
 
 ## Usar
+- **`run.bat`** (dois cliques) — abre o **menu**: escolha o fluxo com as setas ↑/↓ e Enter (mostra o caminho de telas de cada um).
 - `run.bat doctor` — confere se tudo está ok.
 - `run.bat start` — leva o jogo até a tela inicial.
+- Se você usar o BlueStacks enquanto o script roda, ele **pausa sozinho** e retoma alguns segundos depois que você parar.
+
+## Configurar
+Edite **`config.toml`** (bloco de notas): limite de derrotas seguidas, tentativas em erros, reabrir o jogo ou não, tempo de espera em
+manutenção, pausa quando você mexe etc. Cada opção tem um comentário explicando.
 - Pausar/retomar: **Ctrl+Alt+P** · Parar: **Ctrl+Alt+S**.
 - Logs e screenshots de falha ficam em `logs/`.
 
 ## Se parar ou se você interromper (Ctrl+C / Ctrl+Alt+S)
 Pode rodar de novo a qualquer momento: o script olha a **tela atual** e continua dali (não depende de onde parou). Só uma cópia roda por vez.
-Se ele parar sozinho porque precisa de você, toca um bipe e escreve o motivo em `logs/STATUS.txt`.
+Se ele parar sozinho por algo que só você resolve (BlueStacks fechado, jogo pedindo atualização, login), toca um bipe e escreve o
+motivo em `logs/STATUS.txt`.
 
 ## Segurança
 Nunca gasta gemas vermelhas (shinobite). Nunca faz login/logout. Se algo inesperado acontecer, para e salva um screenshot.

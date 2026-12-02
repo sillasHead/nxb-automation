@@ -1,9 +1,10 @@
 # Pendências e próximos passos (atualize sempre)
 
-## BLOQUEIO ATUAL (2026-12-02 ~02:55)
-Servidor do jogo em MANUTENÇÃO ("Server notice: The server is undergoing maintenance", sem botões; antes: diálogo "Sign in to save your
-progress... / Retry connection"). Nada de batalha/idioma até voltar. `recovery.wait_maintenance` espera sozinho (checa a cada 4-6 min).
-Amostras: assets/samples/titulo_manutencao_servidor.png, titulo_dialogo_signin_retry.png.
+## BLOQUEIO ATUAL (2026-12-02 ~08:26)
+A manutenção acabou, mas o jogo exige ATUALIZAÇÃO: "Update required — A new version is available. Open our Discord server to get the
+update, then reopen the game. [Download update]". O USUÁRIO precisa baixar/instalar a nova versão (o script não instala nada no Android;
+"Download update" está em NEVER_CLICK). Amostra: assets/samples/titulo_update_required.png. Depois da atualização: rodar `start`, rever
+templates (a UI pode ter mudado) com `audit` e seguir o próximo passo.
 
 ## Próximo passo imediato
 0. Quando o servidor voltar: (a) trocar idioma do jogo para PORTUGUÊS (decisão do usuário: o irmão não lê inglês) e refazer os templates
@@ -45,8 +46,7 @@ Amostras: assets/samples/titulo_manutencao_servidor.png, titulo_dialogo_signin_r
 - [ ] Selecionar estágio: confirmar seleção pela borda verde da linha; ao entrar pela stage_list o padrão é "[Once-a-Day] Stage 1" selecionado.
 - [ ] Settings registrada só informalmente (Game Settings / Home Settings = personagem da home / Other). Tem opção Language (hoje English) e
       "Follow-Up Jutsu Animation ON/OFF" (poderia acelerar batalhas — só mexer se o usuário quiser). Não alterar configurações sem pedido.
-- [ ] Idioma: sugestão = pedir ao irmão para deixar o jogo em English (Settings > Language) em vez de manter templates em 2 idiomas.
-      Se não der, criar `assets/templates/<lang>/` só para telas com texto.
+- [ ] Idioma: DECIDIDO pelo usuário = mudar o jogo dele para PORTUGUÊS; templates com texto em `assets/templates/pt/` (manter os EN).
 - [ ] Defesas novas já implementadas: GameLeft (crash/fechou -> reabre e retoma do estado inicial do fluxo, máx 3x/h), paciência adaptativa
       (`timeout_scale` 1x-4x conforme a lentidão do jogo), ANR/"has stopped" do Android (OCR), manutenção (espera com jitter).
 - [ ] Mais defesas a pensar: congelamento do jogo (frame idêntico por muito tempo em tela que anima), queda de rede, atualização obrigatória do
@@ -64,3 +64,8 @@ Amostras: assets/samples/titulo_manutencao_servidor.png, titulo_dialogo_signin_r
       execução (hoje: erro claro e para), PC suspenso/bloqueado, jogo atualizado/APK novo exigido, rede caiu, usuário mexendo no jogo ao mesmo tempo,
       corações insuficientes (esperar), mesma tela por muito tempo sem progresso (watchdog global), limite de rodadas/horas, virada de dia (resets diários).
 - [ ] Watchdog global: se nenhum contador (rodadas, cliques confirmados) avançar em N minutos -> notificar e parar (ou reiniciar o jogo se permitido).
+- [x] config.toml (limites de derrotas/erros, manutenção, pausa quando o usuário mexe, humanização, bipe). `nxb/results.py` pronto p/ o farm.
+- [x] Menu de fluxos (`python -m nxb` ou run.bat sem argumentos; setas). Fluxos definem TITLE/DESCRIPTION/STEPS/STATUS.
+- [x] Pausa automática quando o usuário usa o BlueStacks (primeiro plano + input recente) -> retoma e reconhece a tela. NÃO testado com uso real ainda.
+- [x] Mesmo erro N vezes seguidas -> fecha/reabre o jogo e repete (config). BlueStacks fechado durante a execução -> mensagem clara, código 2.
+- [ ] Contrato de vitória/derrota: chamar `Results.record(won)` ao ler o resultado de cada rodada (depende das telas de batalha).

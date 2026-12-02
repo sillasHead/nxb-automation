@@ -20,9 +20,10 @@ ERROR_HINTS = ("couldnotstart", "couldnotcomplete", "pleaseretry", "storagebusy"
 # Em ordem de preferência (o jogo pode estar em PT-BR ou EN: o botão "Tentar novamente" apareceu em PT no print real).
 ANDROID_CRASH = ("isntresponding", "notresponding", "hasstopped", "keepsstopping", "stopped", "naorespondendo", "parou")  # diálogos do Android
 SAFE_BUTTONS = ("tentarnovamente", "retry", "tryagain", "reconnect", "returntotitle", "backtotitle", "close", "fechar", "ok")
-NEVER_CLICK = ("logout", "delete", "reset", "buy", "purchase", "confirmpurchase", "gem", "exchange", "summon")
+NEVER_CLICK = ("downloadupdate", "update", "atualizar", "logout", "delete", "reset", "buy", "purchase", "confirmpurchase", "gem", "exchange", "summon")
 
 
+UPDATE_HINTS = ("updaterequired", "newversionisavailable", "newversion", "atualizacaoobrigatoria", "novaversao")
 MAINTENANCE_HINTS = ("undergoingmaintenance", "maintenance", "manutencao", "emmanutencao")
 
 
@@ -31,10 +32,13 @@ def is_maintenance(text: str) -> bool:
 
 
 @outside_ok
-def wait_maintenance(ctx, check_every=(240, 360), max_wait=3 * 3600):
+def wait_maintenance(ctx, check_every=None, max_wait=None):
     """Servidor em manutenção: NÃO reiniciar em loop. Espera (com jitter) e testa de tempos em tempos reabrindo o jogo.
     Sai quando o texto de manutenção some. Desiste após `max_wait` s."""
     import random, time
+    from . import config
+    if check_every is None: check_every = tuple(60 * m for m in config.get("manutencao", "checar_a_cada_min"))
+    if max_wait is None: max_wait = int(3600 * config.get("manutencao", "esperar_no_max_horas"))
     t0 = time.monotonic(); n = 0
     log.warning("Servidor em manutenção. Aguardando (checagem a cada %d-%d s, máx. %d min).", *check_every, max_wait // 60)
     while time.monotonic() - t0 < max_wait:
@@ -71,6 +75,21 @@ def recover(ctx, allow_restart: bool = False) -> str:
         words = ocr.read(frame)
         log.warning("Tela desconhecida #%s. Texto: %s", _record(ctx, words), [w.text for w in words][:15])
         text = " ".join(w.norm for w in words)
+        # Mesmo erro repetido: depois de N vezes seguidas, fecha e reabre o jogo e repete o fluxo (config.toml [erros]).
+        from . import config
+        sig = text[:60]
+        prev_sig, n = getattr(ctx, "_err_sig", (None, 0))
+        n = n + 1 if sig == prev_sig else 1
+        ctx._err_sig = (sig, n)
+        if n >= config.get("erros", "max_mesmo_erro_seguido") and allow_restart and sig:
+            log.error("A mesma tela de erro apareceu %d vezes seguidas: fechando e reabrindo o jogo.", n)
+            ctx._err_sig = (None, 0)
+            scr = restart_game(ctx)
+            if scr:
+                return scr
+        if any(h in text for h in UPDATE_HINTS):   # antes do teste de "discord": a tela de update também cita o Discord
+            raise Unrecoverable("O jogo exige ATUALIZAÇÃO (nova versão). Instale a atualização manualmente e reabra o jogo; "
+                                "o script não instala nada no Android.")
         if is_maintenance(text):
             return wait_maintenance(ctx)
         if any(k in text for k in ANDROID_CRASH):

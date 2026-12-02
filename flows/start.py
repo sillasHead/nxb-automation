@@ -5,6 +5,12 @@ from nxb.engine import Flow
 from nxb.screens import SCREENS
 
 log = logging.getLogger("nxb")
+
+# Metadados exibidos no menu (python -m nxb / run.bat sem argumentos)
+TITLE = "Iniciar jogo até a tela inicial"
+DESCRIPTION = "Abre/volta ao jogo e o leva até a tela inicial, fechando avisos conhecidos. Não gasta nada."
+STEPS = ["Home do BlueStacks", "ícone NxB", "título (Touch Start)", "NOW LOADING", "Notice (fecha no X)", "tela inicial"]
+STATUS = "pronto"
 TOUCH_START = (800, 852)   # texto "Touch Start" (centro). Longe do "Log out" (região proibida em screens.py).
 
 

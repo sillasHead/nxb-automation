@@ -15,6 +15,7 @@ from .guard import ensure_game, GameNotRunning
 from .window import ensure_ready, BlueStacksNotRunning, WindowNotFound
 
 from .engine_paths import ROOT
+from . import config
 log = logging.getLogger("nxb")
 
 
@@ -25,6 +26,10 @@ def setup_logging(verbose=False):
     root.handlers.clear()
     for h in (logging.StreamHandler(), logging.FileHandler(ROOT / "logs" / "nxb.log", encoding="utf-8")):
         h.setFormatter(fmt); root.addHandler(h)
+
+
+class UserInterfered(RuntimeError):
+    """O usuário mexeu no BlueStacks: depois de esperar ele parar, o fluxo recomeça pelo estado inicial (decide pela tela)."""
 
 
 class GameLeft(RuntimeError):
@@ -48,7 +53,7 @@ class Ctx:
         self.stats = Stats()
         self.win = ensure_ready()
         self.cap = Capture(self.win)
-        self.ptr = Pointer(self.win)
+        self.ptr = Pointer(self.win, jitter=config.get("humanizacao", "variacao_clique_px"))
         self.frame = None
         self.expect_outside = False   # True enquanto o guard navega de propósito pela Home/recentes do BlueStacks
         self.timeout_scale = 1.0      # paciência adaptativa: sobe quando o jogo está lento (ver click_and_confirm)
@@ -84,8 +89,30 @@ class Ctx:
         return True
 
     # --- ação
+    def _yield_to_user(self):
+        """Se você estiver usando o BlueStacks (ele em primeiro plano + mouse/teclado nos últimos segundos), pausa até você parar.
+        Depois levanta UserInterfered: a tela pode ter mudado, então o fluxo recomeça decidindo pela tela atual."""
+        if not config.get("uso_humano", "pausar_se_eu_mexer"):
+            return
+        import ctypes, win32gui
+        class LII(ctypes.Structure): _fields_ = [("cbSize", ctypes.c_uint), ("dwTime", ctypes.c_uint)]
+        def idle():
+            li = LII(ctypes.sizeof(LII)); ctypes.windll.user32.GetLastInputInfo(ctypes.byref(li))
+            return (ctypes.windll.kernel32.GetTickCount() - li.dwTime) / 1000.0
+        need = config.get("uso_humano", "segundos_sem_mexer_para_retomar")
+        paused = False
+        while win32gui.GetForegroundWindow() == self.win.top and idle() < need:
+            if not paused:
+                log.warning("Você está usando o BlueStacks: pausei. Retomo após %ds sem você mexer nele.", need)
+                self.stats.inc("user_pauses"); paused = True
+            self.control.sleep(1.0)
+        if paused:
+            log.info("Retomando: vou reconhecer a tela atual de novo (você pode ter mudado de tela).")
+            raise UserInterfered()
+
     def click(self, x, y):
         self.control.checkpoint()
+        self._yield_to_user()
         self._check_forbidden(x, y)
         self.ptr.click(x, y)
         self.stats.inc("clicks")
@@ -107,9 +134,11 @@ class Ctx:
         y = m.y + m.h / 2 + max(-m.h * .3, min(m.h * .3, random.gauss(0, m.h * .12)))
         self.click(x, y)
 
-    def pause(self, lo=0.2, hi=0.7):
-        """Pausa humana aleatória entre ações (respeita pausa/parada)."""
+    def pause(self, lo=None, hi=None):
+        """Pausa humana aleatória entre ações (respeita pausa/parada). Faixa padrão em config.toml."""
         import random
+        d_lo, d_hi = config.get("humanizacao", "pausa_entre_acoes_s")
+        lo = d_lo if lo is None else lo; hi = d_hi if hi is None else hi
         self.control.sleep(random.uniform(lo, hi))
 
     def click_and_confirm(self, x, y, confirm, retries=3, timeout=3.0, **kw) -> bool:
@@ -156,13 +185,13 @@ class Ctx:
 
 
 class Flow:
-    max_game_left = 3          # recuperações de crash/saída por janela de 1 h antes de desistir
+    max_game_left = config.get("erros", "max_reinicios_por_hora")   # reaberturas por hora antes de desistir (config.toml)
     _left_times: list = None
     """Subclasse: defina `name`, `start` e métodos `state_<x>(self, ctx) -> próximo estado | None`."""
     name = "flow"
     start = "begin"
-    allow_restart = False  # liberar o reinício do jogo como último recurso de recuperação
-    max_state_errors = 3  # erros consecutivos no mesmo estado antes de abortar
+    allow_restart = config.get("erros", "permitir_reiniciar_jogo")   # reinício do jogo como último recurso (config.toml)
+    max_state_errors = config.get("erros", "max_erros_por_estado")  # erros consecutivos no mesmo estado antes de abortar
 
     def _recover_game_left(self, ctx, err):
         """Crash/fechamento: reabre o jogo (Home do BlueStacks + ícone) e retoma do estado inicial do fluxo (que deve ser idempotente)."""
@@ -196,6 +225,9 @@ class Flow:
                 errors = 0
             except (Stopped, PremiumBlocked, WindowNotFound, ForbiddenClick):
                 raise
+            except UserInterfered:
+                state = self.start; errors = 0
+                continue
             except GameLeft as e:
                 state = self._recover_game_left(ctx, e)
                 errors = 0
@@ -248,7 +280,12 @@ def run_flow(flow: Flow, premium=False, hotkeys=True) -> int:
     except PremiumBlocked as e:
         log.error("%s", e); code, reason = 3, str(e)
     except Exception as e:
-        log.exception("Falha fatal: %s", e); code, reason = 1, f"falha: {e}"
+        from .recovery import Unrecoverable
+        from .results import TooManyLosses
+        if isinstance(e, (Unrecoverable, TooManyLosses)):
+            log.error("Parei: %s", e); code, reason = 2, str(e)
+        else:
+            log.exception("Falha fatal: %s", e); code, reason = 1, f"falha: {e}"
     finally:
         if ctx:
             ctx.ptr.release()   # não deixar um toque pressionado no jogo
@@ -260,5 +297,5 @@ def run_flow(flow: Flow, premium=False, hotkeys=True) -> int:
         state.finish(code, reason, ctx.stats if ctx else {})
         rs.release_lock()
         if code != 0:
-            rs.notify(f"O script parou e precisa de você: {reason}")
+            rs.notify(f"O script parou por algo que exige ação sua: {reason}", urgent=config.get("aviso", "bipe_ao_parar"))
     return code

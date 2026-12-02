@@ -1,0 +1,34 @@
+"""Configuração editável pelo usuário (config.toml na raiz). Padrões no código; o arquivo só sobrescreve o que definir."""
+import logging, tomllib
+from .engine_paths import ROOT
+
+log = logging.getLogger("nxb")
+
+DEFAULTS = {
+    "derrotas": {"max_derrotas_seguidas": 3, "janela_rodadas": 10, "max_taxa_derrota": 0.6},
+    "erros": {"max_erros_por_estado": 3, "max_mesmo_erro_seguido": 3, "max_reinicios_por_hora": 3, "permitir_reiniciar_jogo": True},
+    "manutencao": {"checar_a_cada_min": [4, 6], "esperar_no_max_horas": 3},
+    "uso_humano": {"pausar_se_eu_mexer": True, "segundos_sem_mexer_para_retomar": 10},
+    "humanizacao": {"pausa_entre_acoes_s": [0.2, 0.7], "variacao_clique_px": 2},
+    "aviso": {"bipe_ao_parar": True},
+}
+
+
+def _load():
+    cfg = {k: dict(v) for k, v in DEFAULTS.items()}
+    p = ROOT / "config.toml"
+    if p.exists():
+        try:
+            user = tomllib.loads(p.read_text(encoding="utf-8"))
+            for sec, vals in user.items():
+                cfg.setdefault(sec, {}).update(vals)
+        except Exception as e:
+            log.error("config.toml inválido (%s): usando padrões.", e)
+    return cfg
+
+
+CFG = _load()
+
+
+def get(section: str, key: str):
+    return CFG[section][key]

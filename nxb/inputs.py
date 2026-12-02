@@ -15,8 +15,12 @@ class Pointer:
         self._down = None   # (x, y) enquanto um toque está pressionado
 
     def _to_client(self, x, y):
-        w, h = self.win.client_size()
-        return int(x * w / CANON_W), int(y * h / CANON_H)
+        """Canônico (1600x900) -> client do HD-Player, usando a área real do Android (sem as faixas pretas)."""
+        if self.win.content:
+            x0, y0, w, h = self.win.content
+        else:
+            x0 = y0 = 0; w, h = self.win.client_size()
+        return int(x0 + x * w / CANON_W), int(y0 + y * h / CANON_H)
 
     def _post(self, msg, wparam, x, y):
         cx, cy = self._to_client(x, y)
@@ -68,13 +72,17 @@ class Pointer:
         self._post(win32con.WM_LBUTTONUP, 0, x2, y2)
         self._down = None
 
-    def chrome_click(self, x: int, y: int):
-        """Clique em botão da moldura do BlueStacks (ex.: Home x=561, Recentes x=593, y=17 a 96 dpi) na janela de topo."""
+    def chrome_click(self, dx: int, y: int):
+        """Clique num botão da barra superior do BlueStacks (janela de topo). `dx` é a distância, a 96 dpi, a partir da BORDA ESQUERDA
+        da área do jogo: a barra de anúncios muda de largura entre maximizado/restaurado, mas os botões ficam fixos em relação ao jogo
+        (medido: Home dx=244, Recentes dx=276, y=17)."""
         import ctypes
         scale = ctypes.windll.user32.GetDpiForWindow(self.win.top) / 96
-        l = win32api.MAKELONG(int(x * scale), int(y * scale))
+        rl = win32gui.ClientToScreen(self.win.render, (0, 0))[0] - win32gui.ClientToScreen(self.win.top, (0, 0))[0]
+        l = win32api.MAKELONG(int(rl + dx * scale), int(y * scale))
         t = self.win.top
         win32gui.PostMessage(t, win32con.WM_MOUSEMOVE, 0, l)
+        time.sleep(0.15)
         win32gui.PostMessage(t, win32con.WM_LBUTTONDOWN, win32con.MK_LBUTTON, l)
-        time.sleep(0.08)
+        time.sleep(0.1)
         win32gui.PostMessage(t, win32con.WM_LBUTTONUP, 0, l)

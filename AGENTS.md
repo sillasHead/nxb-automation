@@ -1,0 +1,56 @@
+# NxB — contexto do projeto (leia primeiro)
+
+> Arquivo canônico para QUALQUER agente/IA (Claude, Codex, Cursor, Gemini...). `CLAUDE.md` apenas importa este arquivo.
+
+Ferramenta **local** de automação para *Naruto x Boruto: Ninja Voltage (NxB NV: Reborn)* no **BlueStacks 5 (Windows)**.
+Objetivo atual: farm da **Roundup Mission** (estágio "Super Difficulty [Shura EX]", 26000 POW, 3♥ por rodada).
+O dono (usuário) ENSINA os fluxos aos poucos: **não presuma regras do jogo nem implemente fluxos antes da instrução dele.**
+Idioma de trabalho: português (BR). Outros usuários (irmão) podem rodar o script: nada pode depender da conta/personagem.
+
+## Regras inegociáveis
+- Sem ADB/root/modificar jogo, memória ou rede. Tudo por captura de janela + PostMessage. Sem IA/API paga em runtime.
+- **Recurso premium = gemas vermelhas (shinobite).** Chakra (azul) e Ryo/money (moeda) NÃO são premium. Nunca gastar premium sem
+  autorização explícita. Corações (LP) acabando → ESPERAR a recuperação (ou Collecting Resources), nunca comprar com gema.
+  Os "+" do HUD (coração/gema), a tela Recover LP (LP item / Shinobite) e Ticket/Insta-Achieve são proibidos SEMPRE (só gasto de corações
+  é permitido). Gasto de corações (botão OK da seleção de squad) só com `ctx.allow={"hearts"}` dentro de um Flow. Ver `nxb/screens.py`.
+- Funcionar em segundo plano sem usar mouse/teclado reais do usuário. Todo clique deve ser CONFIRMADO visualmente.
+- Nada é fixo: o jogo muda por atualização. Reconhecer por âncoras estáticas de UI (nunca personagem/banner/número); registrar mudanças
+  (`logs/drift/`), não assumir posições. Delays do jogo são variáveis: esperar por condição, nunca `sleep` fixo.
+
+## Repositório e instalação
+GitHub (público): https://github.com/sillasHead/nxb-automation . O irmão do usuário usa o projeto: `setup.bat` (instala Python 3.12 via winget se faltar,
+cria .venv, instala `requirements.txt` e roda `doctor`) e `run.bat <comando>`. Somente Windows + BlueStacks 5. Não commitar logs/ nem .venv/.
+
+## Como rodar (use o venv)
+`.venv\Scripts\python -m nxb` (sem argumentos = menu de fluxos) `| doctor | audit | frame NOME | record --every 5 --max 300 | snap [--out f] [--roi X Y W H] | template NOME X Y W H | click X Y | run <fluxo> [--allow-premium]`
+Pausar/retomar: Ctrl+Alt+P. Parar: Ctrl+Alt+S. Fluxos em `flows/` (ex.: `run start`).
+Coordenadas SEMPRE canônicas 1600x900 (o frame é normalizado). Templates em `assets/templates/` (PNG).
+
+## Mapa do código
+`nxb/window.py` janela/HWNDs/ensure_ready · `capture.py` PrintWindow→frame · `inputs.py` click/drag/wake/chrome_click ·
+`vision.py` template matching · `screens.py` registro de telas+âncoras+proibidos+drift · `engine.py` Ctx/Flow/run_flow ·
+`guard.py` ensure_game/open_game/restart_game · `recovery.py` tela desconhecida (OCR) · `nav.py` go_home · `ocr.py` RapidOCR ·
+`control.py` pausa/parada · `safety.py` PremiumGate.
+
+## Onde está o resto
+- Decisões técnicas, limitações, mapa de telas aprendido: **docs/DECISOES.md**
+- Pendências / próximos passos / perguntas em aberto: **docs/PENDENCIAS.md** (importado abaixo; mantenha atualizado ao fim de cada sessão)
+- Amostras reais de erro: `assets/samples/`
+- Comportamento do BlueStacks (captura, cliques, janela, armadilhas medidas): **docs/BLUESTACKS.md**
+- Configuração editável pelo usuário: **config.toml** (limites de derrotas/erros, manutenção, pausa quando o usuário mexe, humanização)
+
+## Qualidade dos templates (OBRIGATÓRIO ao criar/alterar uma tela)
+Salve um frame de referência de cada tela (`python -m nxb frame <tela>__<descricao>` -> `assets/frames/`; use `none__...` para frames que NÃO devem
+casar nenhuma tela, ex.: popups por cima) e rode `python -m nxb audit`: ele garante que cada frame é identificado como esperado e que nenhuma tela
+quase casa em frames de outras. Telas exigem VÁRIAS âncoras + ROI, nunca uma só.
+
+## Armadilhas já descobertas
+- O HD-Player às vezes ignora cliques por PostMessage até receber mensagens de ativação (`Pointer.wake`); já tratado.
+- Janela minimizada não é capturável. Maximizar SEMPRE pelo botão do próprio BlueStacks (`window.fit_to_screen`), nunca SW_MAXIMIZE. O usuário pode estar jogando junto: checar a tela antes de agir.
+- A tela de título tem o botão **Log out** (proibido). Deslogado = parar e avisar (nunca logar sozinho).
+- O jogo pode EMPILHAR telas se um botão for clicado várias vezes durante um atraso (voltar então repete a mesma tela). Por isso
+  `click_and_confirm` não reclica se a tela já mudou. Clique uma vez e espere por condição.
+- Fluxos novos: definir TITLE, DESCRIPTION, STEPS e STATUS no módulo (aparecem no menu) e um estado inicial que decide pela tela atual.
+
+## Pendências atuais
+Leia **docs/PENDENCIAS.md** antes de começar (próximos passos, bloqueios, decisões do usuário).

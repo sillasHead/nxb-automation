@@ -1,0 +1,29 @@
+# Configuração do NxB Automation — edite à vontade (valores ausentes usam o padrão do código).
+# Depois de editar, basta rodar o script de novo.
+
+[derrotas]
+# (usado pelo fluxo de farm, quando a batalha for ensinada)
+max_derrotas_seguidas = 3        # para o script após N derrotas seguidas (evita gastar corações à toa)
+janela_rodadas = 10              # olha as últimas N rodadas...
+max_taxa_derrota = 0.6           # ...e para se a taxa de derrota passar disso (0.6 = 60%)
+
+[erros]
+max_erros_por_estado = 3         # tentativas de um mesmo passo antes de acionar a recuperação/desistir
+max_mesmo_erro_seguido = 3       # a MESMA tela de erro N vezes seguidas -> fecha e reabre o jogo e repete o fluxo
+max_reinicios_por_hora = 3       # reaberturas do jogo (crash/erros) por hora; passou disso -> desiste e avisa
+permitir_reiniciar_jogo = true   # pode fechar e reabrir o jogo como último recurso?
+
+[manutencao]
+checar_a_cada_min = [4, 6]       # intervalo aleatório entre checagens enquanto o servidor estiver em manutenção
+esperar_no_max_horas = 3
+
+[uso_humano]
+pausar_se_eu_mexer = true        # se você usar o BlueStacks (mouse/teclado nele), o script pausa sozinho
+segundos_sem_mexer_para_retomar = 10
+
+[humanizacao]
+pausa_entre_acoes_s = [0.2, 0.7] # pausa aleatória entre ações
+variacao_clique_px = 2           # variação aleatória do ponto de clique
+
+[aviso]
+bipe_ao_parar = true             # bipe quando o script para por algo que exige você

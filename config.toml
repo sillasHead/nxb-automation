@@ -37,6 +37,7 @@ sem_progresso_segundos = 30      # se contador de inimigos, barra TARGET, vida d
 auto_parado_segundos = 10        # mapas SEM contador: personagens sem se mover no centro da tela por N s -> Manual, direcional, Auto de novo
 # --- SKILL NO INÍCIO DA BATALHA (1x): ex. a skill que dá velocidade
 usar_skill_inicio = true
+skill_inicio_espera_s = 0.5      # espera depois de ligar o Auto (a skill só funciona quando a batalha começou de fato)
 skill_inicio_botao = [1355, 535] # posição da skill (tela 1600x900): a mais ALTA do grupo, perto da ultimate
 # --- DASH antes do andar final (EXPERIMENTAL): quando o contador de inimigos chega a 0/N, espera e usa a skill de dash
 usar_dash_final = false          # DESLIGADO enquanto medimos o tempo "canto -> chefe" (ligar depois)

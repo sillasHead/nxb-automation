@@ -448,10 +448,11 @@ class Flow(Flow):
         resume = getattr(self, "_resume", False); self._resume = False
         if not resume:
             self._unsticks = 0; self.saw_failed = False
-        if not resume and config.get("farm", "usar_skill_inicio"):   # skill de velocidade logo no início (antes de qualquer leitura)
+        self._ensure_auto(ctx)          # o botão Auto já funciona ao entrar na batalha; a skill só depois que ela começa de fato
+        if not resume and config.get("farm", "usar_skill_inicio"):   # skill de velocidade logo após o Auto
+            ctx.control.sleep(config.get("farm", "skill_inicio_espera_s"))
             ctx.click(*config.get("farm", "skill_inicio_botao")); ctx.stats.inc("skill_inicio")
             self._skill_now = True
-        self._ensure_auto(ctx)
         if not resume:
             self._bt0 = time.monotonic()
         t0 = self._bt0; last_auto = time.monotonic(); last_center = last_auto

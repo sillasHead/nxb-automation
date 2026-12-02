@@ -72,6 +72,19 @@ class Pointer:
         self._post(win32con.WM_LBUTTONUP, 0, x2, y2)
         self._down = None
 
+    def hold_drag(self, x1, y1, x2, y2, hold: float = 1.5):
+        """Pressiona em (x1,y1), arrasta até (x2,y2) e SEGURA `hold` s (ex.: direcional da batalha), depois solta."""
+        self._post(win32con.WM_MOUSEMOVE, 0, x1, y1); time.sleep(0.15)
+        self._post(win32con.WM_LBUTTONDOWN, win32con.MK_LBUTTON, x1, y1); self._down = (x1, y1)
+        for i in range(1, 7):
+            time.sleep(0.04)
+            self._post(win32con.WM_MOUSEMOVE, win32con.MK_LBUTTON, x1 + (x2 - x1) * i / 6, y1 + (y2 - y1) * i / 6)
+        self._down = (x2, y2)
+        end = time.monotonic() + hold
+        while time.monotonic() < end:                 # reenvia a posição para o jogo manter o direcional pressionado
+            time.sleep(0.15); self._post(win32con.WM_MOUSEMOVE, win32con.MK_LBUTTON, x2, y2)
+        self._post(win32con.WM_LBUTTONUP, 0, x2, y2); self._down = None
+
     def chrome_click(self, dx: int, y: int):
         """Clique num botão da barra superior do BlueStacks (janela de topo). `dx` é a distância, a 96 dpi, a partir da BORDA ESQUERDA
         da área do jogo: a barra de anúncios muda de largura entre maximizado/restaurado, mas os botões ficam fixos em relação ao jogo

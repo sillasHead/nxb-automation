@@ -29,7 +29,13 @@ variacao_clique_px = 2           # variação aleatória do ponto de clique
 bipe_ao_parar = true             # bipe quando o script para por algo que exige você
 
 [farm]
-rodadas = 3                      # rodadas por execução do farm (0 = sem limite, até acabar corações/ser parado)
-minimo_coracoes = 3              # custo do estágio; abaixo disso o farm espera os corações recuperarem
-esperar_coracoes = true          # true = espera recuperar; false = encerra quando faltar coração
-aceitar_lp_armazenado = true     # ao final (ou quando faltar coração) aceita o LP guardado em "Coleta de recursos" (grátis)
+# Padrões de TODOS os fluxos de farm (cada fluxo pode sobrescrever em [fluxo.<nome>]).
+rodadas = 3                      # rodadas por execução (0 = sem limite, até faltar coração ou você parar)
+esperar_coracoes = true          # faltou coração: true = espera recuperar; false = encerra
+aceitar_lp_armazenado = true     # faltou coração (e no fim): aceita o LP guardado em "Coleta de recursos" (grátis)
+auto_parado_segundos = 75        # batalha em Auto sem o contador de inimigos mudar por N s -> Manual, mexe o direcional, Auto de novo
+travado_segundos = 60            # imagem da batalha IDÊNTICA por N s -> jogo/BlueStacks travado
+
+[fluxo.roundup_shura_ex]
+custo_coracoes = 3               # corações por rodada (0 = fluxo que não gasta corações: sem checagem nem coleta de LP)
+rodadas = 3

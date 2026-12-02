@@ -7,6 +7,8 @@ from nxb.nav import go_home
 from nxb.results import Results
 from nxb.screens import SCREENS
 from nxb.vision import find_any, changed
+from nxb.engine_paths import ROOT
+ctx_root = lambda: ROOT
 
 log = logging.getLogger("nxb")
 
@@ -19,6 +21,7 @@ STATUS = "em teste"
 
 HEARTS_ROI = (465, 20, 135, 48)   # só "31/33" (sem o ícone e sem o cronômetro acima); lido ampliado 2.5x
 AUTO_BTN = (797, 833)
+JOYSTICK = (250, 722)             # centro do direcional da batalha
 TOUCH = (800, 840)
 COLLECT_BTN = (940, 810)          # "Coleta de recursos" na tela inicial
 LP_ACCEPT = (1365, 740)           # botão Aceite da linha de LP na Coleta de recursos (verde = habilitado quando falta coração)
@@ -37,8 +40,8 @@ class Flow(Flow):
     def __init__(self):
         self.results = Results()
         self.rounds = 0
-        self.max_rounds = config.get("farm", "rodadas")
-        self.cost = config.get("farm", "minimo_coracoes")
+        self.max_rounds = config.flow_get(self.name, "rodadas", 3)
+        self.cost = config.flow_get(self.name, "custo_coracoes", 3)   # 0 = fluxo sem gasto de corações
         self.counted = False      # vitória da rodada atual já contada?
 
     # ---------- roteamento pela tela atual
@@ -87,12 +90,13 @@ class Flow(Flow):
         if not m:
             raise RuntimeError("Estágio Shura EX não encontrado na lista.")
         ctx.click(300, m.center[1]); ctx.control.sleep(1.2)
-        have, mx = read_hearts(ctx)
-        log.info("corações: %s/%s (custo %d)", have, mx, self.cost)
-        if have is None:
-            raise RuntimeError("Não consegui ler os corações no topo da tela.")
-        if have < self.cost:
-            return "no_hearts"
+        if self.cost > 0:
+            have, mx = read_hearts(ctx)
+            log.info("corações: %s/%s (custo %d)", have, mx, self.cost)
+            if have is None:
+                raise RuntimeError("Não consegui ler os corações no topo da tela.")
+            if have < self.cost:
+                return "no_hearts"
         n = find_any(ctx.snap(), "stage_next", 0.85)
         if not n or not ctx.click_and_confirm(*n.center, lambda c: c.screen() == "squad_select", timeout=6):
             raise RuntimeError("Próximo não levou à seleção de squad.")
@@ -100,8 +104,8 @@ class Flow(Flow):
 
     # ---------- seleção de squad -> OK (gasta corações)
     def state_squad(self, ctx):
-        have, _ = read_hearts(ctx)
-        if have is None or have < self.cost:
+        have, _ = read_hearts(ctx) if self.cost > 0 else (None, None)
+        if self.cost > 0 and (have is None or have < self.cost):
             return "no_hearts"
         ctx.allow = {"hearts"}                                  # único ponto do fluxo que pode gastar corações
         try:
@@ -112,7 +116,7 @@ class Flow(Flow):
             raise RuntimeError("OK da seleção de squad não iniciou a batalha.")
         self.rounds += 1
         ctx.stats.inc("rounds_started")
-        log.info("Rodada %d iniciada (corações antes: %d).", self.rounds, have)
+        log.info("Rodada %d iniciada (corações antes: %s).", self.rounds, have)
         return "wait_battle_start"
 
     def state_wait_battle_start(self, ctx):
@@ -124,28 +128,68 @@ class Flow(Flow):
         raise RuntimeError("A batalha não começou em 60 s.")
 
     # ---------- batalha
-    def _ensure_auto(self, ctx):
+    def _mode(self, ctx) -> str:
         txt = " ".join(w.norm for w in ocr.read(ctx.snap(), (600, 790, 400, 90)))
-        if "manual" in txt:
-            ctx.click(*AUTO_BTN); ctx.control.sleep(1.5)
-            txt = " ".join(w.norm for w in ocr.read(ctx.snap(), (600, 790, 400, 90)))
-            if "auto" in txt:
-                log.info("Modo Auto ligado.")
-            else:
-                log.warning("Não confirmei o modo Auto (texto: %s).", txt)
+        return "auto" if "auto" in txt else "manual" if "manual" in txt else "?"
+
+    def _ensure_auto(self, ctx):
+        """Liga o Auto e CONFIRMA lendo o botão; tenta até 3 vezes (com wake entre as tentativas)."""
+        for attempt in range(3):
+            mode = self._mode(ctx)
+            if mode == "auto":
+                return True
+            if mode == "manual":
+                ctx.click(*AUTO_BTN); ctx.control.sleep(1.5)
+                if self._mode(ctx) == "auto":
+                    log.info("Modo Auto ligado."); return True
+            ctx.ptr.wake(); ctx.control.sleep(1.0)
+        log.warning("Não consegui confirmar o modo Auto após 3 tentativas (vou checar de novo em 30 s).")
+        return False
+
+    def _enemies(self, ctx):
+        """Contador de inimigos-personagem (ícone de chama, ex.: "3/4")."""
+        t = "".join(w.text for w in ocr.read(ctx.snap(), (960, 65, 110, 55), scale=2.5))
+        m = re.search(r"(\d)\s*/\s*(\d)", t)
+        return m.group(0) if m else None
+
+    def _unstick(self, ctx):
+        """Auto "parado": Manual -> mexe o direcional em algumas direções -> Auto (sugestão do usuário)."""
+        log.warning("Auto parece parado (contador de inimigos sem mudar). Manual -> direcional -> Auto.")
+        ctx.stats.inc("unstick")
+        if self._mode(ctx) == "auto":
+            ctx.click(*AUTO_BTN); ctx.control.sleep(1.0)
+        jx, jy = JOYSTICK
+        for dx, dy in ((0, -90), (90, 0), (0, 90), (-90, 0)):   # cima, direita, baixo, esquerda
+            ctx.control.checkpoint()
+            ctx.ptr.hold_drag(jx, jy, jx + dx, jy + dy, hold=1.5)
+        self._ensure_auto(ctx)
 
     def state_battle(self, ctx):
         self._ensure_auto(ctx)
-        t0 = time.monotonic(); last_auto_check = t0
+        t0 = time.monotonic(); last_auto = t0
+        stuck_lim = config.get("farm", "auto_parado_segundos"); frozen_lim = config.get("farm", "travado_segundos")
+        enemies, enemies_t = self._enemies(ctx), time.monotonic()
+        prev, same_since = ctx.frame.copy(), time.monotonic()
         while True:
             scr = ctx.screen()
             if scr != "battle":
                 ctx.stats["battle_s_last"] = round(time.monotonic() - t0)
                 return "after_battle"
-            if time.monotonic() - t0 > 420:
+            now = time.monotonic()
+            if now - t0 > 420:
                 raise RuntimeError("Batalha passou de 7 min.")
-            if time.monotonic() - last_auto_check > 30:     # o Auto pode desligar sozinho? confere a cada 30 s
-                self._ensure_auto(ctx); last_auto_check = time.monotonic()
+            # imagem idêntica por muito tempo = jogo congelado (a batalha sempre anima)
+            if changed(prev, ctx.frame, thresh=0.3):
+                prev, same_since = ctx.frame.copy(), now
+            elif now - same_since > frozen_lim:
+                raise RuntimeError(f"Batalha congelada: imagem idêntica por {frozen_lim} s (jogo/BlueStacks travado?).")
+            if now - last_auto > 30:                       # o Auto continua ligado?
+                self._ensure_auto(ctx); last_auto = now
+            e = self._enemies(ctx)
+            if e and e != enemies:
+                enemies, enemies_t = e, now
+            elif now - enemies_t > stuck_lim and enemies != "0/4":
+                self._unstick(ctx); enemies_t = time.monotonic()
             ctx.control.sleep(3.0)
 
     def state_after_battle(self, ctx):
@@ -178,11 +222,13 @@ class Flow(Flow):
 
     # ---------- corações
     def state_no_hearts(self, ctx):
+        if self.cost <= 0:
+            return "to_roundup"
         have, mx = read_hearts(ctx)
         log.warning("Corações insuficientes (%s/%s, custo %d).", have, mx, self.cost)
-        if config.get("farm", "aceitar_lp_armazenado") and self._accept_stored_lp(ctx):
+        if config.flow_get(self.name, "aceitar_lp_armazenado", True) and self._accept_stored_lp(ctx):
             return "to_roundup"
-        if not config.get("farm", "esperar_coracoes"):
+        if not config.flow_get(self.name, "esperar_coracoes", True):
             return None
         log.info("Esperando os corações recuperarem (checo a cada 2 min)...")
         while True:
@@ -192,7 +238,7 @@ class Flow(Flow):
                 return "to_roundup"
 
     def state_restore_lp(self, ctx):
-        if config.get("farm", "aceitar_lp_armazenado"):
+        if self.cost > 0 and config.flow_get(self.name, "aceitar_lp_armazenado", True):
             self._accept_stored_lp(ctx)
         log.info("Farm encerrado: %d rodadas, %d vitórias, %d derrotas.", self.rounds, self.results.wins, self.results.losses)
         return None
@@ -206,7 +252,12 @@ class Flow(Flow):
         txt = " ".join(w.text for w in ocr.read(ctx.snap(), (1240, 680, 260, 110)))
         m = re.search(r"\+\s*([\d.,]+)", txt)
         amount = int(re.sub(r"\D", "", m.group(1))) if m else 0
-        log.info("Coleta de recursos: corações %s/%s, LP armazenado aceitável +%d (texto: %s).", before, mx, amount, txt)
+        stored = " ".join(w.text for w in ocr.read(ctx.frame, (455, 675, 265, 40), scale=2.0))
+        log.info("Coleta de recursos: corações %s/%s, LP armazenado %s, aceitável +%d.", before, mx, stored, amount)
+        import json
+        with open(ctx_root() / "logs" / "lp_medicoes.jsonl", "a", encoding="utf-8") as fh:   # para medirmos as taxas reais
+            fh.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "coracoes": before, "max": mx,
+                                 "armazenado": stored, "aceitavel": amount}) + "\n")
         ok = False
         if amount > 0 and before is not None and mx and before < mx:
             ctx.click(*LP_ACCEPT)

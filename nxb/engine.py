@@ -62,6 +62,16 @@ class Ctx:
     # --- visão
     def snap(self):
         self.control.checkpoint()
+        import ctypes
+        if ctypes.windll.user32.IsHungAppWindow(self.win.top):
+            if not hasattr(self, "_hung_since"):
+                self._hung_since = time.monotonic()
+                log.warning("O BlueStacks não está respondendo (janela travada). Aguardando...")
+            if time.monotonic() - self._hung_since > config.get("farm", "travado_segundos"):
+                from .window import BlueStacksNotRunning
+                raise BlueStacksNotRunning("O BlueStacks TRAVOU (janela 'Não respondendo'). Feche e reabra o BlueStacks.")
+        elif hasattr(self, "_hung_since"):
+            del self._hung_since; log.info("O BlueStacks voltou a responder.")
         self.frame = self.cap.grab()
         if not self.expect_outside:
             from .screens import in_bs_home, in_recents

@@ -11,7 +11,8 @@ DEFAULTS = {
     "uso_humano": {"pausar_se_eu_mexer": True, "segundos_sem_mexer_para_retomar": 10},
     "humanizacao": {"pausa_entre_acoes_s": [0.2, 0.7], "variacao_clique_px": 2},
     "aviso": {"bipe_ao_parar": True},
-    "farm": {"rodadas": 3, "minimo_coracoes": 3, "esperar_coracoes": True, "aceitar_lp_armazenado": True},
+    "farm": {"rodadas": 3, "esperar_coracoes": True, "aceitar_lp_armazenado": True,
+             "auto_parado_segundos": 75, "travado_segundos": 60},
 }
 
 
@@ -33,3 +34,11 @@ CFG = _load()
 
 def get(section: str, key: str):
     return CFG[section][key]
+
+
+def flow_get(flow: str, key: str, default=None):
+    """Valor de um fluxo: [fluxo.<nome>] no config.toml; senão [farm]; senão `default`."""
+    v = CFG.get("fluxo", {}).get(flow, {}).get(key)
+    if v is None:
+        v = CFG.get("farm", {}).get(key, default)
+    return v

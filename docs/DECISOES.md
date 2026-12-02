@@ -183,3 +183,14 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   (Coleta de recursos, grátis) e/ou espera; tela desconhecida no fim da batalha = provável derrota -> para com screenshot.
 - 1º farm (3 rodadas): 3 VITÓRIAS, 0 derrotas, ~8 min (≈2 min por batalha + navegação). Corações 33 -> 24/25; "Aceite +8" do LP
   armazenado devolveu 33/33 (botão verde = habilitado quando falta coração; o HUD leva alguns segundos para atualizar).
+
+## Sessão 10 — travamentos, Auto, custos por fluxo, economia de corações
+- BlueStacks travado: `IsHungAppWindow` (janela "Não respondendo") por > travado_segundos -> para com mensagem (BlueStacksNotRunning, código 2).
+  Batalha com imagem idêntica por > travado_segundos -> erro "batalha congelada". Fechar/reabrir o BlueStacks automaticamente: NÃO (por ora).
+- Auto: `_ensure_auto` lê o botão (OCR), toca e CONFIRMA; até 3 tentativas com wake; reconfere a cada 30 s.
+- Auto parado: contador de inimigos (OCR em (960,65,110,55) ampliado, ex. "3/4") sem mudar por auto_parado_segundos (exceto "0/4") ->
+  Manual -> direcional (cima, direita, baixo, esquerda, 1,5 s cada; `Pointer.hold_drag`) -> Auto. Sugestão do usuário. NÃO testado ao vivo.
+- Custos por fluxo: config.toml [fluxo.<nome>] custo_coracoes (0 = fluxo sem corações: sem checagem nem coleta de LP), rodadas etc.;
+  `config.flow_get(fluxo, chave)` cai para [farm] quando o fluxo não define.
+- Medições (1º farm): ~153 s por rodada (início a início) => ~23,5 rodadas/h => ~70 corações/h. Regeneração natural estimada ~1 a cada
+  5 min (12/h; a confirmar). LP armazenado: +1/min (60/h), teto 130. Cada visita à Coleta registra em logs/lp_medicoes.jsonl.

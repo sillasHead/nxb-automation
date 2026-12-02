@@ -173,9 +173,16 @@ class Flow(Flow):
         if cyc > 3:
             raise RuntimeError("Verificação de batalha pendente persiste (servidor ocupado): parei. Tente mais tarde.")
         ctx.stats.inc("verification_pending")
+        def gone_for(secs):   # o popup some por alguns segundos e VOLTA (observado): só conta como resolvido se ficar sumido
+            end = time.monotonic() + secs
+            while time.monotonic() < end:
+                if ctx.screen() == "battle_verification":
+                    return False
+                ctx.control.sleep(1.0)
+            return True
         for i in range(3):
-            if ctx.screen() != "battle_verification":
-                log.info("Verificação confirmada."); return "identify"
+            if ctx.screen() != "battle_verification" and gone_for(15):
+                log.info("Verificação confirmada (popup sumiu por 15 s)."); return "identify"
             btn = next((w for w in ocr.read(ctx.frame, (820, 600, 420, 160)) if "tentar" in w.norm or "novamente" in w.norm), None)
             log.warning("Verificação pendente (ciclo %d/3): tocando 'Tentar novamente' (%d/3).", cyc, i + 1)
             ctx.click(*(btn.center if btn else (1030, 690)))

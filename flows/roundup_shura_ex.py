@@ -125,6 +125,9 @@ class Flow(Flow):
 
     # ---------- lista de estágios
     def state_stage(self, ctx):
+        if config.reload_if_changed():   # você salvou o config.toml: vale a partir desta rodada
+            self.max_rounds = config.flow_get(self.name, "rodadas", 3)
+            self.cost = config.flow_get(self.name, "custo_coracoes", 3)
         if self.max_rounds and self.rounds >= self.max_rounds:
             return "restore_lp"
         self.counted = False

@@ -38,6 +38,25 @@ def _load():
 
 
 CFG = _load()
+_mtime = None
+
+
+def reload_if_changed() -> bool:
+    """Relê config.toml/config.local.toml se algum foi salvo desde a última leitura (chamado a cada rodada)."""
+    global _mtime
+    stamp = tuple((ROOT / n).stat().st_mtime if (ROOT / n).exists() else 0 for n in ("config.toml", "config.local.toml"))
+    if _mtime is None:
+        _mtime = stamp; return False
+    if stamp == _mtime:
+        return False
+    _mtime = stamp
+    new = _load()
+    CFG.clear(); CFG.update(new)
+    log.info("config.toml alterado: configurações recarregadas.")
+    return True
+
+
+reload_if_changed()
 
 
 def get(section: str, key: str):

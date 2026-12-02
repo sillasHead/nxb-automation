@@ -20,6 +20,7 @@ Configurações pessoais (o seu personagem, onde está a skill de dash etc.) vã
 
 Edite **`config.toml`** (bloco de notas): limite de derrotas seguidas, tentativas em erros, reabrir o jogo ou não, tempo de espera em
 manutenção, pausa quando você mexe etc. Cada opção tem um comentário explicando.
+Pode editar com o script rodando: ao salvar, as mudanças valem a partir da próxima rodada.
 - Pausar/retomar: **Ctrl+Alt+P** · Parar: **Ctrl+Alt+S**.
 - Logs e screenshots de falha ficam em `logs/`.
 

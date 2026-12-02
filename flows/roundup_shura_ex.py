@@ -394,6 +394,9 @@ class Flow(Flow):
                                     sway=math.radians(config.flow_get(self.name, "dash_reposicionar_balanco_graus", 45)))
             else:
                 ctx.ptr.hold_drag(jx, jy, jx + 110 * dx, jy + 110 * dy, hold=secs)
+        veloc = bool(config.flow_get(self.name, "skill_velocidade_no_canto", True) and config.get("farm", "usar_skill_inicio"))
+        if veloc:   # trecho canto -> chefe SEMPRE com o buff de velocidade: o tempo até o chefe fica previsível
+            ctx.click(*config.get("farm", "skill_inicio_botao")); ctx.stats.inc("skill_canto")
         self._ensure_auto(ctx)
         self._zero_t = time.monotonic()
         self._event(ctx, "reposicionado", direcao="+".join(self._repos_dir()), demora_s=round(self._zero_t - t_ini, 1),

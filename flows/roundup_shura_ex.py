@@ -83,8 +83,18 @@ class Flow(Flow):
             return "close_verification"
         if scr in ("title", "title_retry", "notice", "login_bonus", "defense_results", "recover_lp", "shop", "menu_open", "collecting"):
             return "boot"
+        if scr == "level_up":
+            return "level_up"
         return {"battle_error": "server_error", "battle": "battle", "result": "result", "squad_select": "squad", "stage_list": "stage",
                 "loading": "wait_transition", None: "wait_transition"}.get(scr, "to_roundup")
+
+    def state_level_up(self, ctx):
+        """Subiu de nível (o máximo de corações aumenta e eles são restaurados): registra e fecha com um toque."""
+        ctx.stats.inc("level_ups"); ctx.failure_shot("level_up", sub="resultados")
+        log.info("LEVEL UP! (corações restaurados e máximo aumentado)")
+        ctx.click_and_confirm(800, 860, lambda c: c.screen() != "level_up", timeout=4)
+        ctx.control.sleep(1.5)
+        return "identify"
 
     def state_boot(self, ctx):
         """Título, carregamento e popups de entrada (ex.: depois de reabrir o jogo): usa o fluxo `start` até a tela inicial."""
@@ -553,8 +563,8 @@ class Flow(Flow):
             if find(ctx.frame, "failed_text", 0.7, (200, 250, 1200, 450)):   # "Failed" fica ~1 s na tela
                 if not self.saw_failed:
                     log.info("Tela 'Failed' vista: derrota."); self.saw_failed = True
-            if scr == "result":
-                return "result"
+            if scr in ("result", "level_up"):
+                return scr
             if scr == "battle":
                 self._resume = True                 # falso fim (transição): continua a MESMA batalha, sem repetir skill/dash
                 return "battle"

@@ -123,15 +123,23 @@ def game_in_front(ctx) -> bool | None:
     except GameNotRunning:
         return None
     # títulos dos cards: texto ao lado do ícone (x ~ 500-720), abaixo do "CLEAR ALL"
-    words = [w for w in ocr.read(ctx.snap()) if w.y > 150 and 480 <= w.x <= 760 and len(w.norm) >= 4]
-    if not words:
+    # Card da FRENTE = o de cabeçalho mais EMBAIXO. Cabeçalhos achados pelos botões X dos cards (não pelo texto: as miniaturas
+    # têm texto do jogo, ex. "Level Up", que confundia o OCR).
+    import cv2, numpy as np
+    from .vision import load_template
+    f = ctx.snap(); tpl = load_template("recents_card_x")
+    res = cv2.matchTemplate(f[150:, 1050:1250], tpl, cv2.TM_CCOEFF_NORMED)
+    ys = sorted({int(y) + 150 for y, x in zip(*np.where(res >= 0.85))})
+    heads = [y for i, y in enumerate(ys) if i == 0 or y - ys[i - 1] > 20]
+    m = find(f, "recents_nxb", 0.85)
+    if not heads or not m:
         return None
-    first = max(words, key=lambda w: w.y)
-    is_game = "nxb" in first.norm or "reborn" in first.norm
-    log.info("App mais recente: '%s' -> %s.", first.text, "é o NxB" if is_game else "NÃO é o NxB")
+    front = max(heads)
+    is_game = abs((m.y + m.h // 2) - (front + tpl.shape[0] // 2)) < 40
+    first = type("W", (), {"text": "NxB" if is_game else "outro app"})()
+    log.info("App da frente nos recentes: %s (cabeçalhos em %s; NxB em y=%d).", first.text, heads, m.y)
+    target = m
     if is_game:
-        m = find(ctx.frame, "recents_nxb", 0.85)
-        target = m.center if m else first.center
-        ctx.click_and_confirm(*target, lambda c: not in_recents(c.snap()), timeout=4.0)
+        ctx.click_and_confirm(*target.center, lambda c: not in_recents(c.snap()), timeout=4.0)
         ctx.control.sleep(1.0)
     return is_game

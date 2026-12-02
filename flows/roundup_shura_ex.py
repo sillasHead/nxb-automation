@@ -81,7 +81,7 @@ class Flow(Flow):
             return "squad_back"          # não sei de qual estágio é este squad: volta e escolhe o Shura EX antes de gastar
         if scr == "battle_verification":
             return "close_verification"
-        if scr in ("title", "notice", "login_bonus", "defense_results", "recover_lp", "shop", "menu_open", "collecting"):
+        if scr in ("title", "title_retry", "notice", "login_bonus", "defense_results", "recover_lp", "shop", "menu_open", "collecting"):
             return "boot"
         return {"battle_error": "server_error", "battle": "battle", "result": "result", "squad_select": "squad", "stage_list": "stage",
                 "loading": "wait_transition", None: "wait_transition"}.get(scr, "to_roundup")

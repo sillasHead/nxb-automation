@@ -56,6 +56,8 @@ SCREENS: dict[str, Screen] = {
     "result": Screen("result", alt=[[("result_title_b", (0, 40, 480, 180), 0.75), ("result_touch_b", (560, 760, 480, 140), 0.75)]],
                      anchors=[("result_title", (0, 30, 480, 200), 0.8), ("result_touch", (560, 760, 480, 140), 0.8)],
                      tap_close=(800, 840)),
+    # Erro 503 na tela de título ("The server could not complete the request (503)... Retry connection"): tocar no botão.
+    "title_retry": Screen("title_retry", anchors=[("title_retry", (520, 480, 560, 160), 0.85)], tap_close=(800, 572)),
     # Carregamento ("NOW LOADING"): arte e texto variam, só o rótulo é fixo. Transitória: apenas aguardar.
     "loading": Screen("loading", anchors=[("loading_text", (1100, 780, 500, 120), 0.85)]),
     # Tela de título ("Touch Start"). Contém o botão "Log out": proibido clicar.
@@ -126,6 +128,11 @@ def find(frame, t, th, roi):
     ratio = (float(reg.mean()) + 1) / (float(tpl.mean()) + 1)
     return m if 0.9 <= ratio <= 1.12 else None   # tela normal ~1.0 (estável); sob popup 0.82-0.89 (medido; margem estreita)
 
+
+# POPUPS PRIMEIRO: telas que aparecem POR CIMA de outras precisam ser reconhecidas antes da tela de fundo (senão o script age
+# como se o popup não existisse — aconteceu com a verificação pendente sobre a lista de estágios).
+_POPUPS = ["battle_verification", "battle_error", "title_retry", "recover_lp", "login_bonus", "defense_results", "notice", "menu_open"]
+SCREENS = {**{k: SCREENS[k] for k in _POPUPS if k in SCREENS}, **{k: v for k, v in SCREENS.items() if k not in _POPUPS}}
 
 _drift_last: dict[str, float] = {}
 

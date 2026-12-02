@@ -32,6 +32,8 @@ class Flow(Flow):
             return "go_home"
         if scr == "battle":
             return "wait_battle"
+        if scr == "title_retry":
+            ctx.click(800, 572); ctx.stats.inc("retry_connection"); ctx.control.sleep(5.0); return "identify"
         if scr and SCREENS[scr].tap_close:
             return "tap_close"
         if scr and SCREENS[scr].close:

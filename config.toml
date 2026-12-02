@@ -75,6 +75,11 @@ dash_reposicionar_balanco = true              # zigue-zague para os lados enquan
 dash_reposicionar_balanco_graus = 75          # quanto o zigue-zague inclina para CADA lado (graus); aumente se ainda grudar
 dash_reposicionar_s = 3.5                     # segundos correndo em CADA direção (depois o Auto segue; o dash espera o tempo aprendido)
 
+# Farm da Roundup Mission no Estágio 4 (20♥, alvo POW 8900): o script navega até ele sozinho.
+[fluxo.roundup_estagio4]
+custo_coracoes = 20
+rodadas = 4
+
 # "Repetir o estágio selecionado": para QUALQUER missão sem fluxo próprio. Abra a lista de estágios da missão, deixe o
 # estágio marcado (borda verde) e rode este fluxo. Ajuste aqui o custo em corações DAQUELE estágio.
 [fluxo.repetir_selecionado]

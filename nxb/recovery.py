@@ -23,6 +23,10 @@ SAFE_BUTTONS = ("tentarnovamente", "retry", "tryagain", "reconnect", "returntoti
 NEVER_CLICK = ("cancelconnection", "cancelarconexao", "downloadupdate", "update", "atualizar", "logout", "delete", "reset", "buy", "purchase", "confirmpurchase", "gem", "exchange", "summon")
 
 
+# Palavras que indicam GASTO/compra/confirmação de troca. Se qualquer uma aparecer no texto do popup, NENHUM botão é tocado
+# automaticamente (nem "OK"): o popup precisa ser ensinado. Na dúvida, parar é melhor que gastar.
+SPEND_HINTS = ("shinobite", "buy", "purchase", "price", "spend", "consume", "use", "exchange", "confirm", "pay", "cost",
+               "comprar", "compra", "gastar", "usar", "consumir", "trocar", "confirmar", "pagar", "custo", "r$", "us$")
 UPDATE_HINTS = ("updaterequired", "newversionisavailable", "newversion", "atualizacaoobrigatoria", "novaversao")
 MAINTENANCE_HINTS = ("undergoingmaintenance", "maintenance", "manutencao", "emmanutencao")
 
@@ -100,7 +104,7 @@ def recover(ctx, allow_restart: bool = False) -> str:
             return restart_game(ctx) or "unknown"
         if "discord" in text and "signedin" not in text:
             raise Unrecoverable("Parece que a conta foi deslogada (tela de login). Faça o login manualmente e reinicie o script.")
-        if any(h in text for h in ERROR_HINTS):
+        if any(h in text for h in ERROR_HINTS) and not any(h in text for h in SPEND_HINTS):
             # escolhe pelo botão de MAIOR preferência (não pela ordem do OCR: pode haver um "OK" da tela de fundo)
             cands = sorted((w for w in words if w.norm in SAFE_BUTTONS and w.norm not in NEVER_CLICK),
                            key=lambda w: SAFE_BUTTONS.index(w.norm))
@@ -116,14 +120,7 @@ def recover(ctx, allow_restart: bool = False) -> str:
     scr = open_game(ctx, timeout=20.0)
     if scr:
         return scr
-    from .vision import find as raw_find
-    f = ctx.snap()
-    if raw_find(f, "hud_hamburger", 0.85, (1450, 0, 150, 110)) or raw_find(f, "home_menu", 0.85, (1380, 0, 220, 90)):
-        # A interface do jogo está visível: o jogo está bem; o problema é RECONHECIMENTO (tela nova ou template ruim).
-        # Reiniciar o jogo não resolve e só atrapalha (aconteceu: 4 reinícios seguidos por um template ruim).
-        raise Unrecoverable("Estou dentro do jogo, mas não reconheço esta tela (screenshot em logs/unknown). Preciso que ela seja ensinada.")
-    if allow_restart:
-        scr = restart_game(ctx)
-        if scr:
-            return scr
-    raise Unrecoverable("Não consegui recuperar para uma tela conhecida" + ("" if allow_restart else " (reinício do jogo desativado)."))
+    # Tela desconhecida NUNCA causa reinício do jogo: reiniciar não ensina a tela e atrapalha (aconteceu várias vezes).
+    # Reinício fica só para crash/ANR e para o MESMO erro repetido (acima).
+    raise Unrecoverable("Não reconheço esta tela e não sei sair dela com segurança (screenshot e texto em logs/unknown). "
+                        "Ela precisa ser ensinada.")

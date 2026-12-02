@@ -16,32 +16,34 @@ class Screen:
     anchors: list            # [(template, roi, threshold)]
     close: tuple | None = None   # template do botão que dispensa a tela (popups)
     min_match: int | None = None  # nº mínimo de âncoras (None = todas). Útil quando uma âncora muda de estado (aba ativa)
+    alt: list = field(default_factory=list)   # conjuntos ALTERNATIVOS de âncoras (ex.: outro idioma): [[(tpl, roi, th), ...], ...]
     tap_close: tuple | None = None   # popups que fecham com um toque em qualquer lugar: ponto NEUTRO (sem botões) para tocar
     forbidden: list = field(default_factory=list)  # [(x, y, w, h)] regiões onde NUNCA clicar (ex.: Log out)
 
 
 SCREENS: dict[str, Screen] = {
     "notice": Screen("notice",
-                     anchors=[("notice_title", (650, 0, 300, 80), 0.9), ("notice_close", (1440, 0, 160, 130), 0.9)],
+                     alt=[[("pt/notice_title", (600, 0, 400, 90), 0.85), ("notice_close", (1440, 0, 160, 130), 0.9)]], anchors=[("notice_title", (650, 0, 300, 80), 0.9), ("notice_close", (1440, 0, 160, 130), 0.9)],
                      close="notice_close"),
     # Menu hambúrguer aberto (grade 3x3 de atalhos) — sobreposição, vem ANTES das telas que cobre.
     "menu_open": Screen("menu_open", anchors=[("menu_home", (1100, 0, 260, 220), 0.9), ("menu_settings", (930, 340, 260, 240), 0.9),
                                               ("menu_close", (1450, 0, 150, 120), 0.9)]),
     # Hub de missões: 5 abas; a ativa muda de aparência, então basta 4 de 5 inativas. Cards variam por aba/evento.
-    "mission_hub": Screen("mission_hub", min_match=4, anchors=[
+    "mission_hub": Screen("mission_hub", min_match=4, alt=[[(f"pt/tab_{t}", (0, 120, 1600, 110), 0.85) for t in trio] for trio in   # 3 abas inativas, cobrindo qualquer aba ativa
+                          (("special", "enhance", "regular"), ("recommended", "event", "special"), ("recommended", "event", "enhance"))], anchors=[
         ("tab_recommended", (0, 120, 1600, 110), 0.9), ("tab_regular", (0, 120, 1600, 110), 0.9),
         ("tab_event", (0, 120, 1600, 110), 0.9), ("tab_special", (0, 120, 1600, 110), 0.9),
         ("tab_enhance", (0, 120, 1600, 110), 0.9)]),
     # Lista de estágios de uma missão (genérica: Roundup e afins). Título/lista variam; botões inferiores são fixos.
-    "stage_list": Screen("stage_list", min_match=2, anchors=[
+    "stage_list": Screen("stage_list", min_match=2, alt=[[("pt/stage_next", (900, 740, 500, 160), 0.85), ("pt/stage_info", (760, 620, 300, 120), 0.85)]], anchors=[
         ("stage_next", (900, 740, 500, 160), 0.85), ("stage_info", (760, 620, 300, 120), 0.85),
         ("stage_insta", (580, 740, 450, 160), 0.85)],
         forbidden=[(285, 775, 335, 100), (635, 775, 335, 100)]),   # Ticket Achieve, Insta-Achieve: proibidos até o usuário liberar
     # Collecting Resources: Chakra / Ryo / LP(corações) com botões Accept. Linhas e valores variam; título e botão superior são fixos.
-    "collecting": Screen("collecting", anchors=[("collect_title", (100, 90, 560, 100), 0.9), ("collect_btn", (840, 100, 460, 90), 0.9)]),
+    "collecting": Screen("collecting", alt=[[("pt/collect_title", (100, 90, 560, 100), 0.85), ("pt/collect_btn", (840, 100, 460, 90), 0.85)]], anchors=[("collect_title", (100, 90, 560, 100), 0.9), ("collect_btn", (840, 100, 460, 90), 0.9)]),
     # Seleção de squad ("Choose shinobi to deploy"). O botão OK (♥ custo) INICIA a batalha e gasta corações -> proibido salvo flow com allow={"hearts"}.
     # Personagens/POW variam por conta: âncoras só no título, no rótulo Rations e no botão Change Squad.
-    "squad_select": Screen("squad_select", anchors=[("squad_title", (560, 100, 480, 80), 0.9), ("squad_rations", (20, 790, 200, 100), 0.9),
+    "squad_select": Screen("squad_select", alt=[[("pt/squad_title", (520, 100, 560, 80), 0.85), ("pt/squad_rations", (20, 790, 200, 100), 0.85), ("pt/squad_change", (1220, 770, 300, 130), 0.85)]], anchors=[("squad_title", (560, 100, 480, 80), 0.9), ("squad_rations", (20, 790, 200, 100), 0.9),
                                                      ("squad_change", (1220, 770, 300, 130), 0.9)],
                            forbidden=[(690, 795, 220, 95, "hearts")]),
     # Carregamento ("NOW LOADING"): arte e texto variam, só o rótulo é fixo. Transitória: apenas aguardar.
@@ -56,7 +58,7 @@ SCREENS: dict[str, Screen] = {
     "defense_results": Screen("defense_results", anchors=[("defense_title", (560, 180, 480, 120), 0.85), ("defense_sub", (560, 270, 480, 100), 0.85)],
                               close="defense_ok"),
     # "Recover LP" (aberta pelo "+" do coração): oferece LP item ou Shinobite. NUNCA confirmar; só fechar no X. Antes de "home" (o HUD de trás casa).
-    "recover_lp": Screen("recover_lp", anchors=[("recover_title", (640, 120, 320, 80), 0.9), ("recover_close", (1320, 50, 160, 130), 0.9)],
+    "recover_lp": Screen("recover_lp", alt=[[("pt/recover_title", (640, 120, 320, 80), 0.85), ("recover_close", (1320, 50, 160, 130), 0.9)]], anchors=[("recover_title", (640, 120, 320, 80), 0.9), ("recover_close", (1320, 50, 160, 130), 0.9)],
                          close="recover_close", forbidden=[(395, 635, 350, 105), (855, 635, 350, 105)]),
     # Tela inicial (nome provisório até o usuário confirmar). Âncoras: só UI fixa do HUD, nunca o personagem de fundo.
     "home": Screen("home",
@@ -106,7 +108,13 @@ _drift_last: dict[str, float] = {}
 
 
 def _hits(s: Screen, frame) -> int:
-    return sum(1 for t, roi, th in s.anchors if find(frame, t, th, roi))
+    """Âncoras que batem no conjunto principal OU no melhor conjunto alternativo (idioma). Para alternativos, todas precisam bater."""
+    best = sum(1 for t, roi, th in s.anchors if find(frame, t, th, roi))
+    need = s.min_match or len(s.anchors)
+    for anchors in s.alt:
+        if all(find(frame, t, th, roi) for t, roi, th in anchors):
+            return max(best, need)
+    return best
 
 
 def identify(frame) -> str | None:

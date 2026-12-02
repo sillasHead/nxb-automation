@@ -37,7 +37,7 @@ class Flow(Flow):
         raise RuntimeError(f"Tela '{scr}' sem ação definida neste fluxo.")
 
     REWARD_HINTS = ("loginbonus", "bonus", "reward", "received", "obtained", "recompensa", "recebido", "presente", "gift")
-    PURCHASE_HINTS = ("buy", "purchase", "shinobite", "price", "comprar", "compra", "r$", "us$")
+    from nxb.recovery import SPEND_HINTS as PURCHASE_HINTS   # qualquer palavra de gasto -> não toca em nada
     LOADING_HINTS = ("loading", "download", "mb", "carregando", "saved progress")
 
     def state_wait_unknown(self, ctx):

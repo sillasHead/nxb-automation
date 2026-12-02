@@ -143,3 +143,17 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - Âncora com teste de BRILHO (`screens.find`): razão região/template em [0.90, 1.12]. Popups escurecem o fundo (home sob popup: 0.82–0.89,
   margem estreita). Templates devem ser recortados de frames ESTÁVEIS: um recorte feito no clarão de uma transição quebrou o reconhecimento
   da home e causou 4 reinícios do jogo. Agora a recuperação NÃO reinicia o jogo se a HUD do jogo está visível (é problema de reconhecimento).
+
+## Sessão 8 — idioma português e política de reinício
+- Jogo do usuário agora em **Português Brasileiro** (Settings > Game Settings > Language > "Português Brasileiro" > OK > "Restart the game to
+  apply" > reiniciar). A tradução é PARCIAL: título/"Touch Start"/"NOW LOADING", menu 3x3, cards de missão e "Insta-Achieve" seguem em inglês.
+  Mudou: Avisos (Notice), Coleta de recursos, Recupere LP, abas Recomendado/Regular/Evento/Especial/Melhorar, "Próximo", "O bilhete chegou."
+  (= Ticket Achieve), "Informação do Estágio", "Super dificuldade EX]" (a tradução perdeu o "[Shura"), "Escolha shinobi para implantar.",
+  "Rações", "Troque de Esquadrão.". O print do irmão (Rações/Troque de Esquadrão) era o jogo em PT, não o overlay de teclas.
+- Variantes por idioma: `Screen.alt` (conjuntos alternativos de âncoras); templates com texto em `assets/templates/pt/`; nos fluxos use
+  `vision.find_any(frame, nome)` (procura em inglês e em pt). Corpus de auditoria com frames PT (17 frames, 0 divergências).
+- **Tela desconhecida nunca reinicia o jogo** (causou vários reinícios indevidos): a recuperação tenta só o seguro e, se não resolver, PARA
+  pedindo que a tela seja ensinada. Reinício só para crash/ANR e para o mesmo erro repetido.
+- `recovery.SPEND_HINTS`: se o texto de um popup tiver qualquer palavra de gasto (shinobite, buy, purchase, use, confirm, exchange, comprar,
+  usar, trocar...), NENHUM botão é tocado automaticamente, nem "OK". Vale para popups de recompensa e mensagens de erro.
+- Collecting Resources agora mostra "1 LP cada 01:00" (antes 01:30): valores do jogo mudam com updates/level; ler, não fixar.

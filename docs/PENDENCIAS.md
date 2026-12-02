@@ -6,8 +6,8 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 -> NOW LOADING -> home. Telas de update/manutenção têm amostras em assets/samples/.
 
 ## Próximo passo imediato
-0. Agora que o jogo voltou (a UI pode ter mudado com a atualização: rodar `audit` e revalidar as telas ao navegar): (a) trocar idioma do jogo para PORTUGUÊS (decisão do usuário: o irmão não lê inglês) e refazer os templates
-   com texto num diretório por idioma (`assets/templates/pt/`), mantendo `assets/templates/` para ícones/formas; (b) [pedido do usuário] teste de pilha de telas
+0. [FEITO] idioma do jogo em PORTUGUÊS + variantes pt/ de todas as telas aprendidas (falta: login_bonus/defense_results em PT quando reaparecerem).
+   Próximos: (b) [pedido do usuário] teste de pilha de telas
    (clicar várias vezes no "+" do coração e fechar/voltar contando); (c) capturar a batalha: OK♥3 -> batalha -> botão cinza (auto) -> resultado,
    usando `python -m nxb record --every 5 --max 300` (grava sem custo de tokens e gera folha de contato para eu revisar).
 1. A tela de seleção de squad (`squad_select`) já foi aprendida; o botão **OK (♥3)** inicia a batalha e está proibido até o usuário
@@ -45,7 +45,6 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [ ] Selecionar estágio: confirmar seleção pela borda verde da linha; ao entrar pela stage_list o padrão é "[Once-a-Day] Stage 1" selecionado.
 - [ ] Settings registrada só informalmente (Game Settings / Home Settings = personagem da home / Other). Tem opção Language (hoje English) e
       "Follow-Up Jutsu Animation ON/OFF" (poderia acelerar batalhas — só mexer se o usuário quiser). Não alterar configurações sem pedido.
-- [ ] Idioma: DECIDIDO pelo usuário = mudar o jogo dele para PORTUGUÊS; templates com texto em `assets/templates/pt/` (manter os EN).
 - [ ] Defesas novas já implementadas: GameLeft (crash/fechou -> reabre e retoma do estado inicial do fluxo, máx 3x/h), paciência adaptativa
       (`timeout_scale` 1x-4x conforme a lentidão do jogo), ANR/"has stopped" do Android (OCR), manutenção (espera com jitter).
 - [ ] Mais defesas a pensar: congelamento do jogo (frame idêntico por muito tempo em tela que anima), queda de rede, atualização obrigatória do
@@ -72,3 +71,5 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
       para não depender só do OCR; testar a sequência de bônus no próximo login diário.
 - [ ] Margem estreita do teste de brilho para "home sob popup" (0.82–0.89 vs limite 0.90): considerar âncora extra que some sob popups.
 - [ ] Ao recortar templates: usar 3 frames estáveis (mesma razão de brilho) — nunca logo após transição/popup.
+- [ ] Popups de login/Defense Results em PORTUGUÊS: confirmar textos (OCR) e criar variantes pt/ quando aparecerem no próximo login.
+- [ ] Ao vivo, o caminho do boot em PT ainda não passou pelos popups (já tinham sido recebidos hoje).

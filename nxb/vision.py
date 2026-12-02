@@ -51,3 +51,15 @@ def changed(a: np.ndarray, b: np.ndarray, roi=None, thresh: float = 3.0) -> bool
     if roi:
         a, b = crop(a, roi), crop(b, roi)
     return float(cv2.absdiff(a, b).mean()) > thresh
+
+
+def find_any(frame, name: str, threshold: float = 0.9, roi=None) -> Match | None:
+    """Procura o template em qualquer idioma: `assets/templates/<name>.png` (inglês/sem texto) e `assets/templates/pt/<name>.png`."""
+    best = None
+    for n in (name, f"pt/{name}"):
+        if not (TEMPLATE_DIR / f"{n}.png").exists():
+            continue
+        m = find(frame, n, threshold, roi)
+        if m and (best is None or m.score > best.score):
+            best = m
+    return best

@@ -264,3 +264,10 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   trocas de modo/OCR); canto -> chefe aparece em 2,9 / 1,6 / 1,4 s (consistente e curto: o canto fica junto da saída).
   Decisão: dash LOGO após o canto, ainda no Manual (virado para a saída), depois Auto. Falso "sem progresso" visto 1x (2/4, 30 s entre
   andares, chakra cheio) — inofensivo, mas observar.
+- Correções após observação do usuário: (a) 0/4 era reconhecido tarde: loop ~1,5 s + reposicionamento lento (OCR do modo 0,8 s).
+  Agora "0/" por template `enemies_zero` (2 ms, confirmado por OCR), loop de 0,2 s na fase 0/N->chefe, e o toque Manual sem OCR.
+  (b) Diagonal no direcional vira uma direção só -> canto = SEQUÊNCIA de direções (dash_reposicionar = ["cima","esquerda"]).
+  (c) O canto deve ser o do andar SEM saídas (no Shura EX: cima e esquerda); baixo-direita podia levar a outra passagem.
+  As 3 vitórias com baixo-direita foram coincidência (usuário).
+- config.local.toml (fora do GitHub) sobrescreve config.toml: personagem/posição de skill variam por pessoa (irmão).
+  Modelo: config.local.exemplo.toml.

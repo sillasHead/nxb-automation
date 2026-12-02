@@ -15,6 +15,9 @@ Funciona em segundo plano (pode usar o PC normalmente; só **não minimize** o B
 - Se você usar o BlueStacks enquanto o script roda, ele **pausa sozinho** e retoma alguns segundos depois que você parar.
 
 ## Configurar
+Configurações pessoais (o seu personagem, onde está a skill de dash etc.) vão em **`config.local.toml`**: copie
+`config.local.exemplo.toml` com esse nome e edite. Ele vale só no seu PC e sobrescreve o `config.toml`.
+
 Edite **`config.toml`** (bloco de notas): limite de derrotas seguidas, tentativas em erros, reabrir o jogo ou não, tempo de espera em
 manutenção, pausa quando você mexe etc. Cada opção tem um comentário explicando.
 - Pausar/retomar: **Ctrl+Alt+P** · Parar: **Ctrl+Alt+S**.

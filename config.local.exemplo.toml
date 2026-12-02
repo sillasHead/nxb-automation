@@ -1,0 +1,11 @@
+# Copie este arquivo para "config.local.toml" e ajuste para o SEU jogo (personagem, posição das skills).
+# O config.local.toml não vai para o GitHub e sobrescreve o config.toml.
+# Para descobrir uma posição: python -m nxb snap  (a imagem tem 1600x900; use as coordenadas do centro do botão)
+
+[farm]
+# usar_dash_final = false        # desligue se o seu personagem não tem uma skill de dash
+# dash_botao = [1220, 815]       # posição da skill de dash no SEU grupo de skills (mais baixa = [1220, 815]; mais alta = [1355, 535];
+                                 # do meio = [1230, 650])
+
+# [fluxo.roundup_shura_ex]
+# rodadas = 10

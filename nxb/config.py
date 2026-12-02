@@ -18,14 +18,22 @@ DEFAULTS = {
 
 def _load():
     cfg = {k: dict(v) for k, v in DEFAULTS.items()}
-    p = ROOT / "config.toml"
-    if p.exists():
+    # config.toml (no GitHub, padrões de todos) e depois config.local.toml (SÓ desta máquina, fora do GitHub: personagem,
+    # posição das skills, preferências pessoais). O local sobrescreve o geral, inclusive dentro de [fluxo.<nome>].
+    for name in ("config.toml", "config.local.toml"):
+        p = ROOT / name
+        if not p.exists():
+            continue
         try:
             user = tomllib.loads(p.read_text(encoding="utf-8"))
-            for sec, vals in user.items():
-                cfg.setdefault(sec, {}).update(vals)
         except Exception as e:
-            log.error("config.toml inválido (%s): usando padrões.", e)
+            log.error("%s inválido (%s): ignorado.", name, e); continue
+        for sec, vals in user.items():
+            if sec == "fluxo":
+                for fl, fv in vals.items():
+                    cfg.setdefault("fluxo", {}).setdefault(fl, {}).update(fv)
+            else:
+                cfg.setdefault(sec, {}).update(vals)
     return cfg
 
 

@@ -259,21 +259,23 @@ class Flow(Flow):
         return max(0.0, base - lead), len(gaps)
 
     def _repos_dir(self):
-        return config.flow_get(self.name, "dash_reposicionar_direcao", None)
+        """Canto = lista de direções percorridas EM SEQUÊNCIA (ex.: ["cima", "esquerda"]). Diagonais no direcional viram uma
+        direção só no jogo (medido), por isso cada eixo é feito separadamente."""
+        d = config.flow_get(self.name, "dash_reposicionar", None)
+        return [d] if isinstance(d, str) else d
 
     def _reposition(self, ctx):
-        """Ao chegar a 0/N: Manual -> corre até o canto (direção configurada) -> Auto. Assim o caminho até o andar final começa
-        sempre do mesmo lugar e o tempo até o chefe fica constante."""
-        d = DIRECOES[self._repos_dir()]
-        secs = config.flow_get(self.name, "dash_reposicionar_s", 3.0)
-        if self._mode(ctx) == "auto":
-            ctx.click(*AUTO_BTN); ctx.control.sleep(0.6)
+        """Ao chegar a 0/N: Manual -> corre até o canto (direções em sequência) -> dash -> Auto.
+        O caminho até o andar final começa sempre do mesmo lugar e o personagem fica virado para a saída."""
+        secs = config.flow_get(self.name, "dash_reposicionar_s", 1.5)
+        ctx.click(*AUTO_BTN)                     # estava em Auto (garantido pelo loop): um toque passa para Manual, sem OCR
+        ctx.control.sleep(0.3)
         jx, jy = JOYSTICK
-        ctx.ptr.hold_drag(jx, jy, jx + 90 * d[0], jy + 90 * d[1], hold=secs)
+        for name in self._repos_dir():
+            dx, dy = DIRECOES[name]
+            ctx.ptr.hold_drag(jx, jy, jx + 110 * dx, jy + 110 * dy, hold=secs)
         self._zero_t = time.monotonic()
-        self._event(ctx, "reposicionado", direcao=self._repos_dir())
-        # Medido: do canto até o chefe aparecer leva só 1,4-2,9 s (o canto fica junto da saída). Então o dash vai LOGO após o
-        # canto, ainda no Manual e virado para a saída, e só depois volta o Auto.
+        self._event(ctx, "reposicionado", direcao="+".join(self._repos_dir()))
         if config.get("farm", "usar_dash_final"):
             ctx.control.sleep(config.flow_get(self.name, "dash_apos_canto_s", 0.0))
             ctx.click(*config.get("farm", "dash_botao")); self._dash_done = True
@@ -374,7 +376,11 @@ class Flow(Flow):
                 prev_full, same_since = ctx.frame.copy(), now
             elif now - same_since > frozen_lim:
                 raise RuntimeError(f"Batalha congelada: imagem idêntica por {frozen_lim} s (jogo/BlueStacks travado?).")
-            e = self._enemies(ctx)
+            e = None
+            if enemies and not enemies.startswith("0/") and find(ctx.frame, "enemies_zero", 0.85, (960, 65, 110, 55)):
+                e = self._enemies(ctx) or enemies          # template viu "0/": confirma por OCR (evita confundir com "1/")
+            elif now - getattr(self, "_cnt_t", 0) >= 3.0 or enemies is None:
+                e = self._enemies(ctx); self._cnt_t = now
             if e and e != enemies:
                 self._event(ctx, "inimigos", valor=e); enemies = e
                 if e.startswith("0/"):
@@ -408,6 +414,8 @@ class Flow(Flow):
             self._maybe_ultimate(ctx, enemies, tg)
             self._tg_now = tg
             self._maybe_dash(ctx, enemies, now)
+            if enemies and enemies.startswith("0/") and not self._dash_done:
+                ctx.control.sleep(0.2); continue              # fase crítica (0/N -> chefe): volta rápida, sem a pausa de 1 s
             ctx.control.sleep(1.0)
 
     def state_after_battle(self, ctx):

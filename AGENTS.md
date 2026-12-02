@@ -45,6 +45,7 @@ commit e push.
 - Pendências / próximos passos / perguntas em aberto: **docs/PENDENCIAS.md** (importado abaixo; mantenha atualizado ao fim de cada sessão)
 - Amostras reais de erro: `assets/samples/`
 - Comportamento do BlueStacks (captura, cliques, janela, armadilhas medidas): **docs/BLUESTACKS.md**
+- Configuração: **config.toml** (padrões, no GitHub) + **config.local.toml** (por pessoa/máquina, fora do GitHub; modelo em config.local.exemplo.toml)
 - Configuração editável pelo usuário: **config.toml** (limites de derrotas/erros, manutenção, pausa quando o usuário mexe, humanização)
 
 ## Qualidade dos templates (OBRIGATÓRIO ao criar/alterar uma tela)

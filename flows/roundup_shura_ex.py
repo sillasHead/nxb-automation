@@ -145,8 +145,8 @@ class Flow(Flow):
         m = find_any(ctx.snap(), "err_retry", 0.8)
         if m:
             ctx.allow = {"hearts"}               # "Tentar novamente" reinicia a batalha (gasta corações se der certo)
-            try:
-                ctx.click(*m.center)
+            try:   # confirma que o popup FECHOU antes de voltar a esperar a batalha (senão o mesmo erro conta 2x)
+                ctx.click_and_confirm(*m.center, lambda c: c.screen() != "battle_error", timeout=6, retries=2)
             finally:
                 ctx.allow = set()
         return "wait_battle_start"
@@ -189,18 +189,34 @@ class Flow(Flow):
         return m.group(0) if m else None
 
     def _unstick(self, ctx):
-        """Auto "parado": Manual -> mexe o direcional em algumas direções -> Auto (sugestão do usuário)."""
-        log.warning("Auto parado (personagens sem se mover). Manual -> direcional -> Auto.")
+        """Auto "parado": Manual -> direcional (uma volta, ou 4 direções) -> Auto. Se acontecer mais de N vezes na mesma batalha,
+        o personagem não responde a comandos (bug relatado): reinicia o jogo, se permitido."""
+        self._unsticks = getattr(self, "_unsticks", 0) + 1
+        if self._unsticks > config.get("farm", "destravar_max_por_batalha"):
+            if config.get("erros", "permitir_reiniciar_jogo"):
+                from nxb.guard import restart_game
+                log.error("Personagem continua parado após %d destravamentos: reiniciando o jogo (a rodada é perdida).",
+                          self._unsticks - 1)
+                ctx.stats.inc("restart_stuck"); self._unsticks = 0
+                restart_game(ctx)
+                raise RuntimeError("Jogo reiniciado por personagem travado.")   # o Flow recomeça decidindo pela tela
+            raise RuntimeError("Personagem não responde (destravamento falhou várias vezes) e reiniciar o jogo está desativado.")
+        log.warning("Auto parado (personagens sem se mover). Manual -> direcional -> Auto (%d).", self._unsticks)
         ctx.stats.inc("unstick")
         if self._mode(ctx) == "auto":
             ctx.click(*AUTO_BTN); ctx.control.sleep(1.0)
         jx, jy = JOYSTICK
-        for dx, dy in ((0, -90), (90, 0), (0, 90), (-90, 0)):   # cima, direita, baixo, esquerda
-            ctx.control.checkpoint()
-            ctx.ptr.hold_drag(jx, jy, jx + dx, jy + dy, hold=config.get("farm", "direcional_segundos"))
+        secs = config.get("farm", "destravar_segundos")
+        ctx.control.checkpoint()
+        if config.get("farm", "destravar_modo") == "circulo":
+            ctx.ptr.circle(jx, jy, r=90, duration=secs)
+        else:
+            for dx, dy in ((0, -90), (90, 0), (0, 90), (-90, 0)):
+                ctx.control.checkpoint(); ctx.ptr.hold_drag(jx, jy, jx + dx, jy + dy, hold=secs)
         self._ensure_auto(ctx)
 
     def state_battle(self, ctx):
+        self._unsticks = 0
         """Acompanha a batalha: Auto ligado (confere a cada 30 s), Auto PARADO e congelamento.
         Auto parado = o CENTRO da tela quase não se move (dif. média < 2 entre amostras a cada 3 s) por auto_parado_segundos.
         Medido: lutando 15-90; parado < 1,5 por ~3 min (mapa sem contador de inimigos). Funciona em qualquer mapa."""

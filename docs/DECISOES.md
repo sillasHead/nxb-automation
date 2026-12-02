@@ -216,3 +216,11 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - Derrota: o jogo mostra "Failed" por instantes antes do Result (informação do usuário); a detecção usa a ausência de EXP no Result.
 - Incidente: um `run` interrompido pela interface continuou rodando em segundo plano (processo órfão) em paralelo com comandos manuais.
   Sempre conferir processos python após interrupções (a trava de instância única não cobre scripts ad hoc).
+
+## Sessão 13
+- Destravamento configurável: destravar_modo "circulo" (uma volta no direcional, padrão) ou "direcoes"; destravar_segundos;
+  destravar_max_por_batalha (3): passou disso = personagem não responde (bug relatado pelo irmão) -> restart_game (se permitido).
+- 503 testado ao vivo: reapareceu na 1ª nova tentativa, 2ª funcionou. Cada tentativa agora só conta depois de o popup fechar.
+- Cálculo 20♥ vs 3♥ (recompensa 2-3R vs R): por coração o de 3♥ rende 2,2-3,3x mais. Farm contínuo (corações são o gargalo:
+  ~72/h de oferta vs ~70/h de consumo) -> só 3♥. Sessão curta com corações sobrando (33 + 130 armazenados) -> misturar 20♥ rende mais
+  por HORA. Regra proposta: usar 20♥ só com excedente que não seria gasto na sessão. Depende da duração da batalha de 20♥ (não medida).

@@ -85,6 +85,19 @@ class Pointer:
             time.sleep(0.15); self._post(win32con.WM_MOUSEMOVE, win32con.MK_LBUTTON, x2, y2)
         self._post(win32con.WM_LBUTTONUP, 0, x2, y2); self._down = None
 
+    def circle(self, cx, cy, r: float = 90, duration: float = 1.5, steps: int = 24):
+        """Pressiona no centro do direcional e dá UMA VOLTA completa com raio r, depois solta."""
+        import math
+        self._post(win32con.WM_MOUSEMOVE, 0, cx, cy); time.sleep(0.15)
+        self._post(win32con.WM_LBUTTONDOWN, win32con.MK_LBUTTON, cx, cy); self._down = (cx, cy)
+        self._post(win32con.WM_MOUSEMOVE, win32con.MK_LBUTTON, cx, cy - r); time.sleep(0.05)
+        for i in range(1, steps + 1):
+            a = -math.pi / 2 + 2 * math.pi * i / steps
+            x, y = cx + r * math.cos(a), cy + r * math.sin(a)
+            self._post(win32con.WM_MOUSEMOVE, win32con.MK_LBUTTON, x, y); self._down = (x, y)
+            time.sleep(duration / steps)
+        self._post(win32con.WM_LBUTTONUP, 0, *self._down); self._down = None
+
     def chrome_click(self, dx: int, y: int):
         """Clique num botão da barra superior do BlueStacks (janela de topo). `dx` é a distância, a 96 dpi, a partir da BORDA ESQUERDA
         da área do jogo: a barra de anúncios muda de largura entre maximizado/restaurado, mas os botões ficam fixos em relação ao jogo

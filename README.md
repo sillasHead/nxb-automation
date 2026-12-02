@@ -25,6 +25,17 @@ Pode rodar de novo a qualquer momento: o script olha a **tela atual** e continua
 Se ele parar sozinho por algo que só você resolve (BlueStacks fechado, jogo pedindo atualização, login), toca um bipe e escreve o
 motivo em `logs/STATUS.txt`.
 
+## Onde olhar quando algo der errado
+| Arquivo | Para quê |
+|---|---|
+| `logs/STATUS.txt` | **Comece aqui.** O motivo da última parada que precisa de você (BlueStacks fechado/travado, jogo pedindo atualização, tela desconhecida, derrotas demais...). |
+| `logs/nxb.log` | Registro completo de tudo que o script fez, com horário. |
+| `logs/unknown/` | Prints (e o texto lido) de telas que o script não conhece. Mande para ensinar a tela nova. |
+| `logs/failures/` | Prints dos momentos em que um passo falhou. |
+| `logs/derrotas/` | Print da tela de resultado de cada derrota. |
+| `logs/drift/` | Possíveis mudanças de layout do jogo (atualizações). |
+| `logs/stats.jsonl` | Estatísticas de cada execução (rodadas, vitórias, derrotas, tempos). |
+
 ## Segurança
 Nunca gasta gemas vermelhas (shinobite). Nunca faz login/logout. Se algo inesperado acontecer, para e salva um screenshot.
 

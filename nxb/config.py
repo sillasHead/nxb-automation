@@ -12,7 +12,7 @@ DEFAULTS = {
     "humanizacao": {"pausa_entre_acoes_s": [0.2, 0.7], "variacao_clique_px": 2},
     "aviso": {"bipe_ao_parar": True},
     "farm": {"rodadas": 3, "esperar_coracoes": True, "aceitar_lp_armazenado": True,
-             "auto_parado_segundos": 20, "direcional_segundos": 1.0, "travado_segundos": 60, "erro_servidor_tentativas": 5, "erro_servidor_espera_s": [5, 15]},
+             "auto_parado_segundos": 20, "destravar_modo": "circulo", "destravar_segundos": 1.5, "destravar_max_por_batalha": 3, "travado_segundos": 60, "erro_servidor_tentativas": 5, "erro_servidor_espera_s": [5, 15]},
 }
 
 

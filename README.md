@@ -8,6 +8,9 @@ Funciona em segundo plano (pode usar o PC normalmente; só **não minimize** o B
 2. Dê dois cliques em **`setup.bat`**. Ele instala o Python 3.12 (via winget, se faltar), cria o ambiente e as dependências e roda um teste.
    (Deixe o BlueStacks aberto com o jogo para o teste final.)
 
+> Pelo PowerShell, digite com `.\` na frente: `.\setup.bat`, `.un.bat` (ou dê dois cliques nos arquivos pelo Explorer).
+> Se o setup disser que não achou o Python logo depois de instalá-lo, feche o terminal, abra outro e rode de novo.
+
 ## Usar
 - **`run.bat`** (dois cliques) — abre o **menu**: escolha o fluxo com as setas ↑/↓ e Enter (mostra o caminho de telas de cada um).
 - `run.bat doctor` — confere se tudo está ok.

@@ -194,7 +194,7 @@ class Flow(Flow):
         if not ok:
             raise RuntimeError("OK da seleção de squad não iniciou a batalha.")
         self.stage_ok = self.user_selects_stage
-        self._hearts_before = have
+        self._hearts_before = have; self._battle_seen = False
         log.info("OK tocado (corações antes: %s); aguardando a batalha começar.", have)
         return "wait_battle_start"
 
@@ -471,6 +471,7 @@ class Flow(Flow):
         log.info("batalha t=%.1fs: %s %s", rec["t"], kind, kw or "")
 
     def state_battle(self, ctx):
+        self._battle_seen = True
         if hasattr(self, "_dash_wait"): del self._dash_wait
         """Acompanha a batalha (amostra a cada 1 s): Auto ligado (a cada 30 s), Auto PARADO (centro sem movimento, medido a cada 3 s),
         congelamento, ultimate no andar final e a linha do tempo de eventos (contador de inimigos, barra TARGET)."""
@@ -596,6 +597,9 @@ class Flow(Flow):
         return any(k in t for k in ("exp", "nivel", "niveldojogador", "playerlevel", "level"))
 
     def state_result(self, ctx):
+        if not self.counted and not getattr(self, "_battle_seen", False):
+            self.counted = True   # resultado de uma batalha que este fluxo não acompanhou (ex.: começou no meio): não conta
+            log.info("Tela de resultado de uma batalha não acompanhada: não conto vitória/derrota.")
         if not self.counted:
             self.counted = True
             won = self.is_victory(ctx.snap()) and not self.saw_failed

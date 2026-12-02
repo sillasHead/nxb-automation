@@ -23,7 +23,7 @@ cria .venv, instala `requirements.txt` e roda `doctor`) e `run.bat <comando>`. S
 
 ## Como rodar (use o venv)
 `.venv\Scripts\python -m nxb` (sem argumentos = menu de fluxos) `| doctor | audit | frame NOME | record --every 5 --max 300 | snap [--out f] [--roi X Y W H] | template NOME X Y W H | click X Y | run <fluxo> [--allow-premium]`
-Pausar/retomar: Ctrl+Alt+P. Parar: Ctrl+Alt+S. Fluxos em `flows/` (ex.: `run start`).
+Pausar/retomar: Ctrl+Alt+P. Parar: Ctrl+Alt+S. Fluxos em `flows/`: `start` (abrir jogo até a home) e `roundup_shura_ex` (farm).
 Coordenadas SEMPRE canônicas 1600x900 (o frame é normalizado). Templates em `assets/templates/` (PNG; ícones/inglês) e
 `assets/templates/pt/` (variantes com texto em português — o jogo do usuário e do irmão está em PT). Telas multi-idioma: `Screen.alt`;
 nos fluxos, `vision.find_any(frame, nome)`.

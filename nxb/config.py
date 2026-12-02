@@ -11,6 +11,7 @@ DEFAULTS = {
     "uso_humano": {"pausar_se_eu_mexer": True, "segundos_sem_mexer_para_retomar": 10},
     "humanizacao": {"pausa_entre_acoes_s": [0.2, 0.7], "variacao_clique_px": 2},
     "aviso": {"bipe_ao_parar": True},
+    "farm": {"rodadas": 3, "minimo_coracoes": 3, "esperar_coracoes": True, "aceitar_lp_armazenado": True},
 }
 
 

@@ -22,7 +22,8 @@ def norm(t: str) -> str:
     return re.sub(r"[^a-z0-9]", "", t.lower())
 
 
-def read(frame, roi=None) -> list[Word]:
+def read(frame, roi=None, scale: float = 1.0) -> list[Word]:
+    """`scale` > 1 amplia a região antes de ler (números pequenos do HUD ficam muito mais confiáveis com 2.5)."""
     global _engine
     if _engine is None:
         from rapidocr_onnxruntime import RapidOCR
@@ -31,10 +32,13 @@ def read(frame, roi=None) -> list[Word]:
     if roi:
         ox, oy, w, h = roi
         frame = frame[oy:oy + h, ox:ox + w]
+    if scale != 1.0:
+        import cv2
+        frame = cv2.resize(frame, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
     res, _ = _engine(frame)
     out = []
     for box, text, score in res or []:
-        xs = [p[0] for p in box]; ys = [p[1] for p in box]
+        xs = [p[0] / scale for p in box]; ys = [p[1] / scale for p in box]
         out.append(Word(text, norm(text), int(min(xs)) + ox, int(min(ys)) + oy,
                         int(max(xs) - min(xs)), int(max(ys) - min(ys)), float(score)))
     return out

@@ -28,6 +28,10 @@ class Flow(Flow):
             return "touch_start"
         if scr == "loading":
             return "wait_loading"
+        if scr in ("mission_hub", "stage_list", "squad_select", "menu_open", "collecting", "shop"):
+            return "go_home"
+        if scr == "battle":
+            return "wait_battle"
         if scr and SCREENS[scr].tap_close:
             return "tap_close"
         if scr and SCREENS[scr].close:
@@ -112,6 +116,19 @@ class Flow(Flow):
             if scr != "home":
                 return "identify"
         return None
+
+    def state_go_home(self, ctx):
+        from nxb.nav import go_home
+        go_home(ctx); return "identify"
+
+    def state_wait_battle(self, ctx):
+        """Batalha em andamento (corações já gastos): NUNCA sair; esperar terminar (máx. 7 min)."""
+        end = time.monotonic() + 420
+        while ctx.screen() == "battle":
+            if time.monotonic() > end:
+                raise RuntimeError("Batalha passou de 7 min.")
+            ctx.control.sleep(3.0)
+        return "identify"
 
     def state_tap_close(self, ctx):
         scr = ctx.screen()

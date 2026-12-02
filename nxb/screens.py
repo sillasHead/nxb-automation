@@ -65,6 +65,9 @@ SCREENS: dict[str, Screen] = {
     # "Recover LP" (aberta pelo "+" do coração): oferece LP item ou Shinobite. NUNCA confirmar; só fechar no X. Antes de "home" (o HUD de trás casa).
     "recover_lp": Screen("recover_lp", alt=[[("pt/recover_title", (640, 120, 320, 80), 0.85), ("recover_close", (1320, 50, 160, 130), 0.9)]], anchors=[("recover_title", (640, 120, 320, 80), 0.9), ("recover_close", (1320, 50, 160, 130), 0.9)],
                          close="recover_close", forbidden=[(395, 635, 350, 105), (855, 635, 350, 105)]),
+    # LOJA (aberta pelo "+" da gema): compra de shinobite/itens. TODO o conteúdo é proibido; sair só pela seta/menu.
+    "shop": Screen("shop", anchors=[("shop_shinobite_item", (0, 200, 460, 200), 0.85), ("pt/shop_tipos", (0, 130, 460, 90), 0.85)],
+                   forbidden=[(0, 110, 1600, 790)]),
     # Tela inicial (nome provisório até o usuário confirmar). Âncoras: só UI fixa do HUD, nunca o personagem de fundo.
     "home": Screen("home",
                    anchors=[("home_menu", (1380, 0, 220, 90), 0.9), ("home_plus1", (560, 0, 110, 80), 0.9),
@@ -83,7 +86,7 @@ def in_recents(frame) -> bool:
 
 
 # Telas com o HUD superior: os "+" de coração e de gema vermelha (shinobite) abrem telas que GASTAM premium -> proibidos.
-HUD_SCREENS = {"recover_lp", "home", "mission_hub", "stage_list", "menu_open", "collecting"}
+HUD_SCREENS = {"shop", "recover_lp", "home", "mission_hub", "stage_list", "menu_open", "collecting"}
 HUD_FORBIDDEN = [(575, 5, 75, 70), (830, 5, 75, 70)]   # "+" do coração, "+" da gema
 
 

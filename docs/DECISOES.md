@@ -168,3 +168,18 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - Corações: 33 -> 30 após OK; HUD mostra contagem até o próximo coração (~3 min/coração observado: 03:04 -> 02:45...).
 - Derrota: ainda não observada (tela desconhecida).
 - Empilhamento de telas (Recover LP, rajada de 6 toques): NÃO reproduziu após o update (abriu 1 vez, fechou com 1 X).
+
+## Sessão 9 — explicações do usuário, empilhamento real, farm
+- Batalha (explicação do usuário): o contador de chama (ex.: 4/4) = inimigos que são PERSONAGENS do jogo (não os genéricos), no máximo 4.
+  Derrotados os 4, o portão do último andar abre por completo e dá para entrar sem levar dano (portão parcialmente aberto causa dano ao
+  atravessar; fechado, não deixa passar). Em cada andar as saídas ficam bloqueadas até derrotar todos os inimigos.
+- EMPILHAMENTO reproduzido no "+" da GEMA: 6 toques rápidos abriram a LOJA 6x (6 setas de voltar para sair). Hambúrguer -> Home limpa a
+  pilha inteira de uma vez (go_home já usa esse caminho). Tela `shop` registrada com TODO o conteúdo proibido.
+- Outro app aberto no BlueStacks (Google Play): o script volta ao jogo pela Home do BlueStacks + ícone (testado).
+- `start` agora volta à home a partir de telas internas e espera batalhas em andamento terminarem.
+- OCR de números pequenos: `ocr.read(..., scale=2.5)`. Corações do HUD em (465,20,135,48): sem ampliar, "31/33" virava "31/3"+"/33".
+- Fluxo `roundup_shura_ex` (config.toml [farm]): decide pela tela; Próximo -> confere corações -> OK (único ponto com allow hearts) ->
+  garante Auto (OCR do botão) e reconfere a cada 30 s -> Result conta vitória -> toques -> repete; sem corações: aceita LP armazenado
+  (Coleta de recursos, grátis) e/ou espera; tela desconhecida no fim da batalha = provável derrota -> para com screenshot.
+- 1º farm (3 rodadas): 3 VITÓRIAS, 0 derrotas, ~8 min (≈2 min por batalha + navegação). Corações 33 -> 24/25; "Aceite +8" do LP
+  armazenado devolveu 33/33 (botão verde = habilitado quando falta coração; o HUD leva alguns segundos para atualizar).

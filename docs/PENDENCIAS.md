@@ -8,7 +8,7 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 ## Próximo passo imediato
 0. [FEITO] idioma do jogo em PORTUGUÊS + variantes pt/ de todas as telas aprendidas (falta: login_bonus/defense_results em PT quando reaparecerem).
    (b) [FEITO] teste de pilha: não reproduziu. (c) [FEITO] 1ª batalha capturada (vitória; ver DECISOES "Sessão 8b").
-   PRÓXIMO: implementar o fluxo de farm `roundup_shura_ex` com o usuário: loop stage_list(EX) -> Próximo -> squad -> OK♥3 -> loading -> battle
+   [FEITO, 3/3 vitórias] fluxo de farm `roundup_shura_ex`: loop stage_list(EX) -> Próximo -> squad -> OK♥3 -> loading -> battle
    (garantir "Auto") -> aguardar fim -> result (toques) -> stage_list; checar corações (OCR do HUD "31/33") antes do OK e esperar se < 3;
    registrar vitória/derrota em `Results`. Falta aprender: tela de DERROTA, tempo esgotado, level up pós-batalha, personagem parado no Auto.
 1. A tela de seleção de squad (`squad_select`) já foi aprendida; o botão **OK (♥3)** inicia a batalha e está proibido até o usuário
@@ -74,3 +74,7 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [ ] Ao recortar templates: usar 3 frames estáveis (mesma razão de brilho) — nunca logo após transição/popup.
 - [ ] Popups de login/Defense Results em PORTUGUÊS: confirmar textos (OCR) e criar variantes pt/ quando aparecerem no próximo login.
 - [ ] Ao vivo, o caminho do boot em PT ainda não passou pelos popups (já tinham sido recebidos hoje).
+- [ ] Aprender DERROTA/tempo esgotado: batalha em Manual sem ligar o Auto (gasta 3♥) — aguardando autorização do usuário.
+- [ ] Level up pós-batalha (faltam ~75 EXP; +3 por vitória): o farm vai parar na tela desconhecida quando acontecer -> ensinar.
+- [ ] Auto "parado": detectar tempo correndo sem o contador de inimigos (chama) mudar -> mexer o joystick (portões/andares, ver DECISOES s9).
+- [x] Hambúrguer -> Home limpa pilha de telas empilhadas (loja abriu 6x). [x] Outro app aberto -> volta pelo ícone.

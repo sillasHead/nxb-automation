@@ -40,7 +40,7 @@ usar_skill_inicio = true
 skill_inicio_espera_s = 0.5      # espera depois de ligar o Auto (a skill só funciona quando a batalha começou de fato)
 skill_inicio_botao = [1355, 535] # posição da skill (tela 1600x900): a mais ALTA do grupo, perto da ultimate
 # --- DASH antes do andar final (EXPERIMENTAL): quando o contador de inimigos chega a 0/N, espera e usa a skill de dash
-usar_dash_final = false          # DESLIGADO enquanto medimos o tempo "canto -> chefe" (ligar depois)
+usar_dash_final = true           # usa a skill de dash pouco antes do andar final (tempo aprendido após o canto)
 dash_botao = [1220, 815]         # posição da skill de dash (tela 1600x900): a skill MAIS BAIXA do grupo (perto do botão de golpe)
 dash_antecedencia_s = 2.5        # usar quantos segundos ANTES do momento em que o chefe costuma aparecer
 dash_atraso_padrao_s = 11.0      # tempo 0/N -> chefe usado até o script aprender (ele mede em cada batalha)
@@ -66,7 +66,7 @@ rodadas = 3
 dash_reposicionar = ["cima"]                       # ao chegar a 0/4: corre nestas direções, EM SEQUÊNCIA, até o canto; depois Auto e o dash no tempo aprendido
 # O direcional segue a VISÃO do jogo (mapa em diagonal): "cima" anda na diagonal do mapa. Use o canto do andar SEM saídas.
 # Direções: "cima" "baixo" "esquerda" "direita" "cima-direita" "cima-esquerda" "baixo-direita" "baixo-esquerda"
-dash_reposicionar_inclinacao_graus = -30       # gira a direção (e o zigue-zague): negativo = mais para a ESQUERDA, positivo = direita
+dash_reposicionar_inclinacao_graus = -30       # CENTRO do zigue-zague: negativo = mais para a ESQUERDA, positivo = direita
 dash_reposicionar_balanco = true              # zigue-zague para os lados enquanto corre (não gruda na parede)
 dash_reposicionar_balanco_graus = 30          # quanto o zigue-zague inclina para CADA lado (graus); aumente se ainda grudar
 dash_reposicionar_s = 3.5                     # segundos correndo em CADA direção (depois o Auto segue; o dash espera o tempo aprendido)

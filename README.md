@@ -33,6 +33,7 @@ motivo em `logs/STATUS.txt`.
 |---|---|
 | `logs/STATUS.txt` | **Comece aqui.** O motivo da última parada que precisa de você (BlueStacks fechado/travado, jogo pedindo atualização, tela desconhecida, derrotas demais...). |
 | `logs/nxb.log` | Registro completo de tudo que o script fez, com horário. |
+| `logs/telas_a_ensinar.txt` | Lista das telas que o script não conhecia (data, print e texto lido). |
 | `logs/unknown/` | Prints (e o texto lido) de telas que o script não conhece. Mande para ensinar a tela nova. |
 | `logs/failures/` | Prints dos momentos em que um passo falhou. |
 | `logs/derrotas/` | Print da tela de resultado de cada derrota. |

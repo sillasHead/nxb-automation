@@ -63,6 +63,8 @@ class Unrecoverable(RuntimeError):
 def _record(ctx, words):
     d = ROOT / "logs" / "unknown"; d.mkdir(parents=True, exist_ok=True)
     stem = d / f"{datetime.now():%Y%m%d_%H%M%S}"
+    with open(ROOT / "logs" / "telas_a_ensinar.txt", "a", encoding="utf-8") as fh:   # lista legível para o usuário
+        fh.write(f"{datetime.now():%Y-%m-%d %H:%M:%S}  logs/unknown/{stem.name}.png  texto: {' | '.join(w.text for w in words[:12])}\n")
     cv2.imwrite(f"{stem}.png", ctx.frame)
     (d / f"{stem.name}.json").write_text(json.dumps([w.text for w in words], ensure_ascii=False, indent=1), encoding="utf-8")
     return stem.name
@@ -72,6 +74,7 @@ def _record(ctx, words):
 def recover(ctx, allow_restart: bool = False) -> str:
     """Tenta chegar a uma tela conhecida. Retorna o nome dela ou levanta Unrecoverable."""
     ctx.stats.inc("recoveries")
+    text = sig = ""
     frame = ctx.snap()
     if in_bs_home(frame) or in_recents(frame):
         log.info("Recuperação: estamos fora do jogo (Home/recentes do BlueStacks).")
@@ -131,8 +134,21 @@ def recover(ctx, allow_restart: bool = False) -> str:
         scr = ctx.screen()
         if scr:
             return scr
-        raise Unrecoverable("O NxB está aberto numa tela que não conheço e não sei sair dela com segurança "
-                            "(screenshot e texto em logs/unknown). Reabrir pelo ícone não resolveria. Ela precisa ser ensinada.")
+        # NxB na frente, tela desconhecida. Telas que PARECEM importantes (gasto, recompensa, bônus, evento) -> parar.
+        # Outras -> fechar o jogo por completo e reabrir UMA vez por tela; se a mesma tela voltar -> parar.
+        important = ("reward", "bonus", "recompensa", "bonus", "event", "evento", "gift", "presente", "campaign", "login")
+        if any(h in text for h in SPEND_HINTS + important):
+            raise Unrecoverable("Tela desconhecida que parece IMPORTANTE (gasto/recompensa/bônus): parei para você ver "
+                                "(screenshot e texto em logs/unknown).")
+        seen = getattr(ctx, "_unknown_restarted", set())
+        if sig in seen or not allow_restart:
+            raise Unrecoverable("A mesma tela desconhecida voltou depois de reabrir o jogo (ou reiniciar está desativado): parei. "
+                                "Ela precisa ser ensinada (logs/unknown).")
+        seen.add(sig); ctx._unknown_restarted = seen
+        log.warning("Tela desconhecida sem sinais de importância: fechando o jogo por completo e reabrindo.")
+        scr = restart_game(ctx)
+        if scr:
+            return scr
     log.info("Recuperação: voltando ao jogo pela Home do BlueStacks.")
     scr = open_game(ctx, timeout=20.0)
     if scr:

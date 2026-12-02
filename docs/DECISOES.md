@@ -279,3 +279,13 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   na diagonal do mapa. Canto superior esquerdo do mapa = ["cima-direita", "cima-esquerda"] (ou só "cima").
 - Falso "fim de batalha" em transição seguido de nova "batalha": agora é RETOMADA (não repete skill de início nem dash).
 - Aprendizado do tempo do dash ignora batalhas com travamento entre 0/N e o chefe. Loop da batalha 0,5 s.
+
+## Sessão 18 — telas desconhecidas e verificação pendente
+- Recentes do BlueStacks: cards empilhados; o app que estava aberto é o card da FRENTE (mais embaixo). Tocar "Recentes" com os
+  recentes já abertos INVERTE a ordem -> `guard.game_in_front` só checa quando abre a partir de um app.
+- Tela desconhecida: (a) cabeçalho do jogo visível -> hambúrguer -> Home; (b) outro app na frente -> Home BS + ícone; (c) NxB na frente:
+  texto com gasto/recompensa/bônus/evento -> PARA; senão fecha o jogo por completo e reabre UMA vez por tela; repetiu -> PARA.
+  Toda tela desconhecida: print+texto em logs/unknown e uma linha em logs/telas_a_ensinar.txt.
+- "Battle verification pending" (battle_not_finished) aparece também ao tocar OK na seleção de squad (o servidor não confirmou a
+  batalha anterior); depois dele a seleção de squad fica com FUNDO PRETO (bug do jogo; variante de âncoras). Ação: "Tentar novamente"
+  (re-confirma sem desistir) até 3x; se persistir, X e espera 60 s; >3 ciclos -> para. "Aposentadoria" (Retire) é proibido.

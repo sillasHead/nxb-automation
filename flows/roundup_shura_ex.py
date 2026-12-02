@@ -166,13 +166,26 @@ class Flow(Flow):
         return "wait_battle_start"
 
     def state_close_verification(self, ctx):
-        """503 ao enviar o resultado ("Battle verification pending"): fecha no X. A rodada fica com resultado desconhecido."""
-        log.warning("Verificação da batalha pendente (503): fechando no X; o jogo verifica o resultado depois.")
+        """"Battle verification pending" (o servidor não confirmou o fim de uma batalha anterior). Segundo o próprio texto, "Tentar
+        novamente" re-confirma SEM desistir ("Aposentadoria"/Retire = desistir: proibido). Tenta até 3x; se o popup persistir, fecha
+        no X e espera 1 min (o servidor está ocupado). Mais de 3 ciclos -> para."""
+        cyc = getattr(self, "_verif_cycles", 0) + 1; self._verif_cycles = cyc
+        if cyc > 3:
+            raise RuntimeError("Verificação de batalha pendente persiste (servidor ocupado): parei. Tente mais tarde.")
         ctx.stats.inc("verification_pending")
-        m = ctx.find("verif_close", 0.8, (1300, 40, 200, 160))
-        if not m or not ctx.click_and_confirm(*m.center, lambda c: c.screen() != "battle_verification", timeout=5):
-            raise RuntimeError("Não consegui fechar o popup de verificação pendente.")
-        ctx.control.sleep(1.5)
+        for i in range(3):
+            if ctx.screen() != "battle_verification":
+                log.info("Verificação confirmada."); return "identify"
+            btn = next((w for w in ocr.read(ctx.frame, (820, 600, 420, 160)) if "tentar" in w.norm or "novamente" in w.norm), None)
+            log.warning("Verificação pendente (ciclo %d/3): tocando 'Tentar novamente' (%d/3).", cyc, i + 1)
+            ctx.click(*(btn.center if btn else (1030, 690)))
+            ctx.control.sleep(6.0)
+        if ctx.screen() == "battle_verification":
+            m = ctx.find("verif_close", 0.8, (1300, 40, 200, 160))
+            if m:
+                ctx.click(*m.center)
+            log.warning("Verificação ainda pendente: fechei no X; espero 60 s antes de tentar a próxima rodada.")
+            ctx.control.sleep(60)
         return "identify"
 
     def state_server_error(self, ctx):
@@ -201,8 +214,10 @@ class Flow(Flow):
             scr = ctx.screen()
             if scr == "battle_error":
                 return "server_error"
+            if scr == "battle_verification":
+                return "close_verification"
             if scr == "battle":
-                self._err503 = 0
+                self._err503 = 0; self._verif_cycles = 0
                 return "battle"
             ctx.control.sleep(1.5)
         raise RuntimeError("A batalha não começou em 60 s.")

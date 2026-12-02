@@ -59,6 +59,9 @@ def reload_if_changed() -> bool:
 reload_if_changed()
 
 
+# Botões de skill na batalha (tela 1600x900). Podem ser sobrescritos em [botoes] do config.toml.
+BOTOES_PADRAO = {"alta": [1355, 535], "meio": [1230, 650], "baixa": [1220, 815], "ultimate": [1520, 540]}
+
 PERFIL_KEYS = ("usar_skill_inicio", "skill_inicio_espera_s", "skill_inicio_botao", "usar_dash_final", "dash_botao",
                "dash_antecedencia_s", "usar_ultimate")
 
@@ -66,12 +69,17 @@ PERFIL_KEYS = ("usar_skill_inicio", "skill_inicio_espera_s", "skill_inicio_botao
 def get(section: str, key: str):
     """Valor de [section]. Para chaves de skill em [farm], o PERFIL do personagem ativo ([perfil.<nome>], escolhido em
     [farm] perfil = "<nome>") tem prioridade."""
+    v = None
     if section == "farm" and key in PERFIL_KEYS:
         nome = CFG.get("farm", {}).get("perfil")
         v = CFG.get("perfil", {}).get(nome, {}).get(key) if nome else None
-        if v is not None:
-            return v
-    return CFG[section][key]
+    if v is None:
+        v = CFG[section][key]
+    if key.endswith("_botao") and isinstance(v, str):   # nome de botão ("alta", "baixa"...) -> coordenadas de [botoes]
+        v = CFG.get("botoes", {}).get(v, BOTOES_PADRAO.get(v))
+        if v is None:
+            raise KeyError(f"Botão '{v}' não existe em [botoes] do config.toml")
+    return v
 
 
 def flow_get(flow: str, key: str, default=None):

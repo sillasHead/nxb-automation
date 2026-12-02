@@ -43,7 +43,7 @@ skill_inicio_botao = [1355, 535] # posição da skill (tela 1600x900): a mais AL
 # --- DASH antes do andar final (EXPERIMENTAL): quando o contador de inimigos chega a 0/N, espera e usa a skill de dash
 usar_dash_final = true           # usa a skill de dash pouco antes do andar final (tempo aprendido após o canto)
 dash_botao = [1220, 815]         # posição da skill de dash (tela 1600x900): a skill MAIS BAIXA do grupo (perto do botão de golpe)
-dash_antecedencia_s = 3.5        # usar quantos segundos ANTES do momento em que o chefe costuma aparecer
+dash_antecedencia_s = 2.0        # MOMENTO DO DASH: segundos ANTES de o chefe costumar aparecer (maior = mais cedo; menor = mais tarde)
 dash_atraso_padrao_s = 11.0      # tempo 0/N -> chefe usado até o script aprender (ele mede em cada batalha)
 usar_ultimate = false            # EXPERIMENTAL (desligado): usa a ultimate no andar final. Ainda erra o momento e a carga.
 # --- DESTRAVAR O AUTO (personagem parado mesmo no Auto): Manual -> mexe o direcional -> Auto de novo
@@ -67,12 +67,12 @@ rodadas = 10
 dash_reposicionar = ["cima"]                       # ao chegar a 0/4: corre nestas direções, EM SEQUÊNCIA, até o canto; depois Auto e o dash no tempo aprendido
 # O direcional segue a VISÃO do jogo (mapa em diagonal): "cima" anda na diagonal do mapa. Use o canto do andar SEM saídas.
 # Direções: "cima" "baixo" "esquerda" "direita" "cima-direita" "cima-esquerda" "baixo-direita" "baixo-esquerda"
-dash_reposicionar_inclinacao_graus = -20       # CENTRO do zigue-zague: negativo = mais para a ESQUERDA, positivo = direita
+dash_reposicionar_inclinacao_graus = -10       # CENTRO do zigue-zague: negativo = mais para a ESQUERDA, positivo = direita
 skill_velocidade_no_canto = true              # usa a skill de velocidade no canto e a REATIVA se o buff acabar antes do dash
                                               # (trecho canto->chefe sempre com velocidade = tempo previsível)
 chefe_apos_canto_max_s = 12                   # se o chefe não aparecer em N s após o canto, o personagem prendeu: destrava na hora
 dash_reposicionar_balanco = true              # zigue-zague para os lados enquanto corre (não gruda na parede)
-dash_reposicionar_balanco_graus = 60          # quanto o zigue-zague inclina para CADA lado (graus); aumente se ainda grudar
+dash_reposicionar_balanco_graus = 70          # quanto o zigue-zague inclina para CADA lado (graus); aumente se ainda grudar
 dash_reposicionar_s = 3.5                     # segundos correndo em CADA direção (depois o Auto segue; o dash espera o tempo aprendido)
 
 # "Repetir o estágio selecionado": para QUALQUER missão sem fluxo próprio. Abra a lista de estágios da missão, deixe o
@@ -84,12 +84,19 @@ rodadas = 5
 # =====================================================================================================
 # PERFIS DE PERSONAGEM — posições e uso das skills de cada líder. Escolha o perfil ativo em [farm] perfil = "...".
 # Tudo que estiver aqui tem prioridade sobre os valores de skill em [farm]. Para outro personagem, copie um bloco e ajuste.
-# Botões de skill (tela 1600x900): mais ALTA [1355, 535] (perto da ultimate) · do MEIO [1230, 650] · mais BAIXA [1220, 815]
+# Nos perfis, os botões podem ser indicados pelo NOME (veja [botoes]) ou por coordenadas [x, y] da tela 1600x900.
 # =====================================================================================================
+
+# Posição de cada botão de skill na batalha (tela 1600x900). Ajuste aqui se o layout do jogo mudar.
+[botoes]
+alta = [1355, 535]       # skill mais ALTA do grupo (perto da ultimate)
+meio = [1230, 650]       # skill do MEIO
+baixa = [1220, 815]      # skill mais BAIXA (perto do botão de golpe)
+ultimate = [1520, 540]   # ultimate (abaixo do "+")
 
 # Naruto Uzumaki (O Final Showdown): skill de cima = velocidade; skill de baixo = dash para frente.
 [perfil.naruto_final_showdown]
 usar_skill_inicio = true
-skill_inicio_botao = [1355, 535]
+skill_inicio_botao = "alta"      # velocidade
 usar_dash_final = true
-dash_botao = [1220, 815]
+dash_botao = "baixa"             # dash para frente

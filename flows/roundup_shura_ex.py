@@ -382,18 +382,23 @@ class Flow(Flow):
         o andar final passa a começar sempre do mesmo lugar, e o tempo "canto -> chefe" é medido (battle_events.jsonl)."""
         secs = config.flow_get(self.name, "dash_reposicionar_s", 1.5)
         t_ini = time.monotonic()
-        ok = False
-        for _ in range(6):                       # passa para MANUAL e confere por imagem (no Auto o direcional é ignorado)
-            mode = self._mode(ctx)
+        ok = False; seen = []
+        for i in range(6):                       # passa para MANUAL e confere por imagem (no Auto o direcional é ignorado)
+            mode = self._mode(ctx); seen.append(mode)
             if mode == "manual":
                 ok = True; break
             if mode == "?":                      # botão encoberto (efeitos): NÃO toca às cegas (poderia desfazer o Manual)
-                ctx.control.sleep(0.2); continue
-            ctx.ptr._last = time.monotonic()     # evita o "wake" (0,5 s) antes deste toque
-            ctx.ptr.click(*AUTO_BTN, hold=0.1)
-            ctx.control.sleep(0.35)
+                ctx.control.sleep(0.25); continue
+            if i >= 2:
+                ctx.ptr.wake()                   # toques ignorados: reativa a entrada (como nos outros cliques)
+            ctx.ptr._last = time.monotonic()
+            ctx.ptr.click(*AUTO_BTN, hold=0.12)
+            ctx.control.sleep(0.6)               # a troca Auto->Manual leva um instante para aparecer no botão
         if not ok:
-            log.warning("Não consegui passar para Manual: reposicionamento cancelado.")
+            shot = ctx.failure_shot("manual_falhou")
+            log.warning("Não consegui passar para Manual (leituras: %s): reposicionamento cancelado. Print: %s", seen, shot)
+            self._event(ctx, "canto_cancelado", leituras=seen)
+            self._repos_canceled = True          # sem canto: dash só quando o chefe aparecer; sem checagem de "preso após canto"
             self._ensure_auto(ctx); return
         jx, jy = JOYSTICK
         import math
@@ -427,8 +432,10 @@ class Flow(Flow):
             self._reposition(ctx)
             if hasattr(self, "_dash_wait"): del self._dash_wait   # recalcula o atraso a partir do canto
             return
-        if (self._repos_dir() and getattr(self, "_repos_done", False) and not getattr(self, "_tg_now", False)
-                and not getattr(self, "_post_corner_unstuck", False)
+        if getattr(self, "_tg_now", False) and getattr(self, "_repos_done", False):
+            self._boss_seen = True
+        if (self._repos_dir() and getattr(self, "_repos_done", False) and not getattr(self, "_boss_seen", False)
+                and not getattr(self, "_repos_canceled", False) and not getattr(self, "_post_corner_unstuck", False)
                 and now - self._zero_t > config.flow_get(self.name, "chefe_apos_canto_max_s", 12)):
             # o chefe costuma aparecer 5-9 s após o canto; passou disso = preso no caminho -> destrava já (não espera os 30 s)
             self._post_corner_unstuck = True
@@ -455,7 +462,7 @@ class Flow(Flow):
             log.info("Dash: vou usar %.1f s após o canto/0/N (buff de velocidade %s; aprendido de %d batalhas).",
                      self._dash_wait, "ativo" if getattr(self, "_buff_now", False) else "inativo", n)
         boss_here = getattr(self, "_tg_now", False)
-        if getattr(self, "_dash_reserve_only", False) and not boss_here:
+        if (getattr(self, "_dash_reserve_only", False) or getattr(self, "_repos_canceled", False)) and not boss_here:
             return                                   # após destravar: só dispara quando o chefe aparecer
         if now - self._zero_t >= self._dash_wait or boss_here:   # reserva: o chefe apareceu antes do previsto -> dash já
             self._dash_done = True
@@ -538,6 +545,7 @@ class Flow(Flow):
         if not resume:
             self._zero_t = None; self._dash_done = False; self._repos_done = False; self._buff_broken = False
         self._post_corner_unstuck = False; self._dash_reserve_only = False
+        self._repos_canceled = False; self._boss_seen = False
         self._event(ctx, "retomada" if resume else "inicio")
         if getattr(self, "_skill_now", False):
             self._skill_now = False; self._event(ctx, "skill_inicio")

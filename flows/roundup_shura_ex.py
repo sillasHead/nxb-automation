@@ -43,12 +43,15 @@ class Flow(Flow):
         self.max_rounds = config.flow_get(self.name, "rodadas", 3)
         self.cost = config.flow_get(self.name, "custo_coracoes", 3)   # 0 = fluxo sem gasto de corações
         self.counted = False      # vitória da rodada atual já contada?
+        self.stage_ok = False     # o Shura EX foi selecionado POR ESTE fluxo antes de chegar na seleção de squad?
 
     # ---------- roteamento pela tela atual
     def state_identify(self, ctx):
         scr = ctx.screen()
         log.info("tela atual: %s | rodadas %d/%s | vitórias %d derrotas %d", scr, self.rounds, self.max_rounds or "∞",
                  self.results.wins, self.results.losses)
+        if scr == "squad_select" and not self.stage_ok:
+            return "squad_back"          # não sei de qual estágio é este squad: volta e escolhe o Shura EX antes de gastar
         return {"battle": "battle", "result": "result", "squad_select": "squad", "stage_list": "stage",
                 "loading": "wait_transition", None: "wait_transition"}.get(scr, "to_roundup")
 
@@ -100,7 +103,14 @@ class Flow(Flow):
         n = find_any(ctx.snap(), "stage_next", 0.85)
         if not n or not ctx.click_and_confirm(*n.center, lambda c: c.screen() == "squad_select", timeout=6):
             raise RuntimeError("Próximo não levou à seleção de squad.")
+        self.stage_ok = True
         return "squad"
+
+    def state_squad_back(self, ctx):
+        b = ctx.find("hud_back", 0.9, (0, 0, 180, 110))
+        if not b or not ctx.click_and_confirm(*b.center, lambda c: c.screen() != "squad_select", timeout=5):
+            raise RuntimeError("Não consegui voltar da seleção de squad para a lista de estágios.")
+        return "identify"
 
     # ---------- seleção de squad -> OK (gasta corações)
     def state_squad(self, ctx):
@@ -114,7 +124,7 @@ class Flow(Flow):
             ctx.allow = set()
         if not ok:
             raise RuntimeError("OK da seleção de squad não iniciou a batalha.")
-        self.rounds += 1
+        self.rounds += 1; self.stage_ok = False
         ctx.stats.inc("rounds_started")
         log.info("Rodada %d iniciada (corações antes: %s).", self.rounds, have)
         return "wait_battle_start"
@@ -161,7 +171,7 @@ class Flow(Flow):
         jx, jy = JOYSTICK
         for dx, dy in ((0, -90), (90, 0), (0, 90), (-90, 0)):   # cima, direita, baixo, esquerda
             ctx.control.checkpoint()
-            ctx.ptr.hold_drag(jx, jy, jx + dx, jy + dy, hold=1.5)
+            ctx.ptr.hold_drag(jx, jy, jx + dx, jy + dy, hold=config.get("farm", "direcional_segundos"))
         self._ensure_auto(ctx)
 
     def state_battle(self, ctx):
@@ -208,12 +218,23 @@ class Flow(Flow):
         raise RuntimeError(f"Fim de batalha não reconhecido (DERROTA ou tempo esgotado?). Screenshot: {shot}")
 
     # ---------- resultado
+    @staticmethod
+    def is_victory(frame) -> bool:
+        """A DERROTA também mostra a tela "Result" (com as estrelas antigas do estágio). Só a vitória mostra "EXP obtida" e
+        "Nível do jogador" (medido: vitória 135,2 s com EXP; derrota 7,3 s sem EXP)."""
+        t = " ".join(w.norm for w in ocr.read(frame, (0, 200, 760, 600)))
+        return any(k in t for k in ("exp", "nivel", "niveldojogador", "playerlevel", "level"))
+
     def state_result(self, ctx):
         if not self.counted:
             self.counted = True
-            ctx.stats.inc("wins")
-            self.results.record(True)          # pode levantar TooManyLosses (não neste caso)
-            log.info("VITÓRIA (rodada %d). Total: %d vitórias, %d derrotas.", self.rounds, self.results.wins, self.results.losses)
+            won = self.is_victory(ctx.snap())
+            ctx.stats.inc("wins" if won else "losses")
+            log.info("%s (rodada %d). Total: %d vitórias, %d derrotas.", "VITÓRIA" if won else "DERROTA", self.rounds,
+                     self.results.wins + won, self.results.losses + (not won))
+            if not won:
+                ctx.failure_shot(f"derrota_rodada{self.rounds}", sub="derrotas")
+            self.results.record(won)           # pode levantar TooManyLosses -> o script para e explica
         for _ in range(4):
             if ctx.screen() != "result":
                 break

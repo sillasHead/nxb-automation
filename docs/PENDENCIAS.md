@@ -74,7 +74,10 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [ ] Ao recortar templates: usar 3 frames estáveis (mesma razão de brilho) — nunca logo após transição/popup.
 - [ ] Popups de login/Defense Results em PORTUGUÊS: confirmar textos (OCR) e criar variantes pt/ quando aparecerem no próximo login.
 - [ ] Ao vivo, o caminho do boot em PT ainda não passou pelos popups (já tinham sido recebidos hoje).
-- [ ] Aprender DERROTA/tempo esgotado: batalha em Manual sem ligar o Auto (gasta 3♥) — aguardando autorização do usuário.
+- [x] DERROTA aprendida (mesma tela Result, sem EXP). [ ] Tempo esgotado: ainda não visto.
 - [ ] Level up pós-batalha (faltam ~75 EXP; +3 por vitória): o farm vai parar na tela desconhecida quando acontecer -> ensinar.
 - [ ] Auto "parado": detectar tempo correndo sem o contador de inimigos (chama) mudar -> mexer o joystick (portões/andares, ver DECISOES s9).
 - [x] Hambúrguer -> Home limpa pilha de telas empilhadas (loja abriu 6x). [x] Outro app aberto -> volta pelo ícone.
+- [ ] Próximos testes combinados: (1) o usuário escolhe outra missão para testar o destravamento do Auto (direcional); (2) farm até gastar
+      TODOS os corações (rodadas = 0) com coleta de LP quando faltar.
+- [ ] Lembrar o usuário de voltar o personagem forte no squad do Shura EX antes de farmar.

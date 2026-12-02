@@ -12,7 +12,7 @@ DEFAULTS = {
     "humanizacao": {"pausa_entre_acoes_s": [0.2, 0.7], "variacao_clique_px": 2},
     "aviso": {"bipe_ao_parar": True},
     "farm": {"rodadas": 3, "esperar_coracoes": True, "aceitar_lp_armazenado": True,
-             "auto_parado_segundos": 75, "travado_segundos": 60},
+             "auto_parado_segundos": 75, "direcional_segundos": 1.0, "travado_segundos": 60},
 }
 
 

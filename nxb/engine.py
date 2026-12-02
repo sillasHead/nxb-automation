@@ -28,6 +28,10 @@ def setup_logging(verbose=False):
         h.setFormatter(fmt); root.addHandler(h)
 
 
+class GameFrozen(RuntimeError):
+    """Toques sem efeito e imagem idêntica por muito tempo: jogo/BlueStacks congelado."""
+
+
 class UserInterfered(RuntimeError):
     """O usuário mexeu no BlueStacks: depois de esperar ele parar, o fluxo recomeça pelo estado inicial (decide pela tela)."""
 
@@ -156,6 +160,7 @@ class Ctx:
         Repete o clique até `retries` vezes; os cliques podem ser descartados logo após mudanças de visibilidade."""
         test = confirm if callable(confirm) else (lambda c: c.find(confirm, **kw) is not None)
         before = self.screen()
+        first = self.frame.copy(); t_first = time.monotonic()
         for attempt in range(1, retries + 1):
             self.click(x, y)
             t0 = time.monotonic(); end = t0 + timeout * self.timeout_scale
@@ -171,6 +176,9 @@ class Ctx:
             log.warning("clique (%s,%s) sem confirmação, tentativa %d/%d", x, y, attempt, retries)
             self.ptr.wake()
             now = self.screen()
+            if not changed(first, self.frame, thresh=0.3) and time.monotonic() - t_first > config.get("farm", "travado_segundos"):
+                raise GameFrozen(f"O jogo não responde: {attempt} toques sem nenhuma mudança na imagem por "
+                                 f"{config.get('farm', 'travado_segundos')} s (jogo ou BlueStacks congelado).")
             if now != before:  # o jogo é lento e pode empilhar telas: se a tela mudou, NÃO clicar de novo (evita abrir a tela 2x)
                 log.warning("a tela mudou (%s -> %s) sem a confirmação esperada; não vou reclicar.", before, now)
                 return False
@@ -233,7 +241,7 @@ class Flow:
             try:
                 state = fn(ctx)
                 errors = 0
-            except (Stopped, PremiumBlocked, WindowNotFound, ForbiddenClick):
+            except (Stopped, PremiumBlocked, WindowNotFound, ForbiddenClick, GameFrozen):
                 raise
             except UserInterfered:
                 state = self.start; errors = 0
@@ -287,6 +295,8 @@ def run_flow(flow: Flow, premium=False, hotkeys=True) -> int:
         log.error("%s", e); code, reason = 2, str(e)
     except ForbiddenClick as e:
         log.error("%s", e); code, reason = 3, str(e)
+    except GameFrozen as e:
+        log.error("%s", e); code, reason = 2, str(e)
     except PremiumBlocked as e:
         log.error("%s", e); code, reason = 3, str(e)
     except Exception as e:

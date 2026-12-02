@@ -34,7 +34,8 @@ rodadas = 3                      # rodadas por execução (0 = sem limite, até 
 esperar_coracoes = true          # faltou coração: true = espera recuperar; false = encerra
 aceitar_lp_armazenado = true     # faltou coração (e no fim): aceita o LP guardado em "Coleta de recursos" (grátis)
 auto_parado_segundos = 75        # batalha em Auto sem o contador de inimigos mudar por N s -> Manual, mexe o direcional, Auto de novo
-travado_segundos = 60            # imagem da batalha IDÊNTICA por N s -> jogo/BlueStacks travado
+direcional_segundos = 1.0        # quanto tempo segurar o direcional em cada direção ao destravar (cima, direita, baixo, esquerda)
+travado_segundos = 60            # imagem IDÊNTICA por N s (na batalha, ou após toques sem efeito em qualquer tela) -> travado: para
 
 [fluxo.roundup_shura_ex]
 custo_coracoes = 3               # corações por rodada (0 = fluxo que não gasta corações: sem checagem nem coleta de LP)

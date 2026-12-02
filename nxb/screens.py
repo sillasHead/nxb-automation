@@ -49,7 +49,8 @@ SCREENS: dict[str, Screen] = {
     # Batalha (modo automático: botão inferior "Manual" <-> "Auto"). Âncoras: pausa e botão de golpe (fixos); o resto da tela varia muito.
     "battle": Screen("battle", anchors=[("battle_pause", (1420, 150, 180, 200), 0.8), ("battle_attack", (1320, 640, 260, 260), 0.8)]),
     # Resultado da batalha (vitória): "Result" + "Touch"; há 2 telas seguidas (resumo e drops), ambas fecham tocando em "Touch".
-    "result": Screen("result", anchors=[("result_title", (0, 30, 480, 200), 0.8), ("result_touch", (560, 760, 480, 140), 0.8)],
+    "result": Screen("result", alt=[[("result_title_b", (0, 40, 480, 180), 0.75), ("result_touch_b", (560, 760, 480, 140), 0.75)]],
+                     anchors=[("result_title", (0, 30, 480, 200), 0.8), ("result_touch", (560, 760, 480, 140), 0.8)],
                      tap_close=(800, 840)),
     # Carregamento ("NOW LOADING"): arte e texto variam, só o rótulo é fixo. Transitória: apenas aguardar.
     "loading": Screen("loading", anchors=[("loading_text", (1100, 780, 500, 120), 0.85)]),

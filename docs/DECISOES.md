@@ -194,3 +194,14 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   `config.flow_get(fluxo, chave)` cai para [farm] quando o fluxo não define.
 - Medições (1º farm): ~153 s por rodada (início a início) => ~23,5 rodadas/h => ~70 corações/h. Regeneração natural estimada ~1 a cada
   5 min (12/h; a confirmar). LP armazenado: +1/min (60/h), teto 130. Cada visita à Coleta registra em logs/lp_medicoes.jsonl.
+
+## Sessão 11 — derrota
+- DERROTA (personagem fraco: Boruto, 1100 HP, sozinho): morreu em ~7 s (mancha de tinta). O jogo mostra a MESMA tela "Result" (com as
+  estrelas/"COMPLETE!" ANTIGAS do estágio) -> não serve para saber o resultado. Discriminador: vitória tem "EXP obtida"/"Nível do jogador"
+  (+ uma 2ª tela de drops); derrota não (só "Tempo livre"). `Flow.is_victory` (OCR). Corações são gastos mesmo na derrota.
+  Tempo esgotado ainda não observado (o personagem morreu antes).
+- Variante da tela Result com fundo do cenário da batalha (`result_title_b`/`result_touch_b`): os recortes antigos tinham fundo de madeira.
+- BUG corrigido: começando na seleção de squad, o farm tocava OK sem saber de qual estágio era o squad. Agora volta à lista e escolhe o
+  Shura EX antes de gastar (`stage_ok`).
+- Congelamento fora da batalha: `click_and_confirm` levanta GameFrozen se os toques não mudam NADA na imagem por travado_segundos -> para.
+- `direcional_segundos` configurável (destravamento do Auto).

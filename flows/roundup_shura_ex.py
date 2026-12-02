@@ -44,6 +44,13 @@ def _hearts_binarized(frame):
 
 
 def read_hearts(ctx):
+    r = _read_hearts(ctx)
+    if r[0] is not None:
+        ctx.stats["coracoes"] = f"{r[0]}/{r[1]}"   # painel da interface
+    return r
+
+
+def _read_hearts(ctx):
     r = _hearts_binarized(ctx.snap())
     if r and r[0] <= r[1]:
         return r

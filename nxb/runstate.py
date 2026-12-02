@@ -3,7 +3,7 @@
 - Arquivo de estado (logs/run_state.json): só DIAGNÓSTICO/estatísticas. A TELA é a fonte da verdade para decidir o que fazer ao reiniciar;
   nunca retomamos "às cegas" a partir de um estado salvo.
 - Aviso sonoro + logs/STATUS.txt quando o script precisa de um humano."""
-import ctypes, json, os, time
+import ctypes, json, os, threading, time
 from datetime import datetime
 import win32api, win32event, winerror
 from .engine_paths import ROOT
@@ -42,20 +42,30 @@ def previous_run() -> dict | None:
 
 class RunState:
     def __init__(self, flow: str):
-        self.d = {"pid": os.getpid(), "flow": flow, "state": None, "started": _now(), "updated": _now(), "clean_exit": False, "stats": {}}
+        self.d = {"pid": os.getpid(), "flow": flow, "state": None, "started": _now(), "updated": _now(), "clean_exit": False,
+                  "paused": False, "stats": {}}
+        self._lock = threading.Lock()
         STATE.parent.mkdir(exist_ok=True)
         self._write()
 
-    def update(self, state=None, stats=None):
+    def update(self, state=None, stats=None, paused=None):
         if state is not None: self.d["state"] = state
+        if paused is not None: self.d["paused"] = paused
         if stats is not None: self.d["stats"] = dict(stats)
         self.d["updated"] = _now(); self._write()
 
     def finish(self, code: int, reason: str, stats):
-        self.d.update(clean_exit=True, exit_code=code, reason=reason, stats=dict(stats), updated=_now()); self._write()
+        self.d.update(clean_exit=True, exit_code=code, reason=reason, stats=dict(stats), updated=_now(), paused=False); self._write()
 
     def _write(self):
-        STATE.write_text(json.dumps(self.d, ensure_ascii=False, indent=1), encoding="utf-8")
+        """Gravação atômica (a interface lê este arquivo a cada segundo): grava num .tmp e troca."""
+        with self._lock:
+            txt = json.dumps(self.d, ensure_ascii=False, indent=1, default=str)
+            tmp = STATE.with_suffix(".tmp")
+            try:
+                tmp.write_text(txt, encoding="utf-8"); os.replace(tmp, STATE)
+            except OSError:
+                STATE.write_text(txt, encoding="utf-8")
 
 
 def _now():

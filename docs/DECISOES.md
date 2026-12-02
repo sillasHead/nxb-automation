@@ -329,3 +329,18 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - farm_alternado: estoque >= estoque_alto -> Estágio 4; <= estoque_baixo -> Shura EX; Coleta conferida a cada N rodadas.
   Defesas: estágio de um modo não achado -> usa o outro; nenhum -> para (Unrecoverable). Coleta ilegível -> mantém o modo.
 - Roundup não encontrada: tenta abas Evento/Recomendado, rola a aba Evento, banner da home; senão para com mensagem clara.
+
+## Sessão 20 — interface gráfica (v1)
+- Tkinter (vem com o Python, zero dependências novas). `NxB.bat` abre com `pythonw` (sem terminal).
+- A janela NÃO roda o farm dentro dela: inicia `python -m nxb run <fluxo>` como processo separado (CREATE_NO_WINDOW; saída do
+  console em `logs/farm_console.log`). Fechar/travar a janela não afeta o farm; farm iniciado pelo terminal/menu também aparece.
+  "Está rodando?" = pid do `run_state.json` vivo, sem `clean_exit`, e com "nxb" na linha de comando (e não "gui").
+- Status ao vivo: thread `heartbeat` em `run_flow` regrava `run_state.json` a cada 2 s (stats + `paused`); gravação atômica
+  (.tmp + os.replace) com lock, porque a janela lê o arquivo a cada 1 s.
+- Comandos: arquivo `logs/control_cmd.txt` com "pause"/"resume"/"stop", lido a cada 0,3 s por `Control._file_loop` e apagado
+  (comando velho é apagado ao iniciar). Escolhido em vez de eventos nomeados do Windows: simples, depurável, funciona com o
+  processo iniciado por qualquer caminho. Parar sem resposta em 30 s -> a janela oferece forçar o encerramento (psutil.kill).
+- Configurações: só as principais (lista `SETTINGS`); gravadas em `config.local.toml` somente as que o usuário MUDOU (o resto
+  continua seguindo o config.toml do GitHub). Chaves de skill vão para `[perfil.<ativo>]`, porque o perfil tem prioridade.
+  O config.local.toml é reescrito pela janela (comentários manuais se perdem; o cabeçalho avisa).
+- Novas estatísticas para o painel: `coracoes` (cada leitura do HUD) e `modo` (farm alternado).

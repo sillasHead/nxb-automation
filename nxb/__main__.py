@@ -1,4 +1,4 @@
-"""CLI: python -m nxb <doctor|snap|click|template|run> ..."""
+"""CLI: python -m nxb <gui|menu|doctor|snap|click|template|run> ..."""
 import argparse, importlib, sys, time
 from datetime import datetime
 import cv2, psutil
@@ -90,6 +90,11 @@ def cmd_menu(_):
     return cmd_run(a)
 
 
+def cmd_gui(_):
+    from .gui import main as gui_main
+    return gui_main()
+
+
 def cmd_run(a):
     sys.path.insert(0, str(ROOT))
     mod = importlib.import_module(f"flows.{a.flow}")
@@ -97,9 +102,10 @@ def cmd_run(a):
 
 
 def main():
-    sys.stdout.reconfigure(encoding="utf-8")
+    if sys.stdout: sys.stdout.reconfigure(encoding="utf-8")   # sem console (pythonw/NxB.bat) não há stdout
     ap = argparse.ArgumentParser(prog="nxb"); sub = ap.add_subparsers()
     sub.add_parser("menu").set_defaults(fn=cmd_menu)
+    sub.add_parser("gui").set_defaults(fn=cmd_gui)
     sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
     s = sub.add_parser("snap"); s.add_argument("--out"); s.add_argument("--roi", type=int, nargs=4, metavar=("X", "Y", "W", "H")); s.set_defaults(fn=cmd_snap)
     s = sub.add_parser("template"); s.add_argument("name"); s.add_argument("roi", type=int, nargs=4, metavar=("X", "Y", "W", "H")); s.set_defaults(fn=cmd_template)

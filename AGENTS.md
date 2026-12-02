@@ -22,7 +22,12 @@ GitHub (público): https://github.com/sillasHead/nxb-automation . O irmão do us
 cria .venv, instala `requirements.txt` e roda `doctor`) e `run.bat <comando>`. Somente Windows + BlueStacks 5. Não commitar logs/ nem .venv/.
 
 ## Como rodar (use o venv)
-`.venv\Scripts\python -m nxb` (sem argumentos = menu de fluxos) `| doctor | audit | frame NOME | record --every 5 --max 300 | snap [--out f] [--roi X Y W H] | template NOME X Y W H | click X Y | run <fluxo> [--allow-premium]`
+**Interface (usuário final): `NxB.bat`** = `pythonw -m nxb gui` (nxb/gui.py, Tkinter). Ela só observa/comanda: o farm roda em processo
+separado (`python -m nxb run <fluxo>`, sem console); status por `logs/run_state.json` (heartbeat de 2 s), log por `logs/nxb.log`,
+pausar/parar por `logs/control_cmd.txt` ("pause"/"resume"/"stop", lido por `Control._file_loop`), configurações gravadas em
+`config.local.toml` (só o que o usuário mudou). Novas opções para o usuário: acrescentar em `SETTINGS` (gui.py); novas estatísticas no painel:
+gravar em `ctx.stats` e mostrar em `App._refresh`.
+`.venv\Scripts\python -m nxb` (sem argumentos = menu de fluxos) `| gui | doctor | audit | frame NOME | record --every 5 --max 300 | snap [--out f] [--roi X Y W H] | template NOME X Y W H | click X Y | run <fluxo> [--allow-premium]`
 Pausar/retomar: Ctrl+Alt+P. Parar: Ctrl+Alt+S. Fluxos em `flows/`: `start` (abrir jogo até a home) e `roundup_shura_ex` (farm).
 Coordenadas SEMPRE canônicas 1600x900 (o frame é normalizado). Templates em `assets/templates/` (PNG; ícones/inglês) e
 `assets/templates/pt/` (variantes com texto em português — o jogo do usuário e do irmão está em PT). Telas multi-idioma: `Screen.alt`;
@@ -32,7 +37,8 @@ nos fluxos, `vision.find_any(frame, nome)`.
 `nxb/window.py` janela/HWNDs/ensure_ready · `capture.py` PrintWindow→frame · `inputs.py` click/drag/wake/chrome_click ·
 `vision.py` template matching · `screens.py` registro de telas+âncoras+proibidos+drift · `engine.py` Ctx/Flow/run_flow ·
 `guard.py` ensure_game/open_game/restart_game · `recovery.py` tela desconhecida (OCR) · `nav.py` go_home · `ocr.py` RapidOCR ·
-`control.py` pausa/parada · `safety.py` PremiumGate.
+`control.py` pausa/parada (atalhos + arquivo de comando) · `runstate.py` trava única/run_state/aviso · `gui.py` interface ·
+`safety.py` PremiumGate.
 
 ## Manter o contexto atualizado (OBRIGATÓRIO, em toda sessão)
 Ao mudar algo, atualize no MESMO trabalho: AGENTS.md (regras/mapa do código/comandos), docs/PENDENCIAS.md (feito/pendente/decisões do

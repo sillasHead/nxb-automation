@@ -288,8 +288,14 @@ def run_flow(flow: Flow, premium=False, hotkeys=True) -> int:
     if prev and not prev.get("clean_exit"):
         log.warning("A execução anterior ('%s', estado '%s', %s) terminou de forma inesperada. "
                     "Não retomo do estado salvo: decido pela tela atual.", prev.get("flow"), prev.get("state"), prev.get("updated"))
-    control = Control(hotkeys)
+    control = Control(hotkeys, file_commands=True)
     state = rs.RunState(flow.name)
+    def heartbeat():   # status ao vivo para a interface (estatísticas mudam no meio de uma batalha longa)
+        while not control.stop_ev.wait(2.0) and not state.d.get("clean_exit"):
+            try: state.update(stats=ctx.stats if ctx else None, paused=control.paused)
+            except Exception: pass
+    import threading
+    threading.Thread(target=heartbeat, daemon=True, name="heartbeat").start()
     t0 = time.time()
     code, reason = 0, "concluído"
     ctx = None

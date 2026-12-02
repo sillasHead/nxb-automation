@@ -118,6 +118,7 @@ class Flow(ShuraFlow):
                     raise Unrecoverable("Nem o Shura EX nem o Estágio 4 foram encontrados na Roundup Mission (evento acabou ou mudou?).")
             else:
                 ctx.click(300, m.center[1]); ctx.control.sleep(1.2)
+        ctx.stats["modo"] = "Estágio 4" if self.mode == "e4" else "Shura EX"
         have, mx = read_hearts(ctx)
         log.info("[%s] corações: %s/%s (custo %d)", self.mode, have, mx, self.cost)
         if have is None:

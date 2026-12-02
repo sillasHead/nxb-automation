@@ -8,18 +8,25 @@ Funciona em segundo plano (pode usar o PC normalmente; só **não minimize** o B
 2. Dê dois cliques em **`setup.bat`**. Ele instala o Python 3.12 (via winget, se faltar), cria o ambiente e as dependências e roda um teste.
    (Deixe o BlueStacks aberto com o jogo para o teste final.)
 
-> Pelo PowerShell, digite com `.\` na frente: `.\setup.bat`, `.un.bat` (ou dê dois cliques nos arquivos pelo Explorer).
+> Pelo PowerShell, digite com `.\` na frente: `.\setup.bat`, `.\run.bat`, `.\NxB.bat` (ou dê dois cliques nos arquivos pelo Explorer).
+un.bat` (ou dê dois cliques nos arquivos pelo Explorer).
 > Se o setup disser que não achou o Python logo depois de instalá-lo, feche o terminal, abra outro e rode de novo.
 
 ## Usar
-- **`run.bat`** (dois cliques) — abre o **menu**: escolha o fluxo com as setas ↑/↓ e Enter (mostra o caminho de telas de cada um).
+- **`NxB.bat`** (dois cliques) — abre a **interface**: escolha o fluxo, as rodadas e clique **Iniciar**. Mostra ao vivo a etapa,
+  rodadas, vitórias/derrotas, corações, estoque de LP, item obtido (total e por hora) e o log. Botões **Pausar** e **Parar**.
+  A aba **Configurações** muda as opções principais (grava no `config.local.toml`, vale a partir da próxima rodada).
+  Pode fechar a interface: o farm continua rodando; ao abrir de novo, ela mostra o farm em andamento. Barra vermelha
+  "PRECISA DE VOCÊ" = o script parou por algo que exige você (o motivo aparece nela e no log).
+- **`run.bat`** (dois cliques) — **menu no terminal** (alternativa): escolha o fluxo com as setas ↑/↓ e Enter.
 - `run.bat doctor` — confere se tudo está ok.
 - `run.bat start` — leva o jogo até a tela inicial.
 - Se você usar o BlueStacks enquanto o script roda, ele **pausa sozinho** e retoma alguns segundos depois que você parar.
 
 ## Configurar
-Configurações pessoais (o seu personagem, onde está a skill de dash etc.) vão em **`config.local.toml`**: copie
-`config.local.exemplo.toml` com esse nome e edite. Ele vale só no seu PC e sobrescreve o `config.toml`.
+O jeito mais fácil é a aba **Configurações** da interface (`NxB.bat`).
+Configurações pessoais (o seu personagem, onde está a skill de dash etc.) vão em **`config.local.toml`** (a interface cria/atualiza
+esse arquivo; à mão: copie `config.local.exemplo.toml` com esse nome e edite). Ele vale só no seu PC e sobrescreve o `config.toml`.
 
 Edite **`config.toml`** (bloco de notas): limite de derrotas seguidas, tentativas em erros, reabrir o jogo ou não, tempo de espera em
 manutenção, pausa quando você mexe etc. Cada opção tem um comentário explicando.

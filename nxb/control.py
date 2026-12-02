@@ -1,6 +1,10 @@
-"""Controle start/pause/stop por atalhos globais (RegisterHotKey) — sem GUI e sem hook de teclado.
-Ctrl+Alt+P = pausar/retomar   Ctrl+Alt+S = parar   (Ctrl+C no terminal também para)"""
+"""Controle start/pause/stop por atalhos globais (RegisterHotKey) — sem hook de teclado — e pela interface (nxb/gui.py).
+Ctrl+Alt+P = pausar/retomar   Ctrl+Alt+S = parar   (Ctrl+C no terminal também para)
+A interface comanda o farm (processo separado) gravando "pause" / "resume" / "stop" em logs/control_cmd.txt."""
 import ctypes, threading
+from .engine_paths import ROOT
+
+CMD_FILE = ROOT / "logs" / "control_cmd.txt"
 from ctypes import wintypes
 
 MOD_ALT, MOD_CONTROL, MOD_NOREPEAT = 0x1, 0x2, 0x4000
@@ -12,12 +16,16 @@ class Stopped(Exception):
 
 
 class Control:
-    def __init__(self, hotkeys: bool = True):
+    def __init__(self, hotkeys: bool = True, file_commands: bool = False):
         self.stop_ev = threading.Event()
         self.run_ev = threading.Event(); self.run_ev.set()   # limpo = pausado
         self._tid = None
         if hotkeys:
             threading.Thread(target=self._hotkey_loop, daemon=True, name="hotkeys").start()
+        if file_commands:
+            try: CMD_FILE.unlink()               # comando velho de uma execução anterior não vale
+            except OSError: pass
+            threading.Thread(target=self._file_loop, daemon=True, name="cmdfile").start()
 
     @property
     def paused(self) -> bool:
@@ -53,3 +61,19 @@ class Control:
         while u.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
             if msg.message == WM_HOTKEY:
                 self.toggle_pause() if msg.wParam == 1 else self.stop()
+
+    def _file_loop(self):
+        import logging
+        log = logging.getLogger("nxb")
+        while not self.stop_ev.wait(0.3):
+            try:
+                cmd = CMD_FILE.read_text(encoding="utf-8").strip().lower()
+                CMD_FILE.unlink()
+            except OSError:
+                continue
+            if cmd == "stop":
+                log.info("Parar pedido pela interface."); self.stop()
+            elif cmd == "pause" and not self.paused:
+                log.info("Pausado pela interface."); self.run_ev.clear()
+            elif cmd == "resume" and self.paused:
+                log.info("Retomado pela interface."); self.run_ev.set()

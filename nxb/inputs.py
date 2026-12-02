@@ -85,6 +85,21 @@ class Pointer:
             time.sleep(0.15); self._post(win32con.WM_MOUSEMOVE, win32con.MK_LBUTTON, x2, y2)
         self._post(win32con.WM_LBUTTONUP, 0, x2, y2); self._down = None
 
+    def hold_wiggle(self, cx, cy, dx, dy, hold: float = 2.0, sway: float = 0.35, period: float = 0.5):
+        """Segura o direcional na direção (dx,dy) por `hold` s, inclinando levemente para os dois lados (±`sway` da direção,
+        em zigue-zague) para soltar o personagem quando ele "gruda" numa parede no caminho até o canto."""
+        import math
+        r = 110
+        self._post(win32con.WM_MOUSEMOVE, 0, cx, cy); time.sleep(0.1)
+        self._post(win32con.WM_LBUTTONDOWN, win32con.MK_LBUTTON, cx, cy); self._down = (cx, cy)
+        base = math.atan2(dy, dx); t0 = time.monotonic()
+        while (el := time.monotonic() - t0) < hold:
+            a = base + sway * math.sin(2 * math.pi * el / period)
+            x, y = cx + r * math.cos(a), cy + r * math.sin(a)
+            self._post(win32con.WM_MOUSEMOVE, win32con.MK_LBUTTON, x, y); self._down = (x, y)
+            time.sleep(0.04)
+        self._post(win32con.WM_LBUTTONUP, 0, *self._down); self._down = None
+
     def circle(self, cx, cy, r: float = 90, duration: float = 1.5, steps: int = 24):
         """Pressiona no centro do direcional e dá UMA VOLTA completa com raio r, depois solta."""
         import math

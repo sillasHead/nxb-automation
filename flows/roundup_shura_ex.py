@@ -296,7 +296,10 @@ class Flow(Flow):
         jx, jy = JOYSTICK
         for name in self._repos_dir():
             dx, dy = DIRECOES[name]
-            ctx.ptr.hold_drag(jx, jy, jx + 110 * dx, jy + 110 * dy, hold=secs)
+            if config.flow_get(self.name, "dash_reposicionar_balanco", True):
+                ctx.ptr.hold_wiggle(jx, jy, dx, dy, hold=secs)        # zigue-zague leve para não grudar na parede
+            else:
+                ctx.ptr.hold_drag(jx, jy, jx + 110 * dx, jy + 110 * dy, hold=secs)
         self._ensure_auto(ctx)
         self._zero_t = time.monotonic()
         self._event(ctx, "reposicionado", direcao="+".join(self._repos_dir()), demora_s=round(self._zero_t - t_ini, 1))

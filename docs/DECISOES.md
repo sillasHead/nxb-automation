@@ -229,3 +229,12 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   (sem gravação): time fraco para o estágio? Auto preso em portão? -> próximo teste COM gravação. Amostra: assets/samples/derrota_tempo_esgotado_300s.png.
 - Restart do jogo (restart_game) FECHA o app (recentes -> CLEAR ALL) e abre de novo pelo ícone; não é só "Home + voltar".
 - Outros eventos podem ter batalhas de tipo diferente (sem esse HUD/campo): um fluxo novo de outro tipo de batalha exige rever battle/result.
+
+## Sessão 14
+- "Failed" (derrota) visto ao vivo: ~1 s antes do Result (2 frames a 0,4 s). Template `failed_text` (recortado de frame reduzido); `after_battle`
+  agora amostra a cada 0,4 s e marca derrota se o vir (reforço da regra "sem EXP").
+- Ultimate: botão abaixo do "+" (ROI 1400,420,200,240). Pronta = desenho completo (template battle_ult_ready, score 0,88-1,0);
+  carregando = cinza/parcial (0,61). Usada só no andar final (contador de inimigos "0/N") — config usar_ultimate. NÃO testada ao vivo.
+- Custo do estágio > máximo de corações: para com mensagem. O máximo (x/MAX) é relido a cada rodada (level up atualiza sozinho).
+- Ideia do usuário (NÃO implementada): usar a 1ª skill (dash) logo ANTES de entrar no andar final, para entrar atacando e aplicar debuffs
+  antes do boss se bufar (o boss se curando por RNG causa derrotas). Precisa detectar "portão do andar final aberto/prestes a entrar".

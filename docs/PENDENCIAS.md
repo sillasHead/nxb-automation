@@ -86,3 +86,6 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [ ] Tela "Failed" (antes do Result na derrota): registrar quando aparecer de novo (reforço da detecção de derrota).
 - [ ] Testar a detecção de Auto parado pelo centro da tela num fluxo completo (até agora: destravamento manual ao vivo + análise dos frames).
 - [ ] Missão de 20♥ (2-3x recompensa): medir duração da batalha e recompensa real; ver cálculo na conversa/DECISOES (sessão 13).
+- [ ] Testar ao vivo a ultimate no andar final (Shura EX).
+- [ ] Dash (1ª skill) antes do andar final: gravar batalhas do Shura EX e estudar o momento de entrada (0/4 -> portão abre -> boss "TARGET" aparece).
+- [ ] Re-testar o Estágio 4 (20♥) COM gravação (boss se bufa; tempo esgotou em 300 s).

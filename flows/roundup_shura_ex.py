@@ -22,7 +22,8 @@ STATUS = "em teste"
 
 HEARTS_ROI = (465, 20, 135, 48)   # só "31/33" (sem o ícone e sem o cronômetro acima); lido ampliado 2.5x
 AUTO_BTN = (797, 833)
-JOYSTICK = (250, 722)             # centro do direcional da batalha
+JOYSTICK = (250, 722)
+ULT_ROI = (1400, 420, 200, 240)    # botão da ultimate (abaixo do "+"); pronta = desenho completo             # centro do direcional da batalha
 TOUCH = (800, 840)
 COLLECT_BTN = (940, 810)          # "Coleta de recursos" na tela inicial
 LP_ACCEPT = (1365, 740)           # botão Aceite da linha de LP na Coleta de recursos (verde = habilitado quando falta coração)
@@ -45,6 +46,7 @@ class Flow(Flow):
         self.max_rounds = config.flow_get(self.name, "rodadas", 3)
         self.cost = config.flow_get(self.name, "custo_coracoes", 3)   # 0 = fluxo sem gasto de corações
         self.counted = False      # vitória da rodada atual já contada?
+        self.saw_failed = False
         self.stage_ok = False     # o Shura EX foi selecionado POR ESTE fluxo antes de chegar na seleção de squad?
 
     # ---------- roteamento pela tela atual
@@ -100,6 +102,10 @@ class Flow(Flow):
             log.info("corações: %s/%s (custo %d)", have, mx, self.cost)
             if have is None:
                 raise RuntimeError("Não consegui ler os corações no topo da tela.")
+            if mx and self.cost > mx:
+                from nxb.recovery import Unrecoverable
+                raise Unrecoverable(f"Custo do estágio ({self.cost}♥) maior que o máximo de corações ({mx}): nunca daria para jogar. "
+                                    "Confira custo_coracoes no config.toml.")
             if have < self.cost:
                 return "no_hearts"
         n = find_any(ctx.snap(), "stage_next", 0.85)
@@ -188,6 +194,21 @@ class Flow(Flow):
         m = re.search(r"(\d)\s*/\s*(\d)", t)
         return m.group(0) if m else None
 
+    def _maybe_ultimate(self, ctx):
+        """Usa a ultimate quando ela está PRONTA e estamos no andar final (contador de inimigos-personagem em 0/N).
+        Mapas sem contador: não usa (não sabemos qual é o andar final). config [farm] usar_ultimate."""
+        if not config.get("farm", "usar_ultimate"):
+            return
+        e = self._enemies(ctx)
+        if not e or not e.startswith("0/"):
+            return
+        from nxb.vision import find
+        m = find(ctx.frame, "battle_ult_ready", 0.78, ULT_ROI)
+        if m:
+            log.info("Andar final (%s) e ultimate pronta (%.2f): usando.", e, m.score)
+            ctx.click(*m.center); ctx.stats.inc("ultimates")
+            ctx.control.sleep(1.0)
+
     def _unstick(self, ctx):
         """Auto "parado": Manual -> direcional (uma volta, ou 4 direções) -> Auto. Se acontecer mais de N vezes na mesma batalha,
         o personagem não responde a comandos (bug relatado): reinicia o jogo, se permitido."""
@@ -216,7 +237,7 @@ class Flow(Flow):
         self._ensure_auto(ctx)
 
     def state_battle(self, ctx):
-        self._unsticks = 0
+        self._unsticks = 0; self.saw_failed = False
         """Acompanha a batalha: Auto ligado (confere a cada 30 s), Auto PARADO e congelamento.
         Auto parado = o CENTRO da tela quase não se move (dif. média < 2 entre amostras a cada 3 s) por auto_parado_segundos.
         Medido: lutando 15-90; parado < 1,5 por ~3 min (mapa sem contador de inimigos). Funciona em qualquer mapa."""
@@ -249,20 +270,25 @@ class Flow(Flow):
             prev_c = c.copy()
             if now - last_auto > 30:
                 self._ensure_auto(ctx); last_auto = now
+            self._maybe_ultimate(ctx)
             ctx.control.sleep(3.0)
 
     def state_after_battle(self, ctx):
         """Entre o fim da batalha e o Result há animações ("Concluído", personagens). Só a tela Result conta como vitória."""
         end = time.monotonic() + 45
+        from nxb.vision import find
         while time.monotonic() < end:
             scr = ctx.screen()
+            if find(ctx.frame, "failed_text", 0.7, (200, 250, 1200, 450)):   # "Failed" fica ~1 s na tela
+                if not self.saw_failed:
+                    log.info("Tela 'Failed' vista: derrota."); self.saw_failed = True
             if scr == "result":
                 return "result"
             if scr == "battle":
                 return "battle"
             if scr and scr not in ("loading",):
                 return "identify"
-            ctx.control.sleep(1.5)
+            ctx.control.sleep(0.4)
         shot = ctx.failure_shot("fim_de_batalha_desconhecido", sub="unknown")
         raise RuntimeError(f"Fim de batalha não reconhecido (DERROTA ou tempo esgotado?). Screenshot: {shot}")
 
@@ -277,7 +303,7 @@ class Flow(Flow):
     def state_result(self, ctx):
         if not self.counted:
             self.counted = True
-            won = self.is_victory(ctx.snap())
+            won = self.is_victory(ctx.snap()) and not self.saw_failed
             ctx.stats.inc("wins" if won else "losses")
             log.info("%s (rodada %d). Total: %d vitórias, %d derrotas.", "VITÓRIA" if won else "DERROTA", self.rounds,
                      self.results.wins + won, self.results.losses + (not won))

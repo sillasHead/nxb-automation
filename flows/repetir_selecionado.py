@@ -37,6 +37,9 @@ class Flow(FarmBase):
             log.info("corações: %s/%s (custo %d)", have, mx, self.cost)
             if have is None:
                 raise RuntimeError("Não consegui ler os corações no topo da tela.")
+            if mx and self.cost > mx:
+                from nxb.recovery import Unrecoverable
+                raise Unrecoverable(f"Custo do estágio ({self.cost}♥) maior que o máximo de corações ({mx}): confira custo_coracoes.")
             if have < self.cost:
                 return "no_hearts"
         n = find_any(ctx.snap(), "stage_next", 0.85)

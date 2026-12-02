@@ -34,6 +34,7 @@ rodadas = 3                      # rodadas por execução (0 = sem limite, até 
 esperar_coracoes = true          # faltou coração: true = espera recuperar; false = encerra
 aceitar_lp_armazenado = true     # faltou coração (e no fim): aceita o LP guardado em "Coleta de recursos" (grátis)
 auto_parado_segundos = 10        # AUTO PARADO: personagens sem se mover no centro da tela por N s -> Manual, direcional, Auto de novo
+usar_ultimate = true             # no andar final (contador de inimigos 0/N), usa a ultimate assim que ela estiver pronta
 # --- DESTRAVAR O AUTO (personagem parado mesmo no Auto): Manual -> mexe o direcional -> Auto de novo
 destravar_modo = "circulo"       # opções:  "circulo"  = gira o direcional em UMA volta completa
                                  #          "direcoes" = cima -> direita -> baixo -> esquerda, uma de cada vez

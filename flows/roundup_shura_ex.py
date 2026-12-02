@@ -252,12 +252,18 @@ class Flow(Flow):
                 self.rounds += 1; ctx.stats.inc("rounds_started")     # só conta quando a batalha começa de verdade
                 log.info("Rodada %d iniciada (corações antes: %s).", self.rounds, getattr(self, "_hearts_before", None))
                 return "battle"
-            ctx.control.sleep(1.5)
+            ctx.control.sleep(0.4)
         raise RuntimeError("A batalha não começou em 60 s.")
 
     # ---------- batalha
     def _mode(self, ctx) -> str:
-        txt = " ".join(w.norm for w in ocr.read(ctx.snap(), (600, 790, 400, 90)))
+        """Modo do botão inferior por IMAGEM (~2 ms; separação 1,0 vs 0,2-0,3); OCR só se nenhum template casar."""
+        from nxb.vision import find
+        f = ctx.snap()
+        a = find(f, "battle_auto", 0.8, (600, 780, 400, 110)); m = find(f, "battle_manual", 0.8, (600, 780, 400, 110))
+        if a or m:
+            return "auto" if (a and (not m or a.score >= m.score)) else "manual"
+        txt = " ".join(w.norm for w in ocr.read(f, (600, 790, 400, 90)))
         return "auto" if "auto" in txt else "manual" if "manual" in txt else "?"
 
     def _ensure_auto(self, ctx):
@@ -338,9 +344,15 @@ class Flow(Flow):
         o andar final passa a começar sempre do mesmo lugar, e o tempo "canto -> chefe" é medido (battle_events.jsonl)."""
         secs = config.flow_get(self.name, "dash_reposicionar_s", 1.5)
         t_ini = time.monotonic()
-        ctx.ptr._last = time.monotonic()         # evita o "wake" (0,5 s) antes deste toque
-        ctx.ptr.click(*AUTO_BTN, hold=0.08)      # estava em Auto: um toque direto passa para Manual (sem OCR nem checagens)
-        ctx.control.sleep(0.15)
+        for _ in range(3):                       # passa para MANUAL e confere por imagem (no Auto o direcional é ignorado)
+            if self._mode(ctx) == "manual":
+                break
+            ctx.ptr._last = time.monotonic()     # evita o "wake" (0,5 s) antes deste toque
+            ctx.ptr.click(*AUTO_BTN, hold=0.1)
+            ctx.control.sleep(0.3)
+        else:
+            log.warning("Não consegui passar para Manual: reposicionamento cancelado.")
+            self._ensure_auto(ctx); return
         jx, jy = JOYSTICK
         import math
         tilt = math.radians(config.flow_get(self.name, "dash_reposicionar_inclinacao_graus", 0.0))
@@ -436,6 +448,9 @@ class Flow(Flow):
         resume = getattr(self, "_resume", False); self._resume = False
         if not resume:
             self._unsticks = 0; self.saw_failed = False
+        if not resume and config.get("farm", "usar_skill_inicio"):   # skill de velocidade logo no início (antes de qualquer leitura)
+            ctx.click(*config.get("farm", "skill_inicio_botao")); ctx.stats.inc("skill_inicio")
+            self._skill_now = True
         self._ensure_auto(ctx)
         if not resume:
             self._bt0 = time.monotonic()
@@ -448,9 +463,8 @@ class Flow(Flow):
         if not resume:
             self._zero_t = None; self._dash_done = False; self._repos_done = False
         self._event(ctx, "retomada" if resume else "inicio")
-        if config.get("farm", "usar_skill_inicio") and not resume:          # ex.: skill de velocidade, 1x no começo da batalha
-            ctx.click(*config.get("farm", "skill_inicio_botao")); ctx.stats.inc("skill_inicio")
-            self._event(ctx, "skill_inicio")
+        if getattr(self, "_skill_now", False):
+            self._skill_now = False; self._event(ctx, "skill_inicio")
         while True:
             # FASE RÁPIDA: falta só o último inimigo-personagem (1/N) e há canto configurado -> só procura "0/" (template, ~2 ms)
             # a cada ~0,15 s, sem as verificações pesadas; ao ver o 0/, reposiciona NA HORA (o Auto sai do andar em ~2 s).

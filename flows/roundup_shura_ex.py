@@ -178,8 +178,8 @@ class Flow(Flow):
     def state_close_verification(self, ctx):
         """"Battle verification pending" (o servidor não confirmou o fim de uma batalha). Receita do usuário:
           ciclos 1-2: "Tentar novamente" (re-confirma sem desistir); se o popup voltar, fecha no X e tenta a ação de novo;
-          ciclo 3: fecha o jogo por completo e reabre; se ainda aparecer depois disso -> para.
-        "Aposentadoria" (Retire = desistir da batalha) é proibido."""
+          depois: "Aposentadoria" -> confirma "Retire battle?" (desiste da batalha pendente; resolveu ao vivo); persistiu -> para.
+        Reabrir o jogo NÃO resolve este caso (usuário)."""
         cyc = getattr(self, "_verif_cycles", 0) + 1; self._verif_cycles = cyc
         ctx.stats.inc("verification_pending")
 
@@ -191,15 +191,13 @@ class Flow(Flow):
                 ctx.control.sleep(1.0)
             return True
 
-        n_restart = config.get("erros", "verificacao_reinicios_antes_de_desistir")
-        if cyc > 2 + n_restart:
+        if cyc > 2:   # "Tentar novamente" não resolveu: reabrir o jogo também não resolve (usuário) -> Aposentadoria
             if not getattr(self, "_retired", False):
                 # Último recurso (decisão do usuário): "Aposentadoria" = desiste da batalha pendente (corações já gastos), UMA vez.
                 self._retired = True
                 b = next((w for w in ocr.read(ctx.snap(), (380, 600, 380, 160)) if "aposent" in w.norm or "retire" in w.norm), None)
                 if b and ctx.screen() == "battle_verification":
-                    log.warning("Verificação pendente persiste após %d reinícios: usando 'Aposentadoria' (desiste da batalha pendente).",
-                                n_restart)
+                    log.warning("Verificação pendente persiste: usando 'Aposentadoria' (desiste da batalha pendente, como orientado).")
                     ctx.stats.inc("retire_used"); ctx.ptr.click(*b.center)     # região proibida para cliques normais: toque explícito
                     ctx.control.sleep(2.5)
                     if ctx.screen() == "retire_confirm":                        # "Retire battle?" -> confirma (botão verde)
@@ -209,13 +207,6 @@ class Flow(Flow):
                     ctx.control.sleep(5.0)
                     return "identify"
             raise RuntimeError("Verificação de batalha pendente continua (mesmo após reabrir e 'Aposentadoria'): parei.")
-        if cyc >= 3:
-            if not config.get("erros", "permitir_reiniciar_jogo"):
-                raise RuntimeError("Verificação pendente persiste e reiniciar o jogo está desativado: parei.")
-            from nxb.guard import restart_game
-            log.warning("Verificação pendente persiste: fechando o jogo por completo e reabrindo.")
-            restart_game(ctx)
-            return "identify"
         btn = next((w for w in ocr.read(ctx.snap(), (820, 600, 420, 160)) if "tentar" in w.norm or "novamente" in w.norm), None)
         log.warning("Verificação pendente (ciclo %d/3): 'Tentar novamente'.", cyc)
         ctx.click(*(btn.center if btn else (1030, 690)))
@@ -351,8 +342,12 @@ class Flow(Flow):
         ctx.ptr.click(*AUTO_BTN, hold=0.08)      # estava em Auto: um toque direto passa para Manual (sem OCR nem checagens)
         ctx.control.sleep(0.15)
         jx, jy = JOYSTICK
+        import math
+        tilt = math.radians(config.flow_get(self.name, "dash_reposicionar_inclinacao_graus", 0.0))
         for name in self._repos_dir():
             dx, dy = DIRECOES[name]
+            if tilt:   # mapa com inclinação dominante: gira a direção (negativo = mais para a esquerda)
+                dx, dy = dx * math.cos(tilt) - dy * math.sin(tilt), dx * math.sin(tilt) + dy * math.cos(tilt)
             if config.flow_get(self.name, "dash_reposicionar_balanco", True):
                 ctx.ptr.hold_wiggle(jx, jy, dx, dy, hold=secs)        # zigue-zague leve para não grudar na parede
             else:

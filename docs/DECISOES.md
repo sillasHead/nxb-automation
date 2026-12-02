@@ -296,3 +296,7 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - Popups têm prioridade no reconhecimento (screens._POPUPS no início da ordem). Erro 503 na tela de título: `title_retry` ("Retry connection").
 - CONFIRMADO pelo usuário (2/12): "Aposentadoria" -> "Retire battle?" -> Aposentadoria (verde) resolveu a verificação pendente
   persistente; a seleção de squad fica um tempo com fundo preto e depois a batalha inicia normalmente. É a solução de último recurso.
+- Verificação pendente, regra FINAL: 2 ciclos "Tentar novamente"/X -> "Aposentadoria" + confirmação -> parar se persistir.
+  Reabrir o jogo foi retirado (não resolve esse caso, segundo o usuário).
+- Canto: o mapa tem inclinação dominante; "cima" precisa ir mais para a esquerda. dash_reposicionar_inclinacao_graus (-30) gira a
+  direção e o zigue-zague.

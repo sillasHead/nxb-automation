@@ -13,10 +13,12 @@ def outside_ok(fn):
     @functools.wraps(fn)
     def wrapper(ctx, *a, **k):
         prev, ctx.expect_outside = ctx.expect_outside, True
+        prev_w, ctx.ptr.wake_enabled = ctx.ptr.wake_enabled, False
         try:
             return fn(ctx, *a, **k)
         finally:
             ctx.expect_outside = prev
+            ctx.ptr.wake_enabled = prev_w
     return wrapper
 BTN_HOME, BTN_RECENTS = (561, 17), (593, 17)   # moldura do BlueStacks, a 96 dpi, janela maximizada
 
@@ -40,16 +42,23 @@ def _chrome(ctx, btn, test, what, tries=3):
 def go_bs_home(ctx):
     if not in_bs_home(ctx.snap()):
         _chrome(ctx, BTN_HOME, in_bs_home, "a Home")
+    ctx.control.sleep(2.0)   # a Home do BlueStacks anima ao abrir e ignora cliques nesse intervalo (medido)
 
 
 @outside_ok
 def open_game(ctx, timeout=120.0) -> str | None:
     """Home do BlueStacks -> ícone do NxB -> espera o jogo mostrar uma tela conhecida. Serve para abrir ou retornar."""
     go_bs_home(ctx)
-    m = find(ctx.frame, "bs_icon_nxb", 0.85)
-    if not m:
-        raise GameNotRunning("Ícone do NxB não encontrado na Home do BlueStacks (jogo não instalado?).")
-    if not ctx.click_and_confirm(*m.center, lambda c: not in_bs_home(c.snap()), timeout=5.0):
+    for attempt in range(1, 4):
+        m = find(ctx.snap(), "bs_icon_nxb", 0.85)
+        if not m:
+            raise GameNotRunning("Ícone do NxB não encontrado na Home do BlueStacks (jogo não instalado?).")
+        if ctx.click_and_confirm(*m.center, lambda c: not in_bs_home(c.snap()), retries=1, timeout=4.0):
+            break
+        # A Home do BlueStacks, quando fica parada, pode ignorar cliques: reabri-la pelo botão Home a "reanima".
+        log.warning("Ícone sem resposta (tentativa %d/3): reabrindo a Home do BlueStacks.", attempt)
+        ctx.ptr.chrome_click(*BTN_HOME); ctx.control.sleep(2.5)
+    else:
         raise GameNotRunning("Clique no ícone do NxB não abriu o jogo.")
     log.info("Jogo aberto; aguardando uma tela conhecida (até %ds)...", timeout)
     import time

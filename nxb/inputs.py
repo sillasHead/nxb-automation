@@ -11,6 +11,8 @@ class Pointer:
         self.win = win
         self.jitter = jitter  # px canônicos de variação aleatória no ponto do clique
         self._last = 0.0
+        self.wake_enabled = True   # desligado fora do jogo: no launcher do BlueStacks o wake() ATRAPALHA o clique (medido)
+        self._down = None   # (x, y) enquanto um toque está pressionado
 
     def _to_client(self, x, y):
         w, h = self.win.client_size()
@@ -23,6 +25,8 @@ class Pointer:
     def wake(self):
         """O HD-Player às vezes para de aceitar cliques (observado após ociosidade). Mensagens de ativação +
         mouse leave/enter o reativam (validado experimentalmente). Não altera foco real nem cursor."""
+        if not self.wake_enabled:
+            return
         w = self.win
         win32gui.PostMessage(w.top, win32con.WM_ACTIVATE, win32con.WA_ACTIVE, 0)
         win32gui.PostMessage(w.top, win32con.WM_NCACTIVATE, 1, 0)
@@ -36,22 +40,33 @@ class Pointer:
         if time.monotonic() - self._last > 15:
             self.wake()
         self._last = time.monotonic()
-        hold = random.uniform(0.05, 0.15) if hold is None else hold
+        hold = random.uniform(0.1, 0.22) if hold is None else hold   # toques > ~0.4 s viram long-press e falham (medido)
         x += random.randint(-self.jitter, self.jitter)
         y += random.randint(-self.jitter, self.jitter)
         self._post(win32con.WM_MOUSEMOVE, 0, x, y)
+        time.sleep(random.uniform(0.12, 0.25))   # "hover" antes de pressionar: o launcher do BlueStacks ignora cliques sem isso (medido)
         self._post(win32con.WM_LBUTTONDOWN, win32con.MK_LBUTTON, x, y)
+        self._down = (x, y)
         time.sleep(hold)
         self._post(win32con.WM_LBUTTONUP, 0, x, y)
+        self._down = None
+
+    def release(self):
+        """Solta um toque pressionado (ex.: Ctrl+C no meio de um arrasto), para o jogo não ficar com o dedo "preso"."""
+        if self._down:
+            self._post(win32con.WM_LBUTTONUP, 0, *self._down)
+            self._down = None
 
     def drag(self, x1, y1, x2, y2, duration: float = 0.4, steps: int = 12):
         self._post(win32con.WM_MOUSEMOVE, 0, x1, y1)
         self._post(win32con.WM_LBUTTONDOWN, win32con.MK_LBUTTON, x1, y1)
+        self._down = (x2, y2)
         for i in range(1, steps + 1):
             time.sleep(duration / steps)
             self._post(win32con.WM_MOUSEMOVE, win32con.MK_LBUTTON,
                        x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps)
         self._post(win32con.WM_LBUTTONUP, 0, x2, y2)
+        self._down = None
 
     def chrome_click(self, x: int, y: int):
         """Clique em botão da moldura do BlueStacks (ex.: Home x=561, Recentes x=593, y=17 a 96 dpi) na janela de topo."""

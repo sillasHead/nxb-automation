@@ -190,6 +190,7 @@ class Flow:
             if fn is None:
                 raise RuntimeError(f"Estado inexistente: {state}")
             log.info("[%s] estado: %s", self.name, state)
+            if getattr(ctx, "runstate", None): ctx.runstate.update(state, ctx.stats)
             try:
                 state = fn(ctx)
                 errors = 0
@@ -215,35 +216,49 @@ def _noop(): pass
 
 
 def run_flow(flow: Flow, premium=False, hotkeys=True) -> int:
+    from . import runstate as rs
     setup_logging()
+    try:
+        rs.acquire_lock()
+    except rs.AlreadyRunning as e:
+        log.error("%s", e); return 4
+    prev = rs.previous_run()
+    if prev and not prev.get("clean_exit"):
+        log.warning("A execução anterior ('%s', estado '%s', %s) terminou de forma inesperada. "
+                    "Não retomo do estado salvo: decido pela tela atual.", prev.get("flow"), prev.get("state"), prev.get("updated"))
     control = Control(hotkeys)
+    state = rs.RunState(flow.name)
     t0 = time.time()
-    code = 0
+    code, reason = 0, "concluído"
     ctx = None
     try:
-        ctx = Ctx(control, premium)
+        ctx = Ctx(control, premium); ctx.runstate = state
         log.info("Iniciado '%s'. Ctrl+Alt+P pausa/retoma, Ctrl+Alt+S para.", flow.name)
         log.info("Preflight: jogo em primeiro plano, tela = %s", ensure_game(ctx))
         flow.run(ctx)
         log.info("Fluxo '%s' concluído.", flow.name)
     except (Stopped, KeyboardInterrupt):
-        log.info("Interrompido pelo usuário.")
+        log.info("Interrompido pelo usuário."); reason = "interrompido pelo usuário"
     except BlueStacksNotRunning as e:
-        log.error("BlueStacks não está aberto (ou o jogo não carregou): %s Abra-o e tente de novo.", e); code = 2
+        log.error("BlueStacks não está aberto (ou o jogo não carregou): %s Abra-o e tente de novo.", e); code, reason = 2, "BlueStacks fechado"
     except GameNotRunning as e:
-        log.error("%s", e); code = 2
+        log.error("%s", e); code, reason = 2, str(e)
     except ForbiddenClick as e:
-        log.error("%s", e); code = 3
+        log.error("%s", e); code, reason = 3, str(e)
     except PremiumBlocked as e:
-        log.error("%s", e); code = 3
+        log.error("%s", e); code, reason = 3, str(e)
     except Exception as e:
-        log.exception("Falha fatal: %s", e); code = 1
+        log.exception("Falha fatal: %s", e); code, reason = 1, f"falha: {e}"
     finally:
         if ctx:
+            ctx.ptr.release()   # não deixar um toque pressionado no jogo
             ctx.stats["seconds"] = round(time.time() - t0, 1)
-            sp = ROOT / "logs" / "stats.jsonl"
-            with open(sp, "a", encoding="utf-8") as f:
+            with open(ROOT / "logs" / "stats.jsonl", "a", encoding="utf-8") as f:
                 f.write(json.dumps({"ts": datetime.now().isoformat(timespec="seconds"), "flow": flow.name, **ctx.stats}) + "\n")
             log.info("Estatísticas: %s", dict(ctx.stats))
             ctx.cap.close()
+        state.finish(code, reason, ctx.stats if ctx else {})
+        rs.release_lock()
+        if code != 0:
+            rs.notify(f"O script parou e precisa de você: {reason}")
     return code

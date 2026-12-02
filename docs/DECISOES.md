@@ -271,3 +271,11 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   As 3 vitórias com baixo-direita foram coincidência (usuário).
 - config.local.toml (fora do GitHub) sobrescreve config.toml: personagem/posição de skill variam por pessoa (irmão).
   Modelo: config.local.exemplo.toml.
+
+## Sessão 17
+- Menu Shinobi (tela não ensinada, com cabeçalho do jogo): `screens.in_game_ui` -> volta à home pelo menu do jogo (não pelo BlueStacks).
+- Teste com canto ["cima","esquerda"]: reação 0/4 -> canto ~5 s (3 s andando), dash 0,4 s depois. MAS o personagem ficou preso após
+  o canto (sem progresso 25 s; chefe só ~45 s depois). Usuário: o direcional segue a VISÃO do jogo (mapa em diagonal); "cima" já anda
+  na diagonal do mapa. Canto superior esquerdo do mapa = ["cima-direita", "cima-esquerda"] (ou só "cima").
+- Falso "fim de batalha" em transição seguido de nova "batalha": agora é RETOMADA (não repete skill de início nem dash).
+- Aprendizado do tempo do dash ignora batalhas com travamento entre 0/N e o chefe. Loop da batalha 0,5 s.

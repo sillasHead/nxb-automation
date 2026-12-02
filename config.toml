@@ -62,8 +62,9 @@ travado_segundos = 60            # imagem IDÊNTICA por N s (na batalha, ou apó
 [fluxo.roundup_shura_ex]
 custo_coracoes = 3               # corações por rodada (0 = fluxo que não gasta corações: sem checagem nem coleta de LP)
 rodadas = 3
-dash_reposicionar = ["cima", "esquerda"]      # ao chegar a 0/4: corre nestas direções, EM SEQUÊNCIA, até o canto; depois dash e Auto
-                                              # use o canto do andar SEM saídas (aqui: cima e esquerda). Direções: "cima" "baixo" "esquerda" "direita"
+dash_reposicionar = ["cima-direita", "cima-esquerda"]   # ao chegar a 0/4: corre nestas direções, EM SEQUÊNCIA, até o canto; depois dash e Auto
+# O direcional segue a VISÃO do jogo (mapa em diagonal): "cima" anda na diagonal do mapa. Use o canto do andar SEM saídas.
+# Direções: "cima" "baixo" "esquerda" "direita" "cima-direita" "cima-esquerda" "baixo-direita" "baixo-esquerda"
 dash_reposicionar_s = 1.5                     # segundos correndo em CADA direção
 dash_apos_canto_s = 0.0                       # espera entre chegar ao canto e usar o dash (0 = na hora, virado para a saída)
 

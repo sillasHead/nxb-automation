@@ -252,6 +252,8 @@ class Flow(Flow):
                     zero = r["t"] if (r["t"] >= 30 and not self._repos_dir()) else None
                 elif r["ev"] == "reposicionado" and self._repos_dir():
                     zero = r["t"]
+                elif r["ev"] in ("sem_progresso", "auto_parado") and zero is not None:
+                    zero = None                     # travou no caminho: tempo não representa o normal
                 elif r["ev"] == "target_aparece" and zero is not None:
                     gaps.append(r["t"] - zero); zero = None
         gaps = [g for g in gaps if g >= 2][-12:]
@@ -263,8 +265,8 @@ class Flow(Flow):
         return max(0.0, base - lead), len(gaps)
 
     def _repos_dir(self):
-        """Canto = lista de direções percorridas EM SEQUÊNCIA (ex.: ["cima", "esquerda"]). Diagonais no direcional viram uma
-        direção só no jogo (medido), por isso cada eixo é feito separadamente."""
+        """Canto = lista de direções percorridas EM SEQUÊNCIA. O direcional segue a visão do jogo (mapa em diagonal): "cima" anda
+        na diagonal do mapa; diagonais do direcional andam ao longo dos eixos do mapa (explicação do usuário)."""
         d = config.flow_get(self.name, "dash_reposicionar", None)
         return [d] if isinstance(d, str) else d
 
@@ -315,7 +317,7 @@ class Flow(Flow):
         if m:
             log.info("Andar final (%s) e ultimate pronta (%.2f): usando.", e, m.score)
             ctx.click(*m.center); ctx.stats.inc("ultimates"); self._event(ctx, "ultimate")
-            ctx.control.sleep(1.0)
+            ctx.control.sleep(0.5)
 
     def _unstick(self, ctx):
         """Auto "parado": Manual -> direcional (uma volta, ou 4 direções) -> Auto. Se acontecer mais de N vezes na mesma batalha,
@@ -357,17 +359,22 @@ class Flow(Flow):
         """Acompanha a batalha (amostra a cada 1 s): Auto ligado (a cada 30 s), Auto PARADO (centro sem movimento, medido a cada 3 s),
         congelamento, ultimate no andar final e a linha do tempo de eventos (contador de inimigos, barra TARGET)."""
         from nxb.vision import find
-        self._unsticks = 0; self.saw_failed = False
+        resume = getattr(self, "_resume", False); self._resume = False
+        if not resume:
+            self._unsticks = 0; self.saw_failed = False
         self._ensure_auto(ctx)
-        t0 = self._bt0 = time.monotonic(); last_auto = t0; last_center = t0
+        if not resume:
+            self._bt0 = time.monotonic()
+        t0 = self._bt0; last_auto = time.monotonic(); last_center = last_auto
         stuck_lim = config.get("farm", "auto_parado_segundos"); frozen_lim = config.get("farm", "travado_segundos")
         prev_full, same_since = ctx.frame.copy(), time.monotonic()
         prev_c, still_since = ctx.frame[130:660, 400:1200].copy(), None
-        enemies, target = None, False
-        self._sig, progress_t = None, t0
-        self._zero_t = None; self._dash_done = False; self._repos_done = False
-        self._event(ctx, "inicio")
-        if config.get("farm", "usar_skill_inicio"):          # ex.: skill de velocidade, 1x no começo da batalha
+        enemies, target = getattr(self, "_last_enemies", None) if resume else None, False
+        self._sig, progress_t = None, time.monotonic()
+        if not resume:
+            self._zero_t = None; self._dash_done = False; self._repos_done = False
+        self._event(ctx, "retomada" if resume else "inicio")
+        if config.get("farm", "usar_skill_inicio") and not resume:          # ex.: skill de velocidade, 1x no começo da batalha
             ctx.click(*config.get("farm", "skill_inicio_botao")); ctx.stats.inc("skill_inicio")
             self._event(ctx, "skill_inicio")
         while True:
@@ -389,7 +396,7 @@ class Flow(Flow):
             elif now - getattr(self, "_cnt_t", 0) >= 3.0 or enemies is None:
                 e = self._enemies(ctx); self._cnt_t = now
             if e and e != enemies:
-                self._event(ctx, "inimigos", valor=e); enemies = e
+                self._event(ctx, "inimigos", valor=e); enemies = self._last_enemies = e
                 if e.startswith("0/"):
                     self._zero_t = now
             tg = bool(find(ctx.frame, "battle_target", 0.75, (1150, 40, 400, 110)))
@@ -437,6 +444,7 @@ class Flow(Flow):
             if scr == "result":
                 return "result"
             if scr == "battle":
+                self._resume = True                 # falso fim (transição): continua a MESMA batalha, sem repetir skill/dash
                 return "battle"
             if scr and scr not in ("loading",):
                 return "identify"

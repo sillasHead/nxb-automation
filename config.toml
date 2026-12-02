@@ -39,7 +39,7 @@ auto_parado_segundos = 10        # mapas SEM contador: personagens sem se mover 
 usar_skill_inicio = true
 skill_inicio_botao = [1355, 535] # posição da skill (tela 1600x900): a mais ALTA do grupo, perto da ultimate
 # --- DASH antes do andar final (EXPERIMENTAL): quando o contador de inimigos chega a 0/N, espera e usa a skill de dash
-usar_dash_final = true
+usar_dash_final = false          # DESLIGADO enquanto medimos o tempo "canto -> chefe" (ligar depois)
 dash_botao = [1220, 815]         # posição da skill de dash (tela 1600x900): a skill MAIS BAIXA do grupo (perto do botão de golpe)
 dash_antecedencia_s = 2.5        # usar quantos segundos ANTES do momento em que o chefe costuma aparecer
 dash_atraso_padrao_s = 11.0      # tempo 0/N -> chefe usado até o script aprender (ele mede em cada batalha)

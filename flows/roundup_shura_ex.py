@@ -271,8 +271,8 @@ class Flow(Flow):
         return [d] if isinstance(d, str) else d
 
     def _reposition(self, ctx):
-        """Ao chegar a 0/N: Manual -> corre até o canto (direções em sequência) -> dash -> Auto.
-        O caminho até o andar final começa sempre do mesmo lugar e o personagem fica virado para a saída."""
+        """Ao chegar a 0/N: Manual -> corre até o canto (direções em sequência) -> Auto de novo. NÃO usa o dash aqui: o caminho até
+        o andar final passa a começar sempre do mesmo lugar, e o tempo "canto -> chefe" é medido (battle_events.jsonl)."""
         secs = config.flow_get(self.name, "dash_reposicionar_s", 1.5)
         ctx.click(*AUTO_BTN)                     # estava em Auto (garantido pelo loop): um toque passa para Manual, sem OCR
         ctx.control.sleep(0.3)
@@ -280,22 +280,20 @@ class Flow(Flow):
         for name in self._repos_dir():
             dx, dy = DIRECOES[name]
             ctx.ptr.hold_drag(jx, jy, jx + 110 * dx, jy + 110 * dy, hold=secs)
+        self._ensure_auto(ctx)
         self._zero_t = time.monotonic()
         self._event(ctx, "reposicionado", direcao="+".join(self._repos_dir()))
-        if config.get("farm", "usar_dash_final"):
-            ctx.control.sleep(config.flow_get(self.name, "dash_apos_canto_s", 0.0))
-            ctx.click(*config.get("farm", "dash_botao")); self._dash_done = True
-            ctx.stats.inc("dash"); self._event(ctx, "dash", atraso=round(time.monotonic() - self._zero_t, 1), motivo="apos_canto")
-        self._ensure_auto(ctx)
 
     def _maybe_dash(self, ctx, enemies, now):
         """Usa a skill de dash pouco ANTES de entrar no andar final (o chefe ainda não apareceu), para entrar atacando."""
-        if not config.get("farm", "usar_dash_final") or self._dash_done or self._zero_t is None:
+        if self._zero_t is None:
             return
-        if self._repos_dir() and not getattr(self, "_repos_done", False):
+        if self._repos_dir() and not getattr(self, "_repos_done", False):   # canto: independe do dash (serve para medir)
             self._repos_done = True
             self._reposition(ctx)
             if hasattr(self, "_dash_wait"): del self._dash_wait   # recalcula o atraso a partir do canto
+            return
+        if not config.get("farm", "usar_dash_final") or self._dash_done:
             return
         if not hasattr(self, "_dash_wait"):
             self._dash_wait, n = self._dash_delay()

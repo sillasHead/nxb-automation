@@ -274,15 +274,17 @@ class Flow(Flow):
         """Ao chegar a 0/N: Manual -> corre até o canto (direções em sequência) -> Auto de novo. NÃO usa o dash aqui: o caminho até
         o andar final passa a começar sempre do mesmo lugar, e o tempo "canto -> chefe" é medido (battle_events.jsonl)."""
         secs = config.flow_get(self.name, "dash_reposicionar_s", 1.5)
-        ctx.click(*AUTO_BTN)                     # estava em Auto (garantido pelo loop): um toque passa para Manual, sem OCR
-        ctx.control.sleep(0.3)
+        t_ini = time.monotonic()
+        ctx.ptr._last = time.monotonic()         # evita o "wake" (0,5 s) antes deste toque
+        ctx.ptr.click(*AUTO_BTN, hold=0.08)      # estava em Auto: um toque direto passa para Manual (sem OCR nem checagens)
+        ctx.control.sleep(0.15)
         jx, jy = JOYSTICK
         for name in self._repos_dir():
             dx, dy = DIRECOES[name]
             ctx.ptr.hold_drag(jx, jy, jx + 110 * dx, jy + 110 * dy, hold=secs)
         self._ensure_auto(ctx)
         self._zero_t = time.monotonic()
-        self._event(ctx, "reposicionado", direcao="+".join(self._repos_dir()))
+        self._event(ctx, "reposicionado", direcao="+".join(self._repos_dir()), demora_s=round(self._zero_t - t_ini, 1))
 
     def _maybe_dash(self, ctx, enemies, now):
         """Usa a skill de dash pouco ANTES de entrar no andar final (o chefe ainda não apareceu), para entrar atacando."""
@@ -378,6 +380,23 @@ class Flow(Flow):
             ctx.click(*config.get("farm", "skill_inicio_botao")); ctx.stats.inc("skill_inicio")
             self._event(ctx, "skill_inicio")
         while True:
+            # FASE RÁPIDA: falta só o último inimigo-personagem (1/N) e há canto configurado -> só procura "0/" (template, ~2 ms)
+            # a cada ~0,15 s, sem as verificações pesadas; ao ver o 0/, reposiciona NA HORA (o Auto sai do andar em ~2 s).
+            if (self._repos_dir() and not self._repos_done and enemies and enemies.startswith("1/")
+                    and time.monotonic() - getattr(self, "_full_check_t", 0) < 1.0):
+                f = ctx.snap()
+                if find(f, "enemies_zero", 0.85, (960, 65, 110, 55)):
+                    enemies = self._last_enemies = "0/" + enemies.split("/")[1]
+                    self._zero_t = time.monotonic()
+                    self._event(ctx, "inimigos", valor=enemies, rapido=True)
+                    self._repos_done = True
+                    self._reposition(ctx)
+                    if hasattr(self, "_dash_wait"): del self._dash_wait
+                    progress_t = time.monotonic()
+                    continue
+                ctx.control.sleep(0.1)
+                continue
+            self._full_check_t = time.monotonic()
             scr = ctx.screen()
             if scr != "battle":
                 ctx.stats["battle_s_last"] = round(time.monotonic() - t0)

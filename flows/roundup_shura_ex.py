@@ -251,7 +251,7 @@ class Flow(Flow):
                 elif r["ev"] == "inimigos" and str(r.get("valor", "")).startswith("0/"):
                     zero = r["t"] if (r["t"] >= 30 and not self._repos_dir()) else None
                 elif r["ev"] == "reposicionado" and self._repos_dir():
-                    zero = r["t"]
+                    zero = r["t"] if r.get("direcao") == "+".join(self._repos_dir()) else None
                 elif r["ev"] in ("sem_progresso", "auto_parado") and zero is not None:
                     zero = None                     # travou no caminho: tempo não representa o normal
                 elif r["ev"] == "target_aparece" and zero is not None:
@@ -294,7 +294,9 @@ class Flow(Flow):
             return
         if self._repos_dir() and not getattr(self, "_repos_done", False):
             self._repos_done = True
-            self._reposition(ctx); return
+            self._reposition(ctx)
+            if hasattr(self, "_dash_wait"): del self._dash_wait   # recalcula o atraso a partir do canto
+            return
         if not hasattr(self, "_dash_wait"):
             self._dash_wait, n = self._dash_delay()
             log.info("Dash: vou usar %.1f s após o 0/N (aprendido de %d batalhas).", self._dash_wait, n)

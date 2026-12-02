@@ -66,7 +66,7 @@ rodadas = 3
 dash_reposicionar = ["cima"]                       # ao chegar a 0/4: corre nestas direções, EM SEQUÊNCIA, até o canto; depois Auto e o dash no tempo aprendido
 # O direcional segue a VISÃO do jogo (mapa em diagonal): "cima" anda na diagonal do mapa. Use o canto do andar SEM saídas.
 # Direções: "cima" "baixo" "esquerda" "direita" "cima-direita" "cima-esquerda" "baixo-direita" "baixo-esquerda"
-dash_reposicionar_inclinacao_graus = -20       # gira a direção (e o zigue-zague): negativo = mais para a ESQUERDA, positivo = direita
+dash_reposicionar_inclinacao_graus = -30       # gira a direção (e o zigue-zague): negativo = mais para a ESQUERDA, positivo = direita
 dash_reposicionar_balanco = true              # zigue-zague para os lados enquanto corre (não gruda na parede)
 dash_reposicionar_balanco_graus = 30          # quanto o zigue-zague inclina para CADA lado (graus); aumente se ainda grudar
 dash_reposicionar_s = 3.5                     # segundos correndo em CADA direção (depois o Auto segue; o dash espera o tempo aprendido)

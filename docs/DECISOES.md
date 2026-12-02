@@ -291,3 +291,6 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   (re-confirma sem desistir) até 3x; se persistir, X e espera 60 s; >3 ciclos -> para. "Aposentadoria" (Retire) é proibido.
 - Receita do usuário para a verificação pendente que volta: "Tentar novamente" -> se voltar, X e tentar a ação de novo (2 ciclos) ->
   fechar o jogo por completo e reabrir -> se ainda aparecer, parar. Implementado em state_close_verification.
+- Verificação pendente, regra final (usuário): Tentar novamente/X (2 ciclos) -> reabrir o jogo (até verificacao_reinicios_antes_de_desistir)
+  -> "Aposentadoria" UMA vez -> parar. Teste ao vivo de 2/12: após reabrir o jogo, o popup não voltou (Aposentadoria não foi necessária).
+- Popups têm prioridade no reconhecimento (screens._POPUPS no início da ordem). Erro 503 na tela de título: `title_retry` ("Retry connection").

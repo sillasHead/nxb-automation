@@ -11,7 +11,9 @@ max_taxa_derrota = 0.6           # ...e para se a taxa de derrota passar disso (
 max_erros_por_estado = 3         # tentativas de um mesmo passo antes de acionar a recuperação/desistir
 max_mesmo_erro_seguido = 3       # a MESMA tela de erro N vezes seguidas -> fecha e reabre o jogo e repete o fluxo
 max_reinicios_por_hora = 3       # reaberturas do jogo (crash/erros) por hora; passou disso -> desiste e avisa
-permitir_reiniciar_jogo = true   # pode fechar e reabrir o jogo como último recurso?
+permitir_reiniciar_jogo = true
+verificacao_reinicios_antes_de_desistir = 2   # "Battle verification pending" persistente: quantas vezes fechar/reabrir o jogo
+                                              # antes de usar "Aposentadoria" (desiste da batalha pendente) como último recurso   # pode fechar e reabrir o jogo como último recurso?
 
 [manutencao]
 checar_a_cada_min = [4, 6]       # intervalo aleatório entre checagens enquanto o servidor estiver em manutenção

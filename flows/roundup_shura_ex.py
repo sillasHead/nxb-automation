@@ -191,9 +191,20 @@ class Flow(Flow):
                 ctx.control.sleep(1.0)
             return True
 
-        if cyc > 3:
-            raise RuntimeError("Verificação de batalha pendente continua mesmo após reabrir o jogo: parei. Tente mais tarde.")
-        if cyc == 3:
+        n_restart = config.get("erros", "verificacao_reinicios_antes_de_desistir")
+        if cyc > 2 + n_restart:
+            if not getattr(self, "_retired", False):
+                # Último recurso (decisão do usuário): "Aposentadoria" = desiste da batalha pendente (corações já gastos), UMA vez.
+                self._retired = True
+                b = next((w for w in ocr.read(ctx.snap(), (380, 600, 380, 160)) if "aposent" in w.norm or "retire" in w.norm), None)
+                if b and ctx.screen() == "battle_verification":
+                    log.warning("Verificação pendente persiste após %d reinícios: usando 'Aposentadoria' (desiste da batalha pendente).",
+                                n_restart)
+                    ctx.stats.inc("retire_used"); ctx.ptr.click(*b.center)     # região proibida para cliques normais: toque explícito
+                    ctx.control.sleep(5.0)
+                    return "identify"
+            raise RuntimeError("Verificação de batalha pendente continua (mesmo após reabrir e 'Aposentadoria'): parei.")
+        if cyc >= 3:
             if not config.get("erros", "permitir_reiniciar_jogo"):
                 raise RuntimeError("Verificação pendente persiste e reiniciar o jogo está desativado: parei.")
             from nxb.guard import restart_game

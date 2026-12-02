@@ -13,12 +13,10 @@ def outside_ok(fn):
     @functools.wraps(fn)
     def wrapper(ctx, *a, **k):
         prev, ctx.expect_outside = ctx.expect_outside, True
-        prev_w, ctx.ptr.wake_enabled = ctx.ptr.wake_enabled, False
         try:
             return fn(ctx, *a, **k)
         finally:
             ctx.expect_outside = prev
-            ctx.ptr.wake_enabled = prev_w
     return wrapper
 BTN_HOME, BTN_RECENTS = (244, 17), (276, 17)   # moldura do BlueStacks: dx a partir da borda esquerda da área do jogo, a 96 dpi
 

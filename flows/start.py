@@ -9,7 +9,8 @@ log = logging.getLogger("nxb")
 # Metadados exibidos no menu (python -m nxb / run.bat sem argumentos)
 TITLE = "Iniciar jogo até a tela inicial"
 DESCRIPTION = "Abre/volta ao jogo e o leva até a tela inicial, fechando avisos conhecidos. Não gasta nada."
-STEPS = ["Home do BlueStacks", "ícone NxB", "título (Touch Start)", "NOW LOADING", "Notice (fecha no X)", "tela inicial"]
+STEPS = ["Home do BlueStacks", "ícone NxB", "título (Touch Start)", "carregando progresso salvo", "título de novo (Touch Start)",
+         "download de recursos (às vezes)", "NOW LOADING", "Notice (fecha no X, às vezes)", "tela inicial"]
 STATUS = "pronto"
 TOUCH_START = (800, 852)   # texto "Touch Start" (centro). Longe do "Log out" (região proibida em screens.py).
 
@@ -29,7 +30,26 @@ class Flow(Flow):
             return "wait_loading"
         if scr and SCREENS[scr].close:
             return "dismiss"
+        if scr is None:
+            return "wait_unknown"
         raise RuntimeError(f"Tela '{scr}' sem ação definida neste fluxo.")
+
+    def state_wait_unknown(self, ctx):
+        """Tela desconhecida no boot (ex.: download de recursos após atualização, com arte/texto variáveis).
+        Se a tela está MUDANDO sozinha, é transitória: espera (até 120 s) sem clicar. Se fica parada, é erro -> recuperação."""
+        from nxb.vision import changed
+        end = time.monotonic() + 120
+        prev = ctx.snap().copy(); still = 0
+        while time.monotonic() < end:
+            ctx.control.sleep(2.0)
+            if ctx.screen():
+                return "identify"
+            cur = ctx.frame.copy()
+            still = 0 if changed(prev, cur, thresh=0.5) else still + 1
+            prev = cur
+            if still >= 8:   # ~16 s sem nenhuma mudança: não é carregamento
+                break
+        raise RuntimeError("Tela desconhecida parada no boot.")
 
     def state_touch_start(self, ctx):
         ctx.click(*TOUCH_START)

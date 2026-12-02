@@ -1,13 +1,12 @@
 # Pendências e próximos passos (atualize sempre)
 
-## BLOQUEIO ATUAL (2026-12-02 ~08:26)
-A manutenção acabou, mas o jogo exige ATUALIZAÇÃO: "Update required — A new version is available. Open our Discord server to get the
-update, then reopen the game. [Download update]". O USUÁRIO precisa baixar/instalar a nova versão (o script não instala nada no Android;
-"Download update" está em NEVER_CLICK). Amostra: assets/samples/titulo_update_required.png. Depois da atualização: rodar `start`, rever
-templates (a UI pode ter mudado) com `audit` e seguir o próximo passo.
+## Estado (2026-12-02 ~08:40)
+Jogo atualizado pelo usuário e funcionando: `run start` chegou à tela inicial. Boot pós-update: título -> Touch Start -> "Loading your saved
+progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touch Start -> download de recursos (transitório, `wait_unknown`)
+-> NOW LOADING -> home. Telas de update/manutenção têm amostras em assets/samples/.
 
 ## Próximo passo imediato
-0. Quando o servidor voltar: (a) trocar idioma do jogo para PORTUGUÊS (decisão do usuário: o irmão não lê inglês) e refazer os templates
+0. Agora que o jogo voltou (a UI pode ter mudado com a atualização: rodar `audit` e revalidar as telas ao navegar): (a) trocar idioma do jogo para PORTUGUÊS (decisão do usuário: o irmão não lê inglês) e refazer os templates
    com texto num diretório por idioma (`assets/templates/pt/`), mantendo `assets/templates/` para ícones/formas; (b) [pedido do usuário] teste de pilha de telas
    (clicar várias vezes no "+" do coração e fechar/voltar contando); (c) capturar a batalha: OK♥3 -> batalha -> botão cinza (auto) -> resultado,
    usando `python -m nxb record --every 5 --max 300` (grava sem custo de tokens e gera folha de contato para eu revisar).

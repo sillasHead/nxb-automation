@@ -11,7 +11,7 @@ class Pointer:
         self.win = win
         self.jitter = jitter  # px canônicos de variação aleatória no ponto do clique
         self._last = 0.0
-        self.wake_enabled = True   # desligado fora do jogo: no launcher do BlueStacks o wake() ATRAPALHA o clique (medido)
+        self.wake_enabled = True
         self._down = None   # (x, y) enquanto um toque está pressionado
 
     def _to_client(self, x, y):
@@ -27,8 +27,8 @@ class Pointer:
         win32gui.PostMessage(self.win.input, msg, wparam, win32api.MAKELONG(cx, cy))
 
     def wake(self):
-        """O HD-Player às vezes para de aceitar cliques (observado após ociosidade). Mensagens de ativação +
-        mouse leave/enter o reativam (validado experimentalmente). Não altera foco real nem cursor."""
+        """O HD-Player às vezes para de aceitar QUALQUER clique (no jogo e na Home do BlueStacks; observado após ociosidade/troca de
+        foco). Mensagens de ativação + mouse leave/enter o reativam (validado nos dois casos). Não altera foco real nem cursor."""
         if not self.wake_enabled:
             return
         w = self.win

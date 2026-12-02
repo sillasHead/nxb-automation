@@ -32,6 +32,12 @@ Coordenadas SEMPRE canônicas 1600x900 (o frame é normalizado). Templates em `a
 `guard.py` ensure_game/open_game/restart_game · `recovery.py` tela desconhecida (OCR) · `nav.py` go_home · `ocr.py` RapidOCR ·
 `control.py` pausa/parada · `safety.py` PremiumGate.
 
+## Manter o contexto atualizado (OBRIGATÓRIO, em toda sessão)
+Ao mudar algo, atualize no MESMO trabalho: AGENTS.md (regras/mapa do código/comandos), docs/PENDENCIAS.md (feito/pendente/decisões do
+usuário), docs/DECISOES.md (decisões técnicas e telas aprendidas), docs/BLUESTACKS.md (comportamento medido do emulador), config.toml
+(toda constante que o usuário possa querer ajustar, com comentário) e README.md (o que o usuário final precisa saber). Depois: audit,
+commit e push.
+
 ## Onde está o resto
 - Decisões técnicas, limitações, mapa de telas aprendido: **docs/DECISOES.md**
 - Pendências / próximos passos / perguntas em aberto: **docs/PENDENCIAS.md** (importado abaixo; mantenha atualizado ao fim de cada sessão)

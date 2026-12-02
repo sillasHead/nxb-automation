@@ -26,8 +26,9 @@ Versão observada: BlueStacks 5.22.296 (instância Pie64, Android 1600x900 @240 
 - Não mexe no cursor nem rouba foco; funciona com a janela coberta.
 - É preciso **hover**: WM_MOUSEMOVE, pausa 0,12–0,25 s, depois DOWN. Sem a pausa o launcher (Home do BlueStacks) ignora o clique.
 - Duração do toque: 0,1–0,3 s funciona; **≥ ~0,4 s vira long-press** e falha no ícone.
-- Às vezes, dentro do jogo, os cliques param de ser aceitos até receber WM_ACTIVATE/NCACTIVATE/SETFOCUS + MOUSELEAVE (`Pointer.wake`).
-  **Fora do jogo (launcher), o wake atrapalha**: desligado pelo guard.
+- Às vezes o HD-Player para de aceitar QUALQUER clique (no jogo e na Home do BlueStacks) até receber WM_ACTIVATE/NCACTIVATE/SETFOCUS +
+  MOUSELEAVE (`Pointer.wake`). Validado nos dois casos. (Uma conclusão anterior de que o wake atrapalhava no launcher estava errada:
+  o problema real era a falta da pausa de hover.) O wake é enviado antes de clicar após >15 s parado e antes de cada nova tentativa.
 - Arrastar (rolar listas) funciona com DOWN + vários MOVE com MK_LBUTTON + UP.
 - Ao abrir a Home do BlueStacks, esperar ~2 s (animação) antes de clicar no ícone; se não responder, reabrir a Home pelo botão.
 

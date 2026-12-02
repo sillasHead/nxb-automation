@@ -81,8 +81,17 @@ class Flow(Flow):
             return "squad_back"          # não sei de qual estágio é este squad: volta e escolhe o Shura EX antes de gastar
         if scr == "battle_verification":
             return "close_verification"
+        if scr in ("title", "notice", "login_bonus", "defense_results", "recover_lp", "shop", "menu_open", "collecting"):
+            return "boot"
         return {"battle_error": "server_error", "battle": "battle", "result": "result", "squad_select": "squad", "stage_list": "stage",
                 "loading": "wait_transition", None: "wait_transition"}.get(scr, "to_roundup")
+
+    def state_boot(self, ctx):
+        """Título, carregamento e popups de entrada (ex.: depois de reabrir o jogo): usa o fluxo `start` até a tela inicial."""
+        from flows.start import Flow as StartFlow
+        log.info("Levando o jogo até a tela inicial (fluxo start).")
+        StartFlow().run(ctx)
+        return "identify"
 
     def state_wait_transition(self, ctx):
         """Carregamentos e animações (ex.: "Concluído") entre telas: espera até 40 s por uma tela conhecida.
@@ -161,9 +170,9 @@ class Flow(Flow):
             ctx.allow = set()
         if not ok:
             raise RuntimeError("OK da seleção de squad não iniciou a batalha.")
-        self.rounds += 1; self.stage_ok = self.user_selects_stage
-        ctx.stats.inc("rounds_started")
-        log.info("Rodada %d iniciada (corações antes: %s).", self.rounds, have)
+        self.stage_ok = self.user_selects_stage
+        self._hearts_before = have
+        log.info("OK tocado (corações antes: %s); aguardando a batalha começar.", have)
         return "wait_battle_start"
 
     def state_close_verification(self, ctx):
@@ -233,6 +242,8 @@ class Flow(Flow):
                 return "close_verification"
             if scr == "battle":
                 self._err503 = 0; self._verif_cycles = 0
+                self.rounds += 1; ctx.stats.inc("rounds_started")     # só conta quando a batalha começa de verdade
+                log.info("Rodada %d iniciada (corações antes: %s).", self.rounds, getattr(self, "_hearts_before", None))
                 return "battle"
             ctx.control.sleep(1.5)
         raise RuntimeError("A batalha não começou em 60 s.")

@@ -314,3 +314,5 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   batalhas de cada caso (adapta-se a mudanças). Medido com buff: canto->chefe 5,4-8,3 s. Usuário viu o dash certo na última rodada.
 - O buff pode acabar no trecho canto -> chefe: o script vigia o ícone do sapato e reativa a skill; se não conseguir (recarga), a batalha
   sai do aprendizado (evento buff_renovado ok=false).
+- Farm de 10 (dash por tempo aprendido com buff): 7V/3D. Canto->chefe com buff: 5,1-9,3 s (maioria 5,9-7,3); dash 1-2 s antes do chefe.
+  2 rodadas presas após o canto (46/52 s; destravou só após 30 s) = 2 das 3 derrotas. Novo: chefe_apos_canto_max_s (12) -> destrava na hora.

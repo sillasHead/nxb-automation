@@ -69,6 +69,7 @@ dash_reposicionar = ["cima"]                       # ao chegar a 0/4: corre nest
 dash_reposicionar_inclinacao_graus = -20       # CENTRO do zigue-zague: negativo = mais para a ESQUERDA, positivo = direita
 skill_velocidade_no_canto = true              # usa a skill de velocidade no canto e a REATIVA se o buff acabar antes do dash
                                               # (trecho canto->chefe sempre com velocidade = tempo previsível)
+chefe_apos_canto_max_s = 12                   # se o chefe não aparecer em N s após o canto, o personagem prendeu: destrava na hora
 dash_reposicionar_balanco = true              # zigue-zague para os lados enquanto corre (não gruda na parede)
 dash_reposicionar_balanco_graus = 50          # quanto o zigue-zague inclina para CADA lado (graus); aumente se ainda grudar
 dash_reposicionar_s = 3.5                     # segundos correndo em CADA direção (depois o Auto segue; o dash espera o tempo aprendido)

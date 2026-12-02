@@ -359,7 +359,7 @@ class Flow(Flow):
                     zero = r["t"] if same else None
                 elif r["ev"] == "buff_renovado" and not r.get("ok", True) and zero is not None:
                     zero = None                     # o buff caiu e não voltou no trecho: tempo não representativo
-                elif r["ev"] in ("sem_progresso", "auto_parado") and zero is not None:
+                elif r["ev"] in ("sem_progresso", "auto_parado", "preso_apos_canto") and zero is not None:
                     zero = None                     # travou no caminho: tempo não representa o normal
                 elif r["ev"] == "target_aparece" and zero is not None:
                     gaps.append(r["t"] - zero); zero = None
@@ -427,6 +427,13 @@ class Flow(Flow):
             self._reposition(ctx)
             if hasattr(self, "_dash_wait"): del self._dash_wait   # recalcula o atraso a partir do canto
             return
+        if (self._repos_dir() and getattr(self, "_repos_done", False) and not getattr(self, "_tg_now", False)
+                and not getattr(self, "_post_corner_unstuck", False)
+                and now - self._zero_t > config.flow_get(self.name, "chefe_apos_canto_max_s", 12)):
+            # o chefe costuma aparecer 5-9 s após o canto; passou disso = preso no caminho -> destrava já (não espera os 30 s)
+            self._post_corner_unstuck = True
+            self._event(ctx, "preso_apos_canto", segundos=round(now - self._zero_t, 1))
+            self._unstick(ctx)
         if not config.get("farm", "usar_dash_final") or self._dash_done:
             return
         if self._repos_dir() and getattr(self, "_repos_done", False) and getattr(self, "_buff_now", False)                 and config.flow_get(self.name, "skill_velocidade_no_canto", True):
@@ -524,6 +531,7 @@ class Flow(Flow):
         self._sig, progress_t = None, time.monotonic()
         if not resume:
             self._zero_t = None; self._dash_done = False; self._repos_done = False; self._buff_broken = False
+        self._post_corner_unstuck = False
         self._event(ctx, "retomada" if resume else "inicio")
         if getattr(self, "_skill_now", False):
             self._skill_now = False; self._event(ctx, "skill_inicio")

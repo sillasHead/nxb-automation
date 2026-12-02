@@ -318,3 +318,7 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   2 rodadas presas após o canto (46/52 s; destravou só após 30 s) = 2 das 3 derrotas. Novo: chefe_apos_canto_max_s (12) -> destrava na hora.
 - Falso "sem progresso" no andar final (chefe com vida parada enquanto se cura/bufa): com alvo na tela, movimento no centro (>4) conta
   como progresso. Atalhos Ctrl+Alt+P/S são globais (RegisterHotKey).
+- BUG GRAVE corrigido: TooManyLosses/Unrecoverable eram tratados como erro comum e o estado era repetido (o farm continuou após
+  "3 derrotas seguidas"). Agora são paradas definitivas (testado: para na 1ª, código 2).
+- Farm de 10 (2/12 tarde, antes dos últimos ajustes): 5V/4D + 1 perdida (reinício por travamento). Troca para Manual falhou 2x;
+  "preso após canto" disparou 6x (parte falso, pela barra do chefe piscando — corrigido depois com _boss_seen).

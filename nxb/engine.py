@@ -257,6 +257,11 @@ class Flow:
                 state = self._recover_game_left(ctx, e)
                 errors = 0
             except Exception as e:  # inclui CaptureError e falhas de confirmação
+                # paradas DEFINITIVAS (derrotas demais, tela importante/irrecuperável) nunca são "tentadas de novo"
+                from .recovery import Unrecoverable
+                from .results import TooManyLosses
+                if isinstance(e, (Unrecoverable, TooManyLosses)):
+                    raise
                 errors += 1
                 shot = ctx.failure_shot(f"{self.name}_{state}")
                 log.error("erro em '%s' (%d/%d): %s | screenshot: %s", state, errors, self.max_state_errors, e, shot)

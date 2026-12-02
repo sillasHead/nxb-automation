@@ -63,6 +63,9 @@ SCREENS: dict[str, Screen] = {
     # Level Up (após o Result): "Nível do jogador 14 -> 15", "Max LP 33 -> 34". Fecha com um toque (área neutra, embaixo).
     "level_up": Screen("level_up", anchors=[("levelup_title", (200, 120, 1200, 280), 0.75), ("levelup_maxlp", (380, 560, 340, 160), 0.8)],
                        tap_close=(800, 860)),
+    # Fama (após o Level Up/Result): "Nível da Fama N", barra x/500, "Ganhou N pontos de fama." Fecha no OK.
+    "fame": Screen("fame", anchors=[("pt/fama_title", (600, 170, 400, 130), 0.8), ("pt/fama_nivel", (520, 300, 400, 130), 0.8)],
+                   close="fama_ok"),
     # Erro 503 na tela de título ("The server could not complete the request (503)... Retry connection"): tocar no botão.
     "title_retry": Screen("title_retry", anchors=[("title_retry", (520, 480, 560, 160), 0.85)], tap_close=(800, 572)),
     # Carregamento ("NOW LOADING"): arte e texto variam, só o rótulo é fixo. Transitória: apenas aguardar.
@@ -138,7 +141,7 @@ def find(frame, t, th, roi):
 
 # POPUPS PRIMEIRO: telas que aparecem POR CIMA de outras precisam ser reconhecidas antes da tela de fundo (senão o script age
 # como se o popup não existisse — aconteceu com a verificação pendente sobre a lista de estágios).
-_POPUPS = ["level_up", "retire_confirm", "battle_verification", "battle_error", "title_retry", "recover_lp", "login_bonus", "defense_results", "notice", "menu_open"]
+_POPUPS = ["fame", "level_up", "retire_confirm", "battle_verification", "battle_error", "title_retry", "recover_lp", "login_bonus", "defense_results", "notice", "menu_open"]
 SCREENS = {**{k: SCREENS[k] for k in _POPUPS if k in SCREENS}, **{k: v for k, v in SCREENS.items() if k not in _POPUPS}}
 
 _drift_last: dict[str, float] = {}

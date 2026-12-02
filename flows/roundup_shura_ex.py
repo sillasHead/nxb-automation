@@ -85,6 +85,8 @@ class Flow(Flow):
             return "boot"
         if scr == "level_up":
             return "level_up"
+        if scr == "fame":
+            return "fame"
         return {"battle_error": "server_error", "battle": "battle", "result": "result", "squad_select": "squad", "stage_list": "stage",
                 "loading": "wait_transition", None: "wait_transition"}.get(scr, "to_roundup")
 
@@ -93,6 +95,14 @@ class Flow(Flow):
         ctx.stats.inc("level_ups"); ctx.failure_shot("level_up", sub="resultados")
         log.info("LEVEL UP! (corações restaurados e máximo aumentado)")
         ctx.click_and_confirm(800, 860, lambda c: c.screen() != "level_up", timeout=4)
+        ctx.control.sleep(1.5)
+        return "identify"
+
+    def state_fame(self, ctx):
+        """Tela de Fama (pontos/nível de fama ganhos): registra e fecha no OK."""
+        ctx.stats.inc("fame_screens"); ctx.failure_shot("fama", sub="resultados")
+        m = ctx.find("fama_ok", 0.8, (600, 540, 400, 150))
+        ctx.click_and_confirm(*(m.center if m else (800, 612)), lambda c: c.screen() != "fame", timeout=4)
         ctx.control.sleep(1.5)
         return "identify"
 
@@ -563,7 +573,7 @@ class Flow(Flow):
             if find(ctx.frame, "failed_text", 0.7, (200, 250, 1200, 450)):   # "Failed" fica ~1 s na tela
                 if not self.saw_failed:
                     log.info("Tela 'Failed' vista: derrota."); self.saw_failed = True
-            if scr in ("result", "level_up"):
+            if scr in ("result", "level_up", "fame"):
                 return scr
             if scr == "battle":
                 self._resume = True                 # falso fim (transição): continua a MESMA batalha, sem repetir skill/dash

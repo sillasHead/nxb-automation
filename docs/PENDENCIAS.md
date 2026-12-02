@@ -99,3 +99,7 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [ ] Personagem SEM skill de dash/velocidade (irmão): desligar usar_dash_final/usar_skill_inicio no config.local.toml. O script não sabe
       qual skill está em cada botão: tocaria a skill que estiver lá (inofensivo, mas inútil).
 - Estágio 2 do Roundup (5♥): descartado (recompensa inconsistente, segundo o irmão).
+- [x] PADRÃO no GitHub (2/12, para o irmão): canto e dash DESLIGADOS; skill de velocidade no início ligada. Canto/dash seguem
+      experimentais (ligar: [fluxo.roundup_shura_ex] dash_reposicionar = ["cima"] e [perfil...] usar_dash_final = true).
+- [x] Aprendizado do tempo até o andar final separado por fluxo E estágio (evento "estagio"; no repetir_selecionado a chave é o
+      título da missão + alvos de POW da lista).

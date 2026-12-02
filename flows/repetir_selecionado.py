@@ -35,6 +35,13 @@ class Flow(FarmBase):
         if self.max_rounds and self.rounds >= self.max_rounds:
             return "restore_lp"
         self.counted = False
+        if self.stage_key == "repetir_selecionado":   # identifica o estágio (missão + alvo de POW da linha marcada) p/ o aprendizado
+            from nxb import ocr
+            f = ctx.snap()
+            title = "".join(w.norm for w in ocr.read(f, (130, 100, 700, 75)))[:40]
+            pow_ = [w.norm for w in ocr.read(f, (80, 190, 680, 530)) if w.norm.isdigit() and len(w.norm) >= 3]
+            self.stage_key = f"{title}|{'-'.join(pow_[:6])}" or "repetir_selecionado"
+            log.info("Estágio (chave do aprendizado): %s", self.stage_key)
         if self.cost > 0:
             have, mx = read_hearts(ctx)
             log.info("corações: %s/%s (custo %d)", have, mx, self.cost)

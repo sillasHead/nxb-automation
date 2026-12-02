@@ -41,7 +41,7 @@ usar_skill_inicio = true
 skill_inicio_espera_s = 0.5      # espera depois de ligar o Auto (a skill só funciona quando a batalha começou de fato)
 skill_inicio_botao = [1355, 535] # posição da skill (tela 1600x900): a mais ALTA do grupo, perto da ultimate
 # --- DASH antes do andar final (EXPERIMENTAL): quando o contador de inimigos chega a 0/N, espera e usa a skill de dash
-usar_dash_final = true           # usa a skill de dash pouco antes do andar final (tempo aprendido após o canto)
+usar_dash_final = false          # EXPERIMENTAL (desligado): dash pouco antes do andar final
 dash_botao = [1220, 815]         # posição da skill de dash (tela 1600x900): a skill MAIS BAIXA do grupo (perto do botão de golpe)
 dash_antecedencia_s = 3        # MOMENTO DO DASH: segundos ANTES de o chefe costumar aparecer (maior = mais cedo; menor = mais tarde)
 dash_atraso_padrao_s = 11.0      # tempo 0/N -> chefe usado até o script aprender (ele mede em cada batalha)
@@ -64,7 +64,7 @@ travado_segundos = 60            # imagem IDÊNTICA por N s (na batalha, ou apó
 [fluxo.roundup_shura_ex]
 custo_coracoes = 3               # corações por rodada (0 = fluxo que não gasta corações: sem checagem nem coleta de LP)
 rodadas = 10
-dash_reposicionar = ["cima"]                       # ao chegar a 0/4: corre nestas direções, EM SEQUÊNCIA, até o canto; depois Auto e o dash no tempo aprendido
+dash_reposicionar = []                          # DESLIGADO por padrão (experimental). Ex.: ["cima"] = corre para cima # ao chegar a 0/4: corre nestas direções, EM SEQUÊNCIA, até o canto; depois Auto e o dash no tempo aprendido
 # O direcional segue a VISÃO do jogo (mapa em diagonal): "cima" anda na diagonal do mapa. Use o canto do andar SEM saídas.
 # Direções: "cima" "baixo" "esquerda" "direita" "cima-direita" "cima-esquerda" "baixo-direita" "baixo-esquerda"
 dash_reposicionar_inclinacao_graus = -10       # CENTRO do zigue-zague: negativo = mais para a ESQUERDA, positivo = direita
@@ -98,5 +98,5 @@ ultimate = [1520, 540]   # ultimate (abaixo do "+")
 [perfil.naruto_final_showdown]
 usar_skill_inicio = true
 skill_inicio_botao = "alta"      # velocidade
-usar_dash_final = true
+usar_dash_final = false          # EXPERIMENTAL: ligar junto com dash_reposicionar no fluxo
 dash_botao = "baixa"             # dash para frente

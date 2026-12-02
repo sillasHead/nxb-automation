@@ -61,7 +61,8 @@ class Flow(Flow):
     name = "roundup_shura_ex"
     start = "identify"
     interrupts = {"battle_verification": "close_verification", "battle_error": "server_error"}
-    user_selects_stage = False   # True em fluxos onde o USUÁRIO escolhe o estágio (a seleção de squad aberta é confiável)
+    user_selects_stage = False
+    stage_key = "roundup_shura_ex"   # chave do aprendizado (tempo até o andar final) — um por estágio   # True em fluxos onde o USUÁRIO escolhe o estágio (a seleção de squad aberta é confiável)
 
     def __init__(self):
         self.results = Results()
@@ -343,9 +344,9 @@ class Flow(Flow):
                 try: r = json.loads(line)
                 except ValueError: continue
                 if r.get("ev") == "inicio":
-                    fluxo, zero = r.get("fluxo"), None
-                elif fluxo != self.name:
-                    continue
+                    fluxo, zero = (r.get("fluxo"), r.get("estagio", r.get("fluxo"))), None
+                elif fluxo != (self.name, self.stage_key):
+                    continue                     # aprendizado separado por fluxo E estágio
                 elif r["ev"] == "inimigos" and str(r.get("valor", "")).startswith("0/"):
                     zero = r["t"] if (r["t"] >= 30 and not self._repos_dir()) else None
                 elif r["ev"] == "reposicionado" and self._repos_dir():
@@ -515,7 +516,8 @@ class Flow(Flow):
     def _event(self, ctx, kind, **kw):
         """Linha do tempo da batalha em logs/battle_events.jsonl (para estudar o momento do dash, etc.)."""
         import json
-        rec = {"t": round(time.monotonic() - self._bt0, 1), "fluxo": self.name, "rodada": self.rounds, "ev": kind, **kw}
+        rec = {"t": round(time.monotonic() - self._bt0, 1), "fluxo": self.name, "estagio": self.stage_key, "rodada": self.rounds,
+               "ev": kind, **kw}
         with open(ctx_root() / "logs" / "battle_events.jsonl", "a", encoding="utf-8") as fh:
             fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
         log.info("batalha t=%.1fs: %s %s", rec["t"], kind, kw or "")

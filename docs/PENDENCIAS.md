@@ -108,7 +108,7 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [x] INTERFACE GRÁFICA v1 (2/12 ~18:10): NxB.bat -> nxb/gui.py. Fluxo + rodadas + Iniciar/Pausar/Parar, painel ao vivo (etapa, tempo,
       rodadas, V/D, corações, modo, estoque, item total e por hora, destravamentos, erros), log colorido (filtro só avisos), faixa
       "PRECISA DE VOCÊ", botões de pastas, aba Configurações (grava SÓ o que mudou em config.local.toml). Testado: canal de comandos e
-      gravação isolados; painel acompanhando um farm real iniciado pelo menu. FALTA: o usuário testar Iniciar/Pausar/Parar ao vivo
+      gravação isolados; Iniciar/Pausar/Retomar/Parar testados ao vivo pela janela. FALTA: o usuário usar no dia a dia
       e dizer o que mais quer na janela (ex.: gráfico do item por hora, histórico de execuções, botão "verificar ambiente"/doctor).
 - [ ] Continuar o farm_alternado e medir: regeneração natural, taxa real do estoque, quando o Estágio 4 é acionado (estoque >= 100).
 - [ ] Reavaliar limites/economia quando os personagens ficarem mais fortes (usuário vai mostrar).

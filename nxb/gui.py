@@ -298,10 +298,16 @@ class App:
         try: CMD_FILE.unlink()
         except OSError: pass
         out = open(LOGS / "farm_console.log", "w", encoding="utf-8")
-        self.proc = subprocess.Popen([python_exe(), "-m", "nxb", "run", f["id"]], cwd=str(ROOT), stdout=out, stderr=subprocess.STDOUT,
-                                     stdin=subprocess.DEVNULL, creationflags=0x08000000)   # CREATE_NO_WINDOW
+        # Processo INDEPENDENTE da janela: sem console, em outro grupo e fora do "job" da janela (se a janela for encerrada à força,
+        # por exemplo pelo Gerenciador de Tarefas, o farm continua). Se o job não permitir sair dele, inicia sem isso.
+        args = dict(cwd=str(ROOT), stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+        base = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
+        try:
+            self.proc = subprocess.Popen([python_exe(), "-m", "nxb", "run", f["id"]], creationflags=base | 0x01000000, **args)  # BREAKAWAY_FROM_JOB
+        except OSError:
+            self.proc = subprocess.Popen([python_exe(), "-m", "nxb", "run", f["id"]], creationflags=base, **args)
         out.close()
-        self.started_at = time.time(); self.stop_asked = None
+        self.started_at = time.time(); self.stop_asked = None; self._shown_console = False
         self._append(f"--- Iniciando '{f['title']}' ---\n", "good")
 
     def pause(self):
@@ -344,6 +350,15 @@ class App:
             else: self._banner("▶  RODANDO", "#2e7d32")
             if self.stop_asked and time.time() - self.stop_asked > 30:
                 self._force_stop(st.get("pid"))
+        elif self.proc is not None and self.proc.returncode not in (None, 0) and not self._ran_since_start(st):
+            self.stop_asked = None
+            rc = self.proc.returncode
+            self._banner("⚠  Já existe outro farm rodando (no terminal?): feche-o primeiro" if rc == 4 else
+                         f"⚠  O farm não iniciou (código {rc}): veja o log abaixo", "#c62828")
+            if not getattr(self, "_shown_console", False):   # erro antes do log existir (ex.: importação): mostra o console
+                self._shown_console = True
+                try: self._append((LOGS / "farm_console.log").read_text(encoding="utf-8", errors="replace")[-2000:] + "\n", "err")
+                except OSError: pass
         elif st:
             self.stop_asked = None
             if not st.get("clean_exit"):
@@ -371,6 +386,7 @@ class App:
             secs = 0
         f["time"].config(text=fmt_dur(secs) if secs else "—")
         from . import config
+        config.reload_if_changed()
         mx = config.flow_get(st.get("flow"), "rodadas", 0) if alive else 0
         n = s.get("rounds_started", 0)
         f["rounds"].config(text=f"{n} de {mx}" if mx else str(n))
@@ -384,6 +400,10 @@ class App:
         f["rate"].config(text=("x" + fmt_int(int(drop * 3600 / secs))) if drop and secs > 300 else "—")
         f["unstick"].config(text=str(s.get("unstick", 0)))
         f["errors"].config(text=str(s.get("errors", 0)))
+
+    def _ran_since_start(self, st):
+        try: return bool(st) and datetime.fromisoformat(st["started"]).timestamp() >= self.started_at - 2
+        except Exception: return False
 
     def _banner(self, text, color):
         if self.banner.cget("text") != text or self.banner.cget("bg") != color:
@@ -508,6 +528,13 @@ def main():
     try: __import__("ctypes").windll.shcore.SetProcessDpiAwareness(1)   # texto nítido em telas com escala
     except Exception: pass
     root = tk.Tk()
-    App(root)
+    try:
+        App(root)
+    except Exception:   # aberta por NxB.bat não há terminal: sem isto, um erro aqui seria invisível
+        import traceback
+        LOGS.mkdir(exist_ok=True); (LOGS / "gui_error.log").write_text(traceback.format_exc(), encoding="utf-8")
+        root.withdraw()
+        messagebox.showerror("NxB", "A interface não abriu. Detalhes em logs/gui_error.log.\n\n" + traceback.format_exc()[-800:])
+        return 1
     root.mainloop()
     return 0

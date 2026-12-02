@@ -344,3 +344,8 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   continua seguindo o config.toml do GitHub). Chaves de skill vão para `[perfil.<ativo>]`, porque o perfil tem prioridade.
   O config.local.toml é reescrito pela janela (comentários manuais se perdem; o cabeçalho avisa).
 - Novas estatísticas para o painel: `coracoes` (cada leitura do HUD) e `modo` (farm alternado).
+- Revisão + teste ao vivo (2/12 ~18:30): Iniciar/Pausar/Retomar/Parar pela janela OK com farm real (saída limpa).
+  Correções: o farm sai do "job" da janela (CREATE_BREAKAWAY_FROM_JOB + novo grupo) — matar a janela não derruba o farm (aconteceu
+  no teste: o Git Bash matou a árvore); "parar" dado durante a abertura não se perde (o Control só descarta comando mais antigo
+  que o próprio processo); farm que não inicia (código 4 = outra instância; erro de importação) aparece na faixa + console;
+  painel relê a config; erro ao abrir a janela sem terminal -> mensagem + logs/gui_error.log.

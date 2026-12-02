@@ -23,7 +23,9 @@ class Control:
         if hotkeys:
             threading.Thread(target=self._hotkey_loop, daemon=True, name="hotkeys").start()
         if file_commands:
-            try: CMD_FILE.unlink()               # comando velho de uma execução anterior não vale
+            try:   # comando de ANTES deste processo existir (execução anterior) não vale; um "parar" dado durante a abertura, sim
+                import psutil
+                if CMD_FILE.stat().st_mtime < psutil.Process().create_time() - 2: CMD_FILE.unlink()
             except OSError: pass
             threading.Thread(target=self._file_loop, daemon=True, name="cmdfile").start()
 

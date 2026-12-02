@@ -349,7 +349,8 @@ class Flow(Flow):
             if tilt:   # mapa com inclinação dominante: gira a direção (negativo = mais para a esquerda)
                 dx, dy = dx * math.cos(tilt) - dy * math.sin(tilt), dx * math.sin(tilt) + dy * math.cos(tilt)
             if config.flow_get(self.name, "dash_reposicionar_balanco", True):
-                ctx.ptr.hold_wiggle(jx, jy, dx, dy, hold=secs)        # zigue-zague leve para não grudar na parede
+                ctx.ptr.hold_wiggle(jx, jy, dx, dy, hold=secs,         # zigue-zague para não grudar na parede
+                                    sway=math.radians(config.flow_get(self.name, "dash_reposicionar_balanco_graus", 45)))
             else:
                 ctx.ptr.hold_drag(jx, jy, jx + 110 * dx, jy + 110 * dy, hold=secs)
         self._ensure_auto(ctx)

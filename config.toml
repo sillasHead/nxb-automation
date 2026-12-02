@@ -66,7 +66,8 @@ dash_reposicionar = ["cima"]                       # ao chegar a 0/4: corre nest
 # O direcional segue a VISÃO do jogo (mapa em diagonal): "cima" anda na diagonal do mapa. Use o canto do andar SEM saídas.
 # Direções: "cima" "baixo" "esquerda" "direita" "cima-direita" "cima-esquerda" "baixo-direita" "baixo-esquerda"
 dash_reposicionar_inclinacao_graus = -45       # gira a direção (e o zigue-zague): negativo = mais para a ESQUERDA, positivo = direita
-dash_reposicionar_balanco = true              # inclina levemente para os lados enquanto corre (não gruda na parede)
+dash_reposicionar_balanco = true              # zigue-zague para os lados enquanto corre (não gruda na parede)
+dash_reposicionar_balanco_graus = 45          # quanto o zigue-zague inclina para CADA lado (graus); aumente se ainda grudar
 dash_reposicionar_s = 3.5                     # segundos correndo em CADA direção (depois o Auto segue; o dash espera o tempo aprendido)
 
 # "Repetir o estágio selecionado": para QUALQUER missão sem fluxo próprio. Abra a lista de estágios da missão, deixe o

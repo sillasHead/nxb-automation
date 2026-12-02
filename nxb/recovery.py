@@ -126,6 +126,13 @@ def recover(ctx, allow_restart: bool = False) -> str:
                 return ctx.screen()
         except NavError as e:
             log.warning("go_home falhou (%s).", e)
+    from .guard import game_in_front
+    if not (in_bs_home(ctx.snap()) or in_recents(ctx.frame)) and game_in_front(ctx):
+        scr = ctx.screen()
+        if scr:
+            return scr
+        raise Unrecoverable("O NxB está aberto numa tela que não conheço e não sei sair dela com segurança "
+                            "(screenshot e texto em logs/unknown). Reabrir pelo ícone não resolveria. Ela precisa ser ensinada.")
     log.info("Recuperação: voltando ao jogo pela Home do BlueStacks.")
     scr = open_game(ctx, timeout=20.0)
     if scr:

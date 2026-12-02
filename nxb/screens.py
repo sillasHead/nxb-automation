@@ -45,7 +45,8 @@ SCREENS: dict[str, Screen] = {
     "collecting": Screen("collecting", alt=[[("pt/collect_title", (100, 90, 560, 100), 0.85), ("pt/collect_btn", (840, 100, 460, 90), 0.85)]], anchors=[("collect_title", (100, 90, 560, 100), 0.9), ("collect_btn", (840, 100, 460, 90), 0.9)]),
     # Seleção de squad ("Choose shinobi to deploy"). O botão OK (♥ custo) INICIA a batalha e gasta corações -> proibido salvo flow com allow={"hearts"}.
     # Personagens/POW variam por conta: âncoras só no título, no rótulo Rations e no botão Change Squad.
-    "squad_select": Screen("squad_select", alt=[[("pt/squad_title", (520, 100, 560, 80), 0.85), ("pt/squad_rations", (20, 790, 200, 100), 0.85), ("pt/squad_change", (1220, 770, 300, 130), 0.85)]], anchors=[("squad_title", (560, 100, 480, 80), 0.9), ("squad_rations", (20, 790, 200, 100), 0.9),
+    "squad_select": Screen("squad_select", alt=[[("pt/squad_title_b", (520, 100, 560, 80), 0.85), ("pt/squad_rations_b", (20, 790, 200, 100), 0.85), ("pt/squad_change", (1220, 770, 300, 130), 0.8)],
+                                                 [("pt/squad_title", (520, 100, 560, 80), 0.85), ("pt/squad_rations", (20, 790, 200, 100), 0.85), ("pt/squad_change", (1220, 770, 300, 130), 0.85)]], anchors=[("squad_title", (560, 100, 480, 80), 0.9), ("squad_rations", (20, 790, 200, 100), 0.9),
                                                      ("squad_change", (1220, 770, 300, 130), 0.9)],
                            forbidden=[(690, 795, 220, 95, "hearts")]),
     # Batalha (modo automático: botão inferior "Manual" <-> "Auto"). Âncoras: pausa e botão de golpe (fixos); o resto da tela varia muito.

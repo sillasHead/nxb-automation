@@ -89,7 +89,10 @@ def ensure_game(ctx) -> str | None:
             go_home(ctx); return ctx.screen()
         except NavError as e:
             log.warning("Não consegui voltar pelo menu do jogo (%s).", e)
-    log.info("Tela desconhecida: voltando ao jogo pela Home do BlueStacks.")
+    if game_in_front(ctx):
+        log.info("O NxB já está em primeiro plano, numa tela desconhecida: reabrir pelo ícone não resolveria.")
+        return ctx.screen()
+    log.info("Outro app em primeiro plano: voltando ao jogo pela Home do BlueStacks.")
     return open_game(ctx, timeout=15.0)
 
 
@@ -105,3 +108,30 @@ def restart_game(ctx, timeout=120.0) -> str | None:
         raise GameNotRunning("CLEAR ALL não fechou os apps.")
     ctx.control.sleep(2.0)
     return open_game(ctx, timeout)
+
+
+@outside_ok
+def game_in_front(ctx) -> bool | None:
+    """O app em primeiro plano é o NxB? Abre os apps recentes: os cards ficam empilhados e o app que estava aberto é o card da
+    FRENTE (título mais EMBAIXO, medido). Se for o NxB,
+    toca nele para voltar (nada muda no jogo). Retorna None se não deu para saber."""
+    from . import ocr
+    if in_recents(ctx.snap()) or in_bs_home(ctx.frame):
+        return None            # já fora de um app: a ordem dos cards não diz qual estava aberto (tocar de novo a inverte)
+    try:
+        _chrome(ctx, BTN_RECENTS, in_recents, "os apps recentes", tries=2)
+    except GameNotRunning:
+        return None
+    # títulos dos cards: texto ao lado do ícone (x ~ 500-720), abaixo do "CLEAR ALL"
+    words = [w for w in ocr.read(ctx.snap()) if w.y > 150 and 480 <= w.x <= 760 and len(w.norm) >= 4]
+    if not words:
+        return None
+    first = max(words, key=lambda w: w.y)
+    is_game = "nxb" in first.norm or "reborn" in first.norm
+    log.info("App mais recente: '%s' -> %s.", first.text, "é o NxB" if is_game else "NÃO é o NxB")
+    if is_game:
+        m = find(ctx.frame, "recents_nxb", 0.85)
+        target = m.center if m else first.center
+        ctx.click_and_confirm(*target, lambda c: not in_recents(c.snap()), timeout=4.0)
+        ctx.control.sleep(1.0)
+    return is_game

@@ -31,8 +31,23 @@ COLLECT_BTN = (940, 810)          # "Coleta de recursos" na tela inicial
 LP_ACCEPT = (1365, 740)           # botão Aceite da linha de LP na Coleta de recursos (verde = habilitado quando falta coração)
 
 
+def _hearts_binarized(frame):
+    """Texto branco do HUD isolado (binarizado, ampliado, com margem): o OCR separava "26/33" em "26/" + "6/33"."""
+    x, y, w, h = HEARTS_ROI
+    g = cv2.cvtColor(frame[y:y + h, x:x + w], cv2.COLOR_BGR2GRAY)
+    _, b = cv2.threshold(g, 170, 255, cv2.THRESH_BINARY_INV)
+    b = cv2.resize(b, None, fx=2.5, fy=2.5, interpolation=cv2.INTER_CUBIC)
+    b = cv2.copyMakeBorder(b, 20, 20, 20, 20, cv2.BORDER_CONSTANT, value=255)
+    t = "".join(w.text for w in ocr.read(cv2.cvtColor(b, cv2.COLOR_GRAY2BGR)))
+    m = re.search(r"(\d+)\s*/\s*(\d+)", t)
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
 def read_hearts(ctx):
-    words = ocr.read(ctx.snap(), HEARTS_ROI, scale=2.5)
+    r = _hearts_binarized(ctx.snap())
+    if r and r[0] <= r[1]:
+        return r
+    words = ocr.read(ctx.frame, HEARTS_ROI, scale=2.5)
     # usa o trecho COM a barra (o OCR às vezes devolve fragmentos repetidos, ex.: "15/33" + "15")
     cands = [w for w in words if "/" in w.text] or words
     t = max(cands, key=lambda w: w.score).text if cands else ""
@@ -319,7 +334,8 @@ class Flow(Flow):
         if m:
             log.info("Andar final (%s) e ultimate pronta (%.2f): usando.", e, m.score)
             ctx.click(*m.center); ctx.stats.inc("ultimates"); self._event(ctx, "ultimate")
-            ctx.control.sleep(0.5)
+            self._full_check_t = time.monotonic()     # a fase rápida roda por até 1 s DEPOIS de cada verificação completa
+            ctx.control.sleep(0.05 if (enemies or "").startswith("1/") else 0.5)
 
     def _unstick(self, ctx):
         """Auto "parado": Manual -> direcional (uma volta, ou 4 direções) -> Auto. Se acontecer mais de N vezes na mesma batalha,
@@ -396,7 +412,6 @@ class Flow(Flow):
                     continue
                 ctx.control.sleep(0.1)
                 continue
-            self._full_check_t = time.monotonic()
             scr = ctx.screen()
             if scr != "battle":
                 ctx.stats["battle_s_last"] = round(time.monotonic() - t0)

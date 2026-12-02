@@ -224,3 +224,8 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - Cálculo 20♥ vs 3♥ (recompensa 2-3R vs R): por coração o de 3♥ rende 2,2-3,3x mais. Farm contínuo (corações são o gargalo:
   ~72/h de oferta vs ~70/h de consumo) -> só 3♥. Sessão curta com corações sobrando (33 + 130 armazenados) -> misturar 20♥ rende mais
   por HORA. Regra proposta: usar 20♥ só com excedente que não seria gasto na sessão. Depende da duração da batalha de 20♥ (não medida).
+- 1º teste do Estágio 4 (20♥, POW 8900, drops x12000/x20000): DERROTA por TEMPO ESGOTADO (300,0 s; objetivo "Win Within 240 Seconds").
+  Result igual ao da derrota (sem EXP), "Tempo livre 300.0s". Nenhum destravamento disparou (personagens se movendo). Causa não observada
+  (sem gravação): time fraco para o estágio? Auto preso em portão? -> próximo teste COM gravação. Amostra: assets/samples/derrota_tempo_esgotado_300s.png.
+- Restart do jogo (restart_game) FECHA o app (recentes -> CLEAR ALL) e abre de novo pelo ícone; não é só "Home + voltar".
+- Outros eventos podem ter batalhas de tipo diferente (sem esse HUD/campo): um fluxo novo de outro tipo de batalha exige rever battle/result.

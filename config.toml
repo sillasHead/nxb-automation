@@ -34,20 +34,27 @@ rodadas = 3                      # rodadas por execução (0 = sem limite, até 
 esperar_coracoes = true          # faltou coração: true = espera recuperar; false = encerra
 aceitar_lp_armazenado = true     # faltou coração (e no fim): aceita o LP guardado em "Coleta de recursos" (grátis)
 auto_parado_segundos = 10        # AUTO PARADO: personagens sem se mover no centro da tela por N s -> Manual, direcional, Auto de novo
-destravar_modo = "circulo"        # DESTRAVAR O AUTO (personagem parado mesmo no Auto): o script passa para Manual, mexe o direcional
-                                 # e volta para Auto. "circulo" = dá UMA VOLTA completa no direcional; "direcoes" = cima, direita,
-                                 # baixo e esquerda, uma de cada vez.
-destravar_segundos = 1.5         # duração do movimento: a volta inteira ("circulo") ou CADA direção ("direcoes")
+# --- DESTRAVAR O AUTO (personagem parado mesmo no Auto): Manual -> mexe o direcional -> Auto de novo
+destravar_modo = "circulo"       # opções:  "circulo"  = gira o direcional em UMA volta completa
+                                 #          "direcoes" = cima -> direita -> baixo -> esquerda, uma de cada vez
+destravar_segundos = 1.5         # "circulo": duração da volta inteira  |  "direcoes": duração de CADA direção
 destravar_max_por_batalha = 3    # se após N destravamentos o personagem continuar parado (não responde a comandos), fecha e
                                  # reabre o jogo (só se permitir_reiniciar_jogo = true). A rodada em andamento é perdida.
 erro_servidor_tentativas = 3      # "Battle could not start (503)": quantas vezes tocar "Tentar novamente" antes de parar
 erro_servidor_espera_s = [5, 15]  # espera aleatória antes de cada nova tentativa (o servidor está ocupado)
 travado_segundos = 60            # imagem IDÊNTICA por N s (na batalha, ou após toques sem efeito em qualquer tela) -> travado: para
 
+# =====================================================================================================
+# FLUXOS — cada fluxo tem sua seção; o que não estiver aqui usa os padrões de [farm] acima.
+# =====================================================================================================
+
+# Farm da Roundup Mission no estágio Super Difficulty [Shura EX] (o script navega sozinho até o estágio).
 [fluxo.roundup_shura_ex]
 custo_coracoes = 3               # corações por rodada (0 = fluxo que não gasta corações: sem checagem nem coleta de LP)
 rodadas = 3
 
+# "Repetir o estágio selecionado": para QUALQUER missão sem fluxo próprio. Abra a lista de estágios da missão, deixe o
+# estágio marcado (borda verde) e rode este fluxo. Ajuste aqui o custo em corações DAQUELE estágio.
 [fluxo.repetir_selecionado]
 custo_coracoes = 3               # corações do estágio que VOCÊ deixar selecionado (confira na lista antes de rodar)
 rodadas = 5

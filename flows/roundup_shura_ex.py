@@ -284,9 +284,10 @@ class Flow(Flow):
             if not won:
                 ctx.failure_shot(f"derrota_rodada{self.rounds}", sub="derrotas")
             self.results.record(won)           # pode levantar TooManyLosses -> o script para e explica
-        for _ in range(4):
+        for i in range(4):
             if ctx.screen() != "result":
                 break
+            ctx.failure_shot(f"{self.name}_r{self.rounds}_tela{i + 1}", sub="resultados")   # recompensas, para comparar missões
             ctx.click(*TOUCH); ctx.control.sleep(2.5)
         return "identify"
 

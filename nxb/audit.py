@@ -6,8 +6,7 @@ from pathlib import Path
 import cv2
 from .engine_paths import ROOT
 from . import CANON_W, CANON_H
-from .screens import SCREENS, SYSTEM_SCREENS, identify, _hits
-from .vision import find
+from .screens import SCREENS, SYSTEM_SCREENS, identify, _hits, find
 
 FRAMES = ROOT / "assets" / "frames"
 
@@ -44,7 +43,7 @@ def main() -> int:
         need = s_.min_match or len(s_.anchors)
         for name, exp, im in corpus:
             if exp == s_.name: continue
-            scores = [(t, (find(im, t, 0.0, roi) or type("m", (), {"score": 0})).score, th) for t, roi, th in s_.anchors]
+            scores = [(t, (find(im, t, th - 0.08, roi) or type("m", (), {"score": 0})).score, th) for t, roi, th in s_.anchors]
             near = [(t, sc) for t, sc, th in scores if sc >= th - 0.08]
             if len(near) >= need:   # a tela inteira quase casa (se casar de fato, já aparece como FAIL acima)
                 print(f"[RISCO] '{s_.name}' quase casa em {name}: " + ", ".join(f"{t}={sc:.2f}" for t, sc in near)); risky += 1

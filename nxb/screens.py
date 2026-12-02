@@ -5,7 +5,7 @@ import logging, time
 from dataclasses import dataclass, field
 import cv2
 from .engine_paths import ROOT
-from .vision import find
+from .vision import find as _find, load_template
 
 log = logging.getLogger("nxb")
 
@@ -16,6 +16,7 @@ class Screen:
     anchors: list            # [(template, roi, threshold)]
     close: tuple | None = None   # template do botão que dispensa a tela (popups)
     min_match: int | None = None  # nº mínimo de âncoras (None = todas). Útil quando uma âncora muda de estado (aba ativa)
+    tap_close: tuple | None = None   # popups que fecham com um toque em qualquer lugar: ponto NEUTRO (sem botões) para tocar
     forbidden: list = field(default_factory=list)  # [(x, y, w, h)] regiões onde NUNCA clicar (ex.: Log out)
 
 
@@ -48,6 +49,12 @@ SCREENS: dict[str, Screen] = {
     # Tela de título ("Touch Start"). Contém o botão "Log out": proibido clicar.
     "title": Screen("title", anchors=[("title_logo", (300, 150, 1000, 500), 0.9)],
                     forbidden=[(1240, 720, 300, 90)]),
+    # Recompensa de login diário (popup sobre a home; fecha tocando em qualquer lugar). ANTES de "home": a home escurecida casa por baixo.
+    "login_bonus": Screen("login_bonus", anchors=[("login_bonus_title", (300, 40, 1000, 140), 0.85), ("login_bonus_note", (250, 700, 1100, 100), 0.85)],
+                          tap_close=(800, 748)),
+    # "Defense Results" (popup após login: ataques à base enquanto offline). Fecha no botão OK (tocar no título NÃO fecha).
+    "defense_results": Screen("defense_results", anchors=[("defense_title", (560, 180, 480, 120), 0.85), ("defense_sub", (560, 270, 480, 100), 0.85)],
+                              close="defense_ok"),
     # "Recover LP" (aberta pelo "+" do coração): oferece LP item ou Shinobite. NUNCA confirmar; só fechar no X. Antes de "home" (o HUD de trás casa).
     "recover_lp": Screen("recover_lp", anchors=[("recover_title", (640, 120, 320, 80), 0.9), ("recover_close", (1320, 50, 160, 130), 0.9)],
                          close="recover_close", forbidden=[(395, 635, 350, 105), (855, 635, 350, 105)]),
@@ -81,6 +88,18 @@ def forbidden_regions(name):
 
 def in_bs_home(frame) -> bool:
     return all(find(frame, t, th, roi) for t, roi, th in SYSTEM_SCREENS["bs_home"].anchors)
+
+
+def find(frame, t, th, roi):
+    """Âncora = template casa E o brilho da região é parecido com o do template. Popups escurecem a tela de trás; sem este teste
+    a tela de baixo (ex.: home) seria reconhecida "por baixo" do popup."""
+    m = _find(frame, t, th, roi)
+    if not m:
+        return None
+    tpl = load_template(t)
+    reg = frame[m.y:m.y + m.h, m.x:m.x + m.w]
+    ratio = (float(reg.mean()) + 1) / (float(tpl.mean()) + 1)
+    return m if 0.9 <= ratio <= 1.12 else None   # tela normal ~1.0 (estável); sob popup 0.82-0.89 (medido; margem estreita)
 
 
 _drift_last: dict[str, float] = {}

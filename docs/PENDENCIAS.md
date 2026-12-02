@@ -68,3 +68,7 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [x] Pausa automática quando o usuário usa o BlueStacks (primeiro plano + input recente) -> retoma e reconhece a tela. NÃO testado com uso real ainda.
 - [x] Mesmo erro N vezes seguidas -> fecha/reabre o jogo e repete (config). BlueStacks fechado durante a execução -> mensagem clara, código 2.
 - [ ] Contrato de vitória/derrota: chamar `Results.record(won)` ao ler o resultado de cada rodada (depende das telas de batalha).
+- [ ] Registrar como telas (âncoras) os popups de login vistos (amostras em assets/samples/: thanks_login_bonus, monthly_login_bonus, defense_results...)
+      para não depender só do OCR; testar a sequência de bônus no próximo login diário.
+- [ ] Margem estreita do teste de brilho para "home sob popup" (0.82–0.89 vs limite 0.90): considerar âncora extra que some sob popups.
+- [ ] Ao recortar templates: usar 3 frames estáveis (mesma razão de brilho) — nunca logo após transição/popup.

@@ -132,3 +132,14 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - Precisa de humano (código != 0): bipe + `logs/STATUS.txt`.
 - BUG corrigido: a pausa de "hover" no `Pointer.click` não estava aplicada (edição que não casou). Medido: o launcher do BlueStacks ignora clique sem
   hover; toque > ~0.4 s vira long-press e falha; `wake()` não deve ser usado fora do jogo; `open_game` reabre a Home se o ícone não responder.
+
+## Sessão 7 — pós-atualização, popups de login e brilho
+- Boot real: título -> Touch Start -> "Loading your saved progress" ("Cancel connection" proibido) -> título -> Touch Start -> download de
+  recursos (às vezes) -> NOW LOADING -> home -> POPUPS em sequência DEPOIS da home: Consecutive Login Bonus, Monthly Login Bonus,
+  "Thanks For Everything! Login Bonus", Featured Reward, "Login Bonus! Log In Every Day...", Notice, Defense Results (ataques à base offline, fecha no OK).
+- `start.state_wait_unknown`: lê o texto (OCR) já; popup de bônus/recompensa sem palavras de compra -> toca no título; se o título continuar,
+  toca num botão seguro escrito (OK/Close); sucesso = o TÍTULO sumiu (popups são animados, "a imagem mudou" não serve). Máx. 2 tentativas.
+- `start.state_home_settle`: só termina com a home estável ~6 s (os popups aparecem depois dela).
+- Âncora com teste de BRILHO (`screens.find`): razão região/template em [0.90, 1.12]. Popups escurecem o fundo (home sob popup: 0.82–0.89,
+  margem estreita). Templates devem ser recortados de frames ESTÁVEIS: um recorte feito no clarão de uma transição quebrou o reconhecimento
+  da home e causou 4 reinícios do jogo. Agora a recuperação NÃO reinicia o jogo se a HUD do jogo está visível (é problema de reconhecimento).

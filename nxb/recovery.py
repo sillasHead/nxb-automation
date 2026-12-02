@@ -116,6 +116,12 @@ def recover(ctx, allow_restart: bool = False) -> str:
     scr = open_game(ctx, timeout=20.0)
     if scr:
         return scr
+    from .vision import find as raw_find
+    f = ctx.snap()
+    if raw_find(f, "hud_hamburger", 0.85, (1450, 0, 150, 110)) or raw_find(f, "home_menu", 0.85, (1380, 0, 220, 90)):
+        # A interface do jogo está visível: o jogo está bem; o problema é RECONHECIMENTO (tela nova ou template ruim).
+        # Reiniciar o jogo não resolve e só atrapalha (aconteceu: 4 reinícios seguidos por um template ruim).
+        raise Unrecoverable("Estou dentro do jogo, mas não reconheço esta tela (screenshot em logs/unknown). Preciso que ela seja ensinada.")
     if allow_restart:
         scr = restart_game(ctx)
         if scr:

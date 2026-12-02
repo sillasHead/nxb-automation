@@ -75,6 +75,13 @@ dash_reposicionar_balanco = true              # zigue-zague para os lados enquan
 dash_reposicionar_balanco_graus = 75          # quanto o zigue-zague inclina para CADA lado (graus); aumente se ainda grudar
 dash_reposicionar_s = 3.5                     # segundos correndo em CADA direção (depois o Auto segue; o dash espera o tempo aprendido)
 
+# Farm ALTERNADO (máximo do item): Estágio 4 para gastar o estoque de LP antes que ele encha; Shura EX no resto do tempo.
+[fluxo.farm_alternado]
+rodadas = 0                      # 0 = sem limite (para por Ctrl+Alt+S, derrotas seguidas ou erro)
+estoque_alto = 100               # LP armazenado >= isto -> passa a rodar o Estágio 4 (o teto é 130: acima disso se perde LP)
+estoque_baixo = 40               # LP armazenado <= isto -> volta ao Shura EX
+checar_coleta_a_cada = 5         # confere a Coleta a cada N rodadas (o estoque sobe no máximo 1 por minuto)
+
 # Farm da Roundup Mission no Estágio 4 (20♥, alvo POW 8900): o script navega até ele sozinho.
 [fluxo.roundup_estagio4]
 custo_coracoes = 20

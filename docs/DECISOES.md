@@ -322,3 +322,10 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   "3 derrotas seguidas"). Agora são paradas definitivas (testado: para na 1ª, código 2).
 - Farm de 10 (2/12 tarde, antes dos últimos ajustes): 5V/4D + 1 perdida (reinício por travamento). Troca para Manual falhou 2x;
   "preso após canto" disparou 6x (parte falso, pela barra do chefe piscando — corrigido depois com _boss_seen).
+
+## Sessão 19 — farm alternado e defesas de navegação
+- Estágio 4: 4/4 vitórias (batalha ~48 s, rodada ~100 s). "Aceite" do LP enche só até o máximo. Drop lido por OCR (logs/drops.jsonl).
+- Estoque de LP lido na Coleta por OCR binarizado + conferência pela fração da barra laranja (68/130 ≈ 0,50).
+- farm_alternado: estoque >= estoque_alto -> Estágio 4; <= estoque_baixo -> Shura EX; Coleta conferida a cada N rodadas.
+  Defesas: estágio de um modo não achado -> usa o outro; nenhum -> para (Unrecoverable). Coleta ilegível -> mantém o modo.
+- Roundup não encontrada: tenta abas Evento/Recomendado, rola a aba Evento, banner da home; senão para com mensagem clara.

@@ -142,7 +142,21 @@ class Flow(Flow):
             if m:
                 if ctx.click_and_confirm(*m.center, lambda c: c.screen() == "stage_list", timeout=6):
                     return "stage"
-        raise RuntimeError("Card da Roundup Mission não encontrado nas abas Evento/Recomendado.")
+        # defesa: rolar a aba Evento (o card pode ter mudado de posição) e tentar o banner da tela inicial
+        ctx.click(745, 177); ctx.control.sleep(1.5)
+        for _ in range(3):
+            ctx.ptr.drag(1300, 600, 300, 600, duration=0.5); ctx.control.sleep(1.2)
+            m = ctx.find("roundup_title", 0.85)
+            if m and ctx.click_and_confirm(*m.center, lambda c: c.screen() == "stage_list", timeout=6):
+                return "stage"
+        go_home(ctx)
+        b = ctx.find("home_roundup_banner", 0.85)
+        if b and ctx.click_and_confirm(*b.center, lambda c: c.screen() == "stage_list", timeout=6):
+            return "stage"
+        ctx.failure_shot("roundup_nao_encontrada")
+        from nxb.recovery import Unrecoverable
+        raise Unrecoverable("Roundup Mission não encontrada (abas Evento/Recomendado e banner da tela inicial). "
+                            "O evento pode ter acabado ou mudado de aparência. Print em logs/failures.")
 
     # ---------- lista de estágios
     def state_stage(self, ctx):

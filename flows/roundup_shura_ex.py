@@ -434,6 +434,10 @@ class Flow(Flow):
             self._post_corner_unstuck = True
             self._event(ctx, "preso_apos_canto", segundos=round(now - self._zero_t, 1))
             self._unstick(ctx)
+            # depois de destravar: velocidade de novo e dash REARMADO para a hora em que o chefe aparecer (reserva)
+            if config.flow_get(self.name, "skill_velocidade_no_canto", True) and config.get("farm", "usar_skill_inicio"):
+                ctx.click(*config.get("farm", "skill_inicio_botao")); ctx.stats.inc("buff_renovado")
+            self._dash_done = False; self._dash_reserve_only = True
         if not config.get("farm", "usar_dash_final") or self._dash_done:
             return
         if self._repos_dir() and getattr(self, "_repos_done", False) and getattr(self, "_buff_now", False)                 and config.flow_get(self.name, "skill_velocidade_no_canto", True):
@@ -451,6 +455,8 @@ class Flow(Flow):
             log.info("Dash: vou usar %.1f s após o canto/0/N (buff de velocidade %s; aprendido de %d batalhas).",
                      self._dash_wait, "ativo" if getattr(self, "_buff_now", False) else "inativo", n)
         boss_here = getattr(self, "_tg_now", False)
+        if getattr(self, "_dash_reserve_only", False) and not boss_here:
+            return                                   # após destravar: só dispara quando o chefe aparecer
         if now - self._zero_t >= self._dash_wait or boss_here:   # reserva: o chefe apareceu antes do previsto -> dash já
             self._dash_done = True
             ctx.click(*config.get("farm", "dash_botao"))
@@ -531,7 +537,7 @@ class Flow(Flow):
         self._sig, progress_t = None, time.monotonic()
         if not resume:
             self._zero_t = None; self._dash_done = False; self._repos_done = False; self._buff_broken = False
-        self._post_corner_unstuck = False
+        self._post_corner_unstuck = False; self._dash_reserve_only = False
         self._event(ctx, "retomada" if resume else "inicio")
         if getattr(self, "_skill_now", False):
             self._skill_now = False; self._event(ctx, "skill_inicio")

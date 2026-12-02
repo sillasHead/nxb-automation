@@ -92,3 +92,10 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [ ] DASH antes do andar final: candidato = 1ª skill ~X s após o contador chegar a 0/N (Shura EX: chefe aparece ~11 s depois; medir mais
       batalhas e aprender o atraso por estágio automaticamente a partir de battle_events.jsonl).
 - [ ] Validar ao vivo a detecção "sem progresso" (30 s) num farm.
+- [ ] Economia (docs/ECONOMIA.md): ler a QUANTIDADE do drop por OCR na 2ª tela do Result (ex.: x43000) e gravar em stats, para R/C e R/h
+      automáticos por missão; medir o Estágio 4 (20♥) numa vitória; depois decidir a alternância 20♥/3♥.
+- [ ] Dash: o usuário viu 10 rodadas — ~metade "um pouquinho depois de entrar no andar" -> antecedência 2,5 -> 3,5 s. Presos na parede a
+      caminho do canto (2x): agora destrava em 12 s, reaplica velocidade e rearma o dash para quando o chefe aparecer; balanço 50 -> 60°.
+- [ ] Personagem SEM skill de dash/velocidade (irmão): desligar usar_dash_final/usar_skill_inicio no config.local.toml. O script não sabe
+      qual skill está em cada botão: tocaria a skill que estiver lá (inofensivo, mas inútil).
+- Estágio 2 do Roundup (5♥): descartado (recompensa inconsistente, segundo o irmão).

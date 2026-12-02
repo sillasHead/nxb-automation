@@ -29,6 +29,16 @@ Pode rodar de novo a qualquer momento: o script olha a **tela atual** e continua
 Se ele parar sozinho por algo que só você resolve (BlueStacks fechado, jogo pedindo atualização, login), toca um bipe e escreve o
 motivo em `logs/STATUS.txt`.
 
+## Personagem (perfil)
+No fim do `config.toml` há **perfis de personagem** (`[perfil.naruto_final_showdown]` etc.): quais skills usar e onde ficam.
+Escolha o perfil em `[farm] perfil = "..."`. Usando outro personagem, copie um bloco de perfil e ajuste.
+
+## Aprendizado do script (tempo do dash)
+O script mede em cada batalha quanto tempo leva do canto até o chefe aparecer e usa a mediana das últimas 12 batalhas.
+Essas medições ficam em `logs/battle_events.jsonl` e continuam valendo depois de fechar o script.
+**Para recomeçar o aprendizado do zero** (ex.: mudou de personagem/time ou de mapa), apague o arquivo `logs/battle_events.jsonl`
+com o script parado.
+
 ## Onde olhar quando algo der errado
 | Arquivo | Para quê |
 |---|---|

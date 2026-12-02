@@ -29,9 +29,9 @@ def _load():
         except Exception as e:
             log.error("%s inválido (%s): ignorado.", name, e); continue
         for sec, vals in user.items():
-            if sec == "fluxo":
+            if sec in ("fluxo", "perfil"):
                 for fl, fv in vals.items():
-                    cfg.setdefault("fluxo", {}).setdefault(fl, {}).update(fv)
+                    cfg.setdefault(sec, {}).setdefault(fl, {}).update(fv)
             else:
                 cfg.setdefault(sec, {}).update(vals)
     return cfg
@@ -59,7 +59,18 @@ def reload_if_changed() -> bool:
 reload_if_changed()
 
 
+PERFIL_KEYS = ("usar_skill_inicio", "skill_inicio_espera_s", "skill_inicio_botao", "usar_dash_final", "dash_botao",
+               "dash_antecedencia_s", "usar_ultimate")
+
+
 def get(section: str, key: str):
+    """Valor de [section]. Para chaves de skill em [farm], o PERFIL do personagem ativo ([perfil.<nome>], escolhido em
+    [farm] perfil = "<nome>") tem prioridade."""
+    if section == "farm" and key in PERFIL_KEYS:
+        nome = CFG.get("farm", {}).get("perfil")
+        v = CFG.get("perfil", {}).get(nome, {}).get(key) if nome else None
+        if v is not None:
+            return v
     return CFG[section][key]
 
 

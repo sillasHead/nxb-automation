@@ -29,6 +29,7 @@ variacao_clique_px = 2           # variação aleatória do ponto de clique
 bipe_ao_parar = true             # bipe quando o script para por algo que exige você
 
 [farm]
+perfil = "naruto_final_showdown"   # personagem/time em uso: escolhe a seção [perfil.<nome>] (skills, dash, velocidade) no fim do arquivo
 # Padrões de TODOS os fluxos de farm (cada fluxo pode sobrescrever em [fluxo.<nome>]).
 rodadas = 3                      # rodadas por execução (0 = sem limite, até faltar coração ou você parar)
 esperar_coracoes = true          # faltou coração: true = espera recuperar; false = encerra
@@ -62,7 +63,7 @@ travado_segundos = 60            # imagem IDÊNTICA por N s (na batalha, ou apó
 # Farm da Roundup Mission no estágio Super Difficulty [Shura EX] (o script navega sozinho até o estágio).
 [fluxo.roundup_shura_ex]
 custo_coracoes = 3               # corações por rodada (0 = fluxo que não gasta corações: sem checagem nem coleta de LP)
-rodadas = 3
+rodadas = 10
 dash_reposicionar = ["cima"]                       # ao chegar a 0/4: corre nestas direções, EM SEQUÊNCIA, até o canto; depois Auto e o dash no tempo aprendido
 # O direcional segue a VISÃO do jogo (mapa em diagonal): "cima" anda na diagonal do mapa. Use o canto do andar SEM saídas.
 # Direções: "cima" "baixo" "esquerda" "direita" "cima-direita" "cima-esquerda" "baixo-direita" "baixo-esquerda"
@@ -79,3 +80,16 @@ dash_reposicionar_s = 3.5                     # segundos correndo em CADA direç
 [fluxo.repetir_selecionado]
 custo_coracoes = 3               # corações do estágio que VOCÊ deixar selecionado (confira na lista antes de rodar)
 rodadas = 5
+
+# =====================================================================================================
+# PERFIS DE PERSONAGEM — posições e uso das skills de cada líder. Escolha o perfil ativo em [farm] perfil = "...".
+# Tudo que estiver aqui tem prioridade sobre os valores de skill em [farm]. Para outro personagem, copie um bloco e ajuste.
+# Botões de skill (tela 1600x900): mais ALTA [1355, 535] (perto da ultimate) · do MEIO [1230, 650] · mais BAIXA [1220, 815]
+# =====================================================================================================
+
+# Naruto Uzumaki (O Final Showdown): skill de cima = velocidade; skill de baixo = dash para frente.
+[perfil.naruto_final_showdown]
+usar_skill_inicio = true
+skill_inicio_botao = [1355, 535]
+usar_dash_final = true
+dash_botao = [1220, 815]

@@ -201,6 +201,11 @@ class Flow(Flow):
                     log.warning("Verificação pendente persiste após %d reinícios: usando 'Aposentadoria' (desiste da batalha pendente).",
                                 n_restart)
                     ctx.stats.inc("retire_used"); ctx.ptr.click(*b.center)     # região proibida para cliques normais: toque explícito
+                    ctx.control.sleep(2.5)
+                    if ctx.screen() == "retire_confirm":                        # "Retire battle?" -> confirma (botão verde)
+                        c = next((w for w in ocr.read(ctx.frame, (820, 600, 420, 160)) if "aposent" in w.norm or "retire" in w.norm), None)
+                        if c:
+                            ctx.ptr.click(*c.center)
                     ctx.control.sleep(5.0)
                     return "identify"
             raise RuntimeError("Verificação de batalha pendente continua (mesmo após reabrir e 'Aposentadoria'): parei.")

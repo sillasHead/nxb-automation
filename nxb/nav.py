@@ -1,0 +1,33 @@
+"""Navegação entre telas do jogo. go_home: de qualquer tela com o cabeçalho padrão (HUD) volta à tela inicial."""
+import logging
+from .vision import find
+
+log = logging.getLogger("nxb")
+
+
+class NavError(RuntimeError):
+    pass
+
+
+def go_home(ctx, max_steps: int = 5):
+    """Caminho principal: menu hambúrguer -> Home. Alternativa: seta de voltar (sobe um nível por clique)."""
+    for _ in range(max_steps):
+        scr = ctx.screen()
+        if scr == "home":
+            return
+        f = ctx.frame
+        if scr == "menu_open":
+            m = find(f, "menu_home", 0.9, (1100, 0, 260, 220))
+            if not ctx.click_and_confirm(*m.center, lambda c: c.screen() not in ("menu_open",), timeout=5.0):
+                raise NavError("Menu aberto, mas o clique em Home não funcionou.")
+            ctx.control.sleep(1.0)
+            continue
+        if scr in ("mission_hub", "stage_list") or (scr is None and find(f, "hud_hamburger", 0.9, (1450, 0, 150, 110))):
+            m = find(f, "hud_hamburger", 0.9, (1450, 0, 150, 110))
+            if m and ctx.click_and_confirm(*m.center, lambda c: c.screen() == "menu_open", timeout=4.0):
+                continue
+        b = find(f, "hud_back", 0.9, (0, 0, 180, 110))
+        if b:
+            ctx.click(*b.center); ctx.control.sleep(1.5); continue
+        raise NavError(f"Não sei voltar à tela inicial a partir de '{scr}'.")
+    raise NavError("go_home excedeu o número de passos.")

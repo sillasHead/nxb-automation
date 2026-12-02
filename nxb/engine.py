@@ -1,0 +1,249 @@
+"""Contexto de execução, máquina de estados e runner.
+
+Um Flow é um conjunto de estados: cada estado é um método `state_<nome>(ctx)` que devolve o nome do próximo
+estado (ou None para encerrar). O runner cuida de pausa/parada, erros, logs, estatísticas e screenshot de falha."""
+import json, logging, time
+from datetime import datetime
+from pathlib import Path
+import cv2
+from .capture import Capture, CaptureError
+from .control import Control, Stopped
+from .inputs import Pointer
+from .safety import PremiumGate, PremiumBlocked
+from .vision import find, changed, Match
+from .guard import ensure_game, GameNotRunning
+from .window import ensure_ready, BlueStacksNotRunning, WindowNotFound
+
+from .engine_paths import ROOT
+log = logging.getLogger("nxb")
+
+
+def setup_logging(verbose=False):
+    (ROOT / "logs").mkdir(exist_ok=True)
+    fmt = logging.Formatter("%(asctime)s %(levelname)-7s %(message)s", "%H:%M:%S")
+    root = logging.getLogger("nxb"); root.setLevel(logging.DEBUG if verbose else logging.INFO)
+    root.handlers.clear()
+    for h in (logging.StreamHandler(), logging.FileHandler(ROOT / "logs" / "nxb.log", encoding="utf-8")):
+        h.setFormatter(fmt); root.addHandler(h)
+
+
+class GameLeft(RuntimeError):
+    """O jogo deixou o primeiro plano (crash/fechou/voltou à Home do BlueStacks) durante um fluxo."""
+
+
+class ForbiddenClick(RuntimeError):
+    pass
+
+
+class Stats(dict):
+    def inc(self, key, n=1):
+        self[key] = self.get(key, 0) + n
+
+
+class Ctx:
+    """Tudo que um Flow precisa: ver (frame/find), agir (click), esperar e confirmar."""
+    def __init__(self, control: Control, premium: bool = False):
+        self.control = control
+        self.gate = PremiumGate(premium)
+        self.stats = Stats()
+        self.win = ensure_ready()
+        self.cap = Capture(self.win)
+        self.ptr = Pointer(self.win)
+        self.frame = None
+        self.expect_outside = False   # True enquanto o guard navega de propósito pela Home/recentes do BlueStacks
+        self.timeout_scale = 1.0      # paciência adaptativa: sobe quando o jogo está lento (ver click_and_confirm)
+        self.allow: set[str] = set()   # tags de gasto liberadas pelo Flow (ex.: {"hearts"}). Premium nunca é liberável aqui.
+
+    # --- visão
+    def snap(self):
+        self.control.checkpoint()
+        self.frame = self.cap.grab()
+        if not self.expect_outside:
+            from .screens import in_bs_home, in_recents
+            if in_bs_home(self.frame) or in_recents(self.frame):
+                raise GameLeft("O jogo saiu do primeiro plano (crash/fechamento?): Home/recentes do BlueStacks visível.")
+        return self.frame
+
+    def find(self, template, threshold=0.9, roi=None) -> Match | None:
+        return find(self.snap(), template, threshold, roi)
+
+    def wait_for(self, template, timeout=10.0, threshold=0.9, roi=None, poll=0.25) -> Match | None:
+        end = time.monotonic() + timeout
+        while True:
+            m = self.find(template, threshold, roi)
+            if m or time.monotonic() >= end:
+                return m
+            self.control.sleep(poll)
+
+    def wait_gone(self, template, timeout=10.0, threshold=0.9, roi=None, poll=0.25) -> bool:
+        end = time.monotonic() + timeout
+        while self.find(template, threshold, roi):
+            if time.monotonic() >= end:
+                return False
+            self.control.sleep(poll)
+        return True
+
+    # --- ação
+    def click(self, x, y):
+        self.control.checkpoint()
+        self._check_forbidden(x, y)
+        self.ptr.click(x, y)
+        self.stats.inc("clicks")
+
+    def _check_forbidden(self, x, y):
+        from .screens import forbidden_regions, identify
+        name = identify(self.frame) if self.frame is not None else None
+        for reg in forbidden_regions(name):
+            fx, fy, fw, fh = reg[:4]
+            if len(reg) > 4 and reg[4] in self.allow:
+                continue
+            if fx <= x <= fx + fw and fy <= y <= fy + fh:
+                raise ForbiddenClick(f"Clique ({x},{y}) em região proibida da tela '{name}'.")
+
+    def click_match(self, m: Match):
+        """Clica num ponto aleatório (gaussiano, mais perto do centro) dentro da área do botão."""
+        import random
+        x = m.x + m.w / 2 + max(-m.w * .3, min(m.w * .3, random.gauss(0, m.w * .12)))
+        y = m.y + m.h / 2 + max(-m.h * .3, min(m.h * .3, random.gauss(0, m.h * .12)))
+        self.click(x, y)
+
+    def pause(self, lo=0.2, hi=0.7):
+        """Pausa humana aleatória entre ações (respeita pausa/parada)."""
+        import random
+        self.control.sleep(random.uniform(lo, hi))
+
+    def click_and_confirm(self, x, y, confirm, retries=3, timeout=3.0, **kw) -> bool:
+        """Clica e só considera sucesso quando `confirm` (callable(ctx)->bool ou nome de template) é verdadeiro.
+        Repete o clique até `retries` vezes; os cliques podem ser descartados logo após mudanças de visibilidade."""
+        test = confirm if callable(confirm) else (lambda c: c.find(confirm, **kw) is not None)
+        before = self.screen()
+        for attempt in range(1, retries + 1):
+            self.click(x, y)
+            t0 = time.monotonic(); end = t0 + timeout * self.timeout_scale
+            while time.monotonic() < end:
+                self.control.sleep(0.25)
+                if test(self):
+                    dt = time.monotonic() - t0   # latência real da resposta do jogo (o jogo tem delays variáveis)
+                    self.stats["confirm_s_max"] = round(max(self.stats.get("confirm_s_max", 0), dt), 2)
+                    log.debug("confirmado em %.2fs (tentativa %d)", dt, attempt)
+                    # jogo lento -> ficar mais paciente; rápido -> relaxar devagar
+                    self.timeout_scale = min(4.0, self.timeout_scale * 1.5) if dt > 0.6 * timeout * self.timeout_scale                         else max(1.0, self.timeout_scale * 0.95)
+                    return True
+            log.warning("clique (%s,%s) sem confirmação, tentativa %d/%d", x, y, attempt, retries)
+            self.ptr.wake()
+            now = self.screen()
+            if now != before:  # o jogo é lento e pode empilhar telas: se a tela mudou, NÃO clicar de novo (evita abrir a tela 2x)
+                log.warning("a tela mudou (%s -> %s) sem a confirmação esperada; não vou reclicar.", before, now)
+                return False
+            self.stats.inc("click_retries")
+        return False
+
+    def screen(self):
+        """Nome da tela atual (ver nxb/screens.py) ou None se desconhecida."""
+        from .screens import identify
+        return identify(self.snap())
+
+    def premium(self, reason: str):
+        self.gate.check(reason)
+
+    def failure_shot(self, tag: str, sub: str = "failures") -> str | None:
+        if self.frame is None:
+            return None
+        d = ROOT / "logs" / sub; d.mkdir(parents=True, exist_ok=True)
+        p = d / f"{datetime.now():%Y%m%d_%H%M%S}_{tag}.png"
+        cv2.imwrite(str(p), self.frame)
+        return str(p)
+
+
+class Flow:
+    max_game_left = 3          # recuperações de crash/saída por janela de 1 h antes de desistir
+    _left_times: list = None
+    """Subclasse: defina `name`, `start` e métodos `state_<x>(self, ctx) -> próximo estado | None`."""
+    name = "flow"
+    start = "begin"
+    allow_restart = False  # liberar o reinício do jogo como último recurso de recuperação
+    max_state_errors = 3  # erros consecutivos no mesmo estado antes de abortar
+
+    def _recover_game_left(self, ctx, err):
+        """Crash/fechamento: reabre o jogo (Home do BlueStacks + ícone) e retoma do estado inicial do fluxo (que deve ser idempotente)."""
+        from .guard import open_game
+        now = time.time()
+        self._left_times = [t for t in (self._left_times or []) if now - t < 3600] + [now]
+        ctx.stats.inc("game_left")
+        shot = ctx.failure_shot(f"{self.name}_game_left")
+        log.error("%s Screenshot: %s", err, shot)
+        if len(self._left_times) > self.max_game_left:
+            raise RuntimeError(f"O jogo saiu {len(self._left_times)}x na última hora: desisto (instável).")
+        ctx.expect_outside = True
+        try:
+            log.warning("Reabrindo o jogo (tentativa %d/%d na última hora).", len(self._left_times), self.max_game_left)
+            open_game(ctx, timeout=180.0)
+        finally:
+            ctx.expect_outside = False
+        return self.start
+
+    def run(self, ctx: Ctx):
+        state, errors = self.start, 0
+        while state:
+            ctx.control.checkpoint()
+            fn = getattr(self, f"state_{state}", None)
+            if fn is None:
+                raise RuntimeError(f"Estado inexistente: {state}")
+            log.info("[%s] estado: %s", self.name, state)
+            try:
+                state = fn(ctx)
+                errors = 0
+            except (Stopped, PremiumBlocked, WindowNotFound, ForbiddenClick):
+                raise
+            except GameLeft as e:
+                state = self._recover_game_left(ctx, e)
+                errors = 0
+            except Exception as e:  # inclui CaptureError e falhas de confirmação
+                errors += 1
+                shot = ctx.failure_shot(f"{self.name}_{state}")
+                log.error("erro em '%s' (%d/%d): %s | screenshot: %s", state, errors, self.max_state_errors, e, shot)
+                ctx.stats.inc("errors")
+                if errors >= self.max_state_errors:
+                    raise
+                ctx.control.sleep(2.0)
+                if ctx.screen() is None:  # perdidos: escada de recuperação (nxb/recovery.py)
+                    from .recovery import recover
+                    recover(ctx, allow_restart=self.allow_restart)
+
+
+def _noop(): pass
+
+
+def run_flow(flow: Flow, premium=False, hotkeys=True) -> int:
+    setup_logging()
+    control = Control(hotkeys)
+    t0 = time.time()
+    code = 0
+    ctx = None
+    try:
+        ctx = Ctx(control, premium)
+        log.info("Iniciado '%s'. Ctrl+Alt+P pausa/retoma, Ctrl+Alt+S para.", flow.name)
+        log.info("Preflight: jogo em primeiro plano, tela = %s", ensure_game(ctx))
+        flow.run(ctx)
+        log.info("Fluxo '%s' concluído.", flow.name)
+    except (Stopped, KeyboardInterrupt):
+        log.info("Interrompido pelo usuário.")
+    except BlueStacksNotRunning as e:
+        log.error("BlueStacks não está aberto (ou o jogo não carregou): %s Abra-o e tente de novo.", e); code = 2
+    except GameNotRunning as e:
+        log.error("%s", e); code = 2
+    except ForbiddenClick as e:
+        log.error("%s", e); code = 3
+    except PremiumBlocked as e:
+        log.error("%s", e); code = 3
+    except Exception as e:
+        log.exception("Falha fatal: %s", e); code = 1
+    finally:
+        if ctx:
+            ctx.stats["seconds"] = round(time.time() - t0, 1)
+            sp = ROOT / "logs" / "stats.jsonl"
+            with open(sp, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"ts": datetime.now().isoformat(timespec="seconds"), "flow": flow.name, **ctx.stats}) + "\n")
+            log.info("Estatísticas: %s", dict(ctx.stats))
+            ctx.cap.close()
+    return code

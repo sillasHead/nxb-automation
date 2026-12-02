@@ -1,0 +1,109 @@
+"""Registro de telas conhecidas. Uma tela é reconhecida por ÂNCORAS: elementos de UI estáticos (títulos, botões,
+molduras) — nunca personagens, animações ou números, que variam entre contas/momentos.
+Todas as âncoras de uma tela precisam bater. Templates em assets/templates/. Coordenadas canônicas 1600x900."""
+import logging, time
+from dataclasses import dataclass, field
+import cv2
+from .engine_paths import ROOT
+from .vision import find
+
+log = logging.getLogger("nxb")
+
+
+@dataclass
+class Screen:
+    name: str
+    anchors: list            # [(template, roi, threshold)]
+    close: tuple | None = None   # template do botão que dispensa a tela (popups)
+    min_match: int | None = None  # nº mínimo de âncoras (None = todas). Útil quando uma âncora muda de estado (aba ativa)
+    forbidden: list = field(default_factory=list)  # [(x, y, w, h)] regiões onde NUNCA clicar (ex.: Log out)
+
+
+SCREENS: dict[str, Screen] = {
+    "notice": Screen("notice",
+                     anchors=[("notice_title", (650, 0, 300, 80), 0.9), ("notice_close", (1440, 0, 160, 130), 0.9)],
+                     close="notice_close"),
+    # Menu hambúrguer aberto (grade 3x3 de atalhos) — sobreposição, vem ANTES das telas que cobre.
+    "menu_open": Screen("menu_open", anchors=[("menu_home", (1100, 0, 260, 220), 0.9), ("menu_settings", (930, 340, 260, 240), 0.9),
+                                              ("menu_close", (1450, 0, 150, 120), 0.9)]),
+    # Hub de missões: 5 abas; a ativa muda de aparência, então basta 4 de 5 inativas. Cards variam por aba/evento.
+    "mission_hub": Screen("mission_hub", min_match=4, anchors=[
+        ("tab_recommended", (0, 120, 1600, 110), 0.9), ("tab_regular", (0, 120, 1600, 110), 0.9),
+        ("tab_event", (0, 120, 1600, 110), 0.9), ("tab_special", (0, 120, 1600, 110), 0.9),
+        ("tab_enhance", (0, 120, 1600, 110), 0.9)]),
+    # Lista de estágios de uma missão (genérica: Roundup e afins). Título/lista variam; botões inferiores são fixos.
+    "stage_list": Screen("stage_list", min_match=2, anchors=[
+        ("stage_next", (900, 740, 500, 160), 0.85), ("stage_info", (760, 620, 300, 120), 0.85),
+        ("stage_insta", (580, 740, 450, 160), 0.85)],
+        forbidden=[(285, 775, 335, 100), (635, 775, 335, 100)]),   # Ticket Achieve, Insta-Achieve: proibidos até o usuário liberar
+    # Collecting Resources: Chakra / Ryo / LP(corações) com botões Accept. Linhas e valores variam; título e botão superior são fixos.
+    "collecting": Screen("collecting", anchors=[("collect_title", (100, 90, 560, 100), 0.9), ("collect_btn", (840, 100, 460, 90), 0.9)]),
+    # Seleção de squad ("Choose shinobi to deploy"). O botão OK (♥ custo) INICIA a batalha e gasta corações -> proibido salvo flow com allow={"hearts"}.
+    # Personagens/POW variam por conta: âncoras só no título, no rótulo Rations e no botão Change Squad.
+    "squad_select": Screen("squad_select", anchors=[("squad_title", (560, 100, 480, 80), 0.9), ("squad_rations", (20, 790, 200, 100), 0.9),
+                                                     ("squad_change", (1220, 770, 300, 130), 0.9)],
+                           forbidden=[(690, 795, 220, 95, "hearts")]),
+    # Carregamento ("NOW LOADING"): arte e texto variam, só o rótulo é fixo. Transitória: apenas aguardar.
+    "loading": Screen("loading", anchors=[("loading_text", (1100, 780, 500, 120), 0.85)]),
+    # Tela de título ("Touch Start"). Contém o botão "Log out": proibido clicar.
+    "title": Screen("title", anchors=[("title_logo", (300, 150, 1000, 500), 0.9)],
+                    forbidden=[(1240, 720, 300, 90)]),
+    # "Recover LP" (aberta pelo "+" do coração): oferece LP item ou Shinobite. NUNCA confirmar; só fechar no X. Antes de "home" (o HUD de trás casa).
+    "recover_lp": Screen("recover_lp", anchors=[("recover_title", (640, 120, 320, 80), 0.9), ("recover_close", (1320, 50, 160, 130), 0.9)],
+                         close="recover_close", forbidden=[(395, 635, 350, 105), (855, 635, 350, 105)]),
+    # Tela inicial (nome provisório até o usuário confirmar). Âncoras: só UI fixa do HUD, nunca o personagem de fundo.
+    "home": Screen("home",
+                   anchors=[("home_menu", (1380, 0, 220, 90), 0.9), ("home_plus1", (560, 0, 110, 80), 0.9),
+                            ("home_plus2", (815, 0, 110, 80), 0.9)]),
+}
+
+# Telas do Android/BlueStacks (fora do jogo). Não contam como "tela do jogo".
+SYSTEM_SCREENS = {
+    "bs_home": Screen("bs_home", anchors=[("bs_home_search", (330, 60, 320, 90), 0.9)]),
+    "recents": Screen("recents", anchors=[("recents_clear_all", (1000, 40, 260, 80), 0.9)]),
+}
+
+
+def in_recents(frame) -> bool:
+    return all(find(frame, t, th, roi) for t, roi, th in SYSTEM_SCREENS["recents"].anchors)
+
+
+# Telas com o HUD superior: os "+" de coração e de gema vermelha (shinobite) abrem telas que GASTAM premium -> proibidos.
+HUD_SCREENS = {"recover_lp", "home", "mission_hub", "stage_list", "menu_open", "collecting"}
+HUD_FORBIDDEN = [(575, 5, 75, 70), (830, 5, 75, 70)]   # "+" do coração, "+" da gema
+
+
+def forbidden_regions(name):
+    """Regiões proibidas: (x,y,w,h) = sempre; (x,y,w,h,"tag") = proibida salvo se o Flow liberar a tag (ctx.allow), ex. "hearts"."""
+    s = SCREENS.get(name)
+    return (s.forbidden if s else []) + (HUD_FORBIDDEN if name in HUD_SCREENS else [])
+
+
+def in_bs_home(frame) -> bool:
+    return all(find(frame, t, th, roi) for t, roi, th in SYSTEM_SCREENS["bs_home"].anchors)
+
+
+_drift_last: dict[str, float] = {}
+
+
+def _hits(s: Screen, frame) -> int:
+    return sum(1 for t, roi, th in s.anchors if find(frame, t, th, roi))
+
+
+def identify(frame) -> str | None:
+    """Primeira tela cujas âncoras batem. Se uma tela bate PARCIALMENTE (≥ metade, mas não o suficiente),
+    suspeita-se de mudança de UI (atualização do jogo): registra screenshot em logs/drift/ (no máx. 1x/min por tela)."""
+    partial = None
+    for s in SCREENS.values():
+        need = s.min_match or len(s.anchors)
+        n = _hits(s, frame)
+        if n >= need:
+            return s.name
+        if n * 2 >= len(s.anchors) and n > 0 and partial is None:
+            partial = (s, n, need)
+    if partial and time.time() - _drift_last.get(partial[0].name, 0) > 60:
+        s, n, need = partial; _drift_last[s.name] = time.time()
+        d = ROOT / "logs" / "drift"; d.mkdir(parents=True, exist_ok=True)
+        p = d / f"{time.strftime('%Y%m%d_%H%M%S')}_{s.name}.png"; cv2.imwrite(str(p), frame)
+        log.warning("Possível mudança de UI: '%s' casou %d/%d âncoras (precisa %d). Screenshot: %s", s.name, n, len(s.anchors), need, p)
+    return None

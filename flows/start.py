@@ -1,0 +1,60 @@
+"""Fluxo inicial: do estado atual (qualquer tela conhecida) até a tela inicial do jogo.
+title -> toca "Touch Start" -> (notice -> fecha no X) -> home."""
+import logging, time
+from nxb.engine import Flow
+from nxb.screens import SCREENS
+
+log = logging.getLogger("nxb")
+TOUCH_START = (800, 852)   # texto "Touch Start" (centro). Longe do "Log out" (região proibida em screens.py).
+
+
+class Flow(Flow):
+    name = "start"
+    start = "identify"
+
+    def state_identify(self, ctx):
+        scr = ctx.screen()
+        log.info("tela atual: %s", scr)
+        if scr == "home":
+            return None
+        if scr == "title":
+            return "touch_start"
+        if scr == "loading":
+            return "wait_loading"
+        if scr and SCREENS[scr].close:
+            return "dismiss"
+        raise RuntimeError(f"Tela '{scr}' sem ação definida neste fluxo.")
+
+    def state_touch_start(self, ctx):
+        ctx.click(*TOUCH_START)
+        ctx.stats.inc("touch_start")
+        end, n = time.monotonic() + 90, 0
+        while time.monotonic() < end:  # pode haver carregamentos/telas ainda não ensinadas: registra para aprendermos
+            ctx.control.sleep(1.0)
+            scr = ctx.screen()
+            if scr and scr != "title":
+                return "identify"
+            n += 1
+            if n % 3 == 0:
+                ctx.failure_shot(f"after_touch_{n:03d}", sub="launch")
+            if scr == "title" and n % 10 == 0:
+                ctx.click(*TOUCH_START)
+        raise RuntimeError("Nenhuma tela conhecida 90 s após o Touch Start.")
+
+    def state_wait_loading(self, ctx):
+        end = time.monotonic() + 120
+        while ctx.screen() == "loading":
+            if time.monotonic() > end:
+                raise RuntimeError("Carregamento > 120 s (travado?).")
+            ctx.control.sleep(1.0)
+        return "identify"
+
+    def state_dismiss(self, ctx):
+        scr = SCREENS[ctx.screen()]
+        m = ctx.find(scr.close, 0.9)
+        ok = ctx.click_and_confirm(*m.center, lambda c: c.screen() != scr.name, timeout=4.0)
+        if not ok:
+            raise RuntimeError(f"Não consegui fechar '{scr.name}'")
+        ctx.stats.inc("popups_dismissed")
+        ctx.control.sleep(1.5)
+        return "identify"

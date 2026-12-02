@@ -1,0 +1,123 @@
+# NxB — decisões técnicas e limitações
+
+Ambiente validado: Windows 11, Python 3.12, BlueStacks 5.22.296 (instância `Pie64`, 1600x900 @240dpi, ADB desativado,
+renderer `vlcn`/`aga`), monitor 1920x1080, janela maximizada (render 1570x883).
+
+## Captura — escolha: `PrintWindow(PW_RENDERFULLCONTENT)` no HWND filho `BlueStacksApp`
+| Método | Resultado medido |
+|---|---|
+| PrintWindow (render child) | ~27 ms/frame, imagem exata do jogo (sem moldura/anúncios), **funciona com a janela coberta**, falha minimizada |
+| WGC (windows-capture) | ~37 fps, funciona coberta; só aceita a janela de topo (inclui barra, anúncios e laterais → precisa recortar), falha no HWND filho |
+| mss / DXcam | capturam a tela: **mostram o que estiver por cima** da janela → descartados |
+
+Frames são normalizados para 1600x900 (resolução nativa do Android) → templates e coordenadas independem do tamanho da janela.
+WGC fica como plano B (requer janela não minimizada e crop).
+
+## Entrada — escolha: `PostMessage` (WM_MOUSEMOVE/LBUTTONDOWN/UP) no HWND filho `HD-Player`
+- Não move o cursor, não altera foreground, funciona com a janela 100% coberta (60/60 e 20/20 cliques confirmados).
+- Coordenadas do client do `HD-Player` (= área do render), convertidas de coordenadas canônicas 1600x900.
+- **Limitação observada**: em alguns momentos (parece ligado a ociosidade) o HD-Player ignora cliques. Mensagens
+  `WM_ACTIVATE/NCACTIVATE/SETFOCUS + MOUSELEAVE + MOUSEMOVE` (`Pointer.wake`) o reativam. O código envia `wake()` após
+  >15 s sem input e antes de cada retentativa; **todo clique deve ser confirmado visualmente** (`ctx.click_and_confirm`).
+- Não testado: teclado (adicionar quando um fluxo precisar), múltiplas instâncias.
+
+## Outras limitações
+- Janela **minimizada** não pode ser capturada (o fluxo falha com erro claro). Pode estar coberta ou em segundo plano.
+- Handles mudam a cada abertura do BlueStacks → resolvidos dinamicamente (`nxb/window.py`).
+- Anúncios do BlueStacks alteram só a moldura, nunca o frame normalizado.
+- OCR: não instalado ainda. Candidato: RapidOCR (ONNX, leve, offline); EasyOCR existe no sistema mas é pesado (torch).
+  Para números de fonte fixa do jogo, template matching por dígito costuma ser mais rápido e preciso.
+
+## Arquitetura
+```
+nxb/window.py   localiza HWNDs        nxb/capture.py  PrintWindow -> frame 1600x900
+nxb/inputs.py   click/drag/wake       nxb/vision.py   template matching, ROI, changed()
+nxb/engine.py   Ctx + Flow (máquina de estados) + run_flow (logs, stats, screenshot de falha)
+nxb/control.py  Ctrl+Alt+P pausa/retoma, Ctrl+Alt+S para (RegisterHotKey), Ctrl+C
+nxb/safety.py   PremiumGate: ctx.premium("motivo") bloqueia por padrão (--allow-premium libera)
+flows/          um módulo por fluxo: classe Flow com métodos state_<nome>(ctx) -> próximo estado | None
+assets/templates/  PNGs 1600x900-nativos        logs/  nxb.log, stats.jsonl, failures/
+```
+CLI: `python -m nxb doctor | snap [--roi X Y W H] | template NOME X Y W H | click X Y | run FLUXO`
+(use `.venv\Scripts\python`). Erros num estado: screenshot em `logs/failures`, até 3 tentativas, depois aborta.
+
+## Defesas de partida (preflight)
+Ordem: `ensure_ready` (nxb/window.py) → `ensure_game` (nxb/guard.py), chamados por `run_flow` antes de qualquer fluxo.
+1. BlueStacks fechado → log claro, exit code 2, nenhum clique. Minimizado → restaura e maximiza.
+2. Identificação do jogo (sem ADB): tela atual casa com uma tela conhecida (`nxb/screens.py`)? Senão, abre "apps recentes"
+   (botão da moldura do BlueStacks, clicado via PostMessage na janela de topo, x=593,y=17 @96dpi) e procura o card
+   **"NxB NV: Reborn"** (template `recents_nxb`); se achar, toca nele e volta ao jogo. Se não achar → exit code 2.
+- Ainda NÃO implementado: abrir o jogo a partir da home do BlueStacks quando ele não está nos recentes (precisa ser ensinado).
+- A lista de recentes pode ter outra ordem/outros apps (Store, Chrome...): o card é localizado por template, sem ROI fixa.
+- Os botões da moldura (Home x=561, Recentes x=593) funcionam em segundo plano e dependem de a janela estar maximizada.
+
+## Navegação pela Home do BlueStacks (substitui o card nos recentes)
+`nxb/guard.py`: Home (moldura x=561,y=17) → ícone "NxB NV: Reborn" (template `bs_icon_nxb`, sem ROI) → aguarda tela conhecida.
+Serve tanto para voltar ao jogo quanto para abri-lo quando fechado. `restart_game`: recentes → CLEAR ALL → Home → ícone.
+Validado: reinício completo em ~5 s até a tela de título, que então espera "Touch Start" (ainda não ensinado).
+Durante o carregamento, `logs/launch/` guarda capturas periódicas das telas intermediárias.
+
+## Telas e segurança de clique (`nxb/screens.py`)
+- Telas = âncoras estáticas (nunca personagem/número). Registradas: notice, title, home; sistema: bs_home, recents.
+- `Screen.forbidden`: regiões onde `ctx.click` recusa clicar (ForbiddenClick, exit 3). Ex.: "Log out" na tela de título.
+
+## Recuperação de tela desconhecida (`nxb/recovery.py`, acionada pelo Flow após erro em tela não reconhecida)
+1. registra screenshot + texto OCR em `logs/unknown/` (insumo para ensinarmos a tela);
+2. se o texto contém indício de erro e há botão da whitelist (ok/close/retry/...), toca nele — palavras de `NEVER_CLICK`
+   (logout, buy, summon...) nunca; 3. volta pela Home do BlueStacks; 4. reinicia o jogo só se `Flow.allow_restart=True`;
+5. senão levanta `Unrecoverable`. As listas de palavras são conservadoras e crescem conforme você me ensinar as mensagens reais.
+OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem espaços (comparação normalizada).
+
+## Estado atual do fluxo `start` e amostras
+- Validado: title → Touch Start (800,852) → loading ("NOW LOADING", âncora = rótulo) → home. ~9 s.
+- `assets/samples/erro_503_irmao.png`: erro real ("Battle could not start", 503 storage_busy). O jogo dele está parcialmente em PT-BR
+  ("Tentar novamente") → listas de botões/palavras de erro são bilíngues e priorizadas (o "OK" da tela de fundo perde para "Tentar novamente").
+- Tela de login (deslogado): se o OCR achar "discord" sem "signed in" numa tela desconhecida, o script ENCERRA com mensagem clara
+  (nunca tenta logar sozinho).
+- Overlay de teclado do BlueStacks (WASD) é uma janela separada: não entra na captura do render nem interfere nos cliques por PostMessage.
+
+## Mapa de telas aprendido (sessão 2)
+- **home** → botão Mission (1245,350) → **mission_hub**: abas Recommended/Regular/Event/Special/Enhance (mesma barra y≈177).
+  Posição dos cards MUDA por aba/evento; cards têm faixas variáveis (COMPLETE!, Currently unavailable, "NDay Nhr Remaining").
+  Regular rola na horizontal; Special pode estar vazia ("There are currently no missions available").
+  Roundup Mission: Recommended (3º card) e Event (2º). Localizado por template do título (`roundup_title`, score ≥0.98 nas duas abas).
+- card Roundup → **stage_list** (genérica): "[Once-a-Day] Stage 1" (3♥), "Stage 1" (3♥), "Stage 2" (5♥), "Stage 3" (10♥)…;
+  botões Ticket Achieve / Insta-Achieve / **Next**. Nada além de navegação foi clicado.
+- Hambúrguer (1545,50) → **menu_open**: grade 3x3 (Village, Home, Summon, Profile, Shop, Shinobi, Settings, Guilds, Mission). Home leva à inicial.
+- `nxb/nav.py:go_home`: hambúrguer→Home (principal), seta de voltar (alternativa). Validado de menu_open, mission_hub, stage_list.
+- A home alterna um carrossel (Roundup Mission é um slide); rota alternativa, a ser ensinada (o carrossel pode mudar/perder o Roundup).
+
+## Mudança de UI e latência
+- `identify` registra "Possível mudança de UI" + screenshot em `logs/drift/` quando uma tela casa só parcialmente (≥ metade das âncoras).
+  Telas com âncora de estado variável usam `min_match` (ex.: mission_hub = 4 de 5 abas).
+- `click_and_confirm` mede a latência real de cada resposta (`confirm_s_max` nas estatísticas, DEBUG por clique) para calibrarmos timeouts.
+
+## Sessão 3
+- Home: botão "Menu" (1503,40) substitui o hambúrguer e abre o mesmo menu 3x3 (`menu_open`). Em telas internas o hambúrguer fica em (1545,50).
+- Collecting Resources (home, rótulo inferior): Chakra / Ryo / LP(corações, "1 LP every 01:30", Stored LP 120/120). Accept fica cinza quando
+  o recurso está cheio (ex.: corações 33/33). Registrada como tela `collecting`.
+- Lista de estágios Roundup (ordem): [Once-a-Day] Stage 1 (3♥), Stage 1 (3♥), Stage 2 (5♥), Stage 3 (10♥), ..., Super Difficulty [Shura 1] 14000 (3♥),
+  [Shura 2] 18000 (3♥), **[Shura EX] 26000 (3♥)**, último da lista (rolar). Arrastar por PostMessage rola a lista em segundo plano.
+- Segurança: `HUD_FORBIDDEN` bloqueia os "+" de coração e de gema vermelha em todas as telas com HUD; Ticket/Insta-Achieve proibidos em stage_list.
+- Humanização leve: `ctx.click_match` (ponto gaussiano dentro do botão), hold aleatório 50–150 ms, `ctx.pause()` entre ações. Não simulamos
+  trajetória de mouse (o jogo recebe toques). O maior risco de padrão é servidor: cadência idêntica e sessões contínuas 24/7.
+
+## Sessão 4
+- Home: banner do carrossel "Roundup Mission" (template `home_roundup_banner`, clique ~ (1345,155)) -> stage_list direto, com "[Once-a-Day] Stage 1" selecionado.
+- stage_list: rolar com `ptr.drag(400,650,400,150)`; estágio escolhido por template `stage_shura_ex` (score 1.0); linha selecionada = borda verde;
+  painel direito mostra estrelas/drops do estágio. **Next** leva a `squad_select` e NÃO gasta corações (33/33 antes e depois).
+- squad_select ("Choose shinobi to deploy"): 4 shinobis com POW (variam por conta), Rations (2 slots +), botão **OK com custo (♥3)** = inicia batalha,
+  "Change Squad". Âncoras: título, Rations, Change Squad. OK é proibido com tag "hearts" (liberável por Flow via ctx.allow).
+  (O print de erro 503 do irmão é exatamente sobre esta tela: "Battle could not start".)
+- recover_lp: "Choose how to fully recover LP": [LP item x1] [Shinobite x1], fecha no X (1395,115). Ambos proibidos.
+- Proibições com tag: `(x,y,w,h)` sempre; `(x,y,w,h,"hearts")` só se `ctx.allow` contém a tag. Premium nunca é liberável por tag.
+- `click_and_confirm`: se a tela mudou sem a confirmação esperada, não reclica (evita empilhar telas).
+
+## Sessão 5 — defesas de travamento/crash
+- Camadas: (1) paciência: espera por condição + `timeout_scale` adaptativo (1x–4x); (2) por estado: erro -> até 3 tentativas -> `recover`
+  (OCR de mensagens; Home+ícone); (3) `GameLeft`: Home/recentes do BlueStacks visível durante um fluxo = jogo fechou/crashou -> `open_game`
+  (Home+ícone) e retomada em `Flow.start` (estados iniciais devem ser idempotentes; máx. 3 por hora); (4) `restart_game` (CLEAR ALL + ícone) só
+  como último recurso (`allow_restart`); (5) desistir com screenshot e código de saída.
+- Android "não responde/parou" detectado por OCR -> fecha e reinicia. Manutenção do servidor -> `wait_maintenance` (sem loops de reinício).
+- Bug do launcher: clique sem hover prévio é ignorado (descoberto ao reabrir o jogo): `Pointer.click` agora faz move -> pausa -> press.
+- `python -m nxb record --every N --max S`: grava frames reduzidos + folhas de contato (revisão barata em tokens: ~1 imagem por 16 frames).

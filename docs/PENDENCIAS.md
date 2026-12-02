@@ -1,0 +1,59 @@
+# Pendências e próximos passos (atualize sempre)
+
+## BLOQUEIO ATUAL (2026-12-02 ~02:55)
+Servidor do jogo em MANUTENÇÃO ("Server notice: The server is undergoing maintenance", sem botões; antes: diálogo "Sign in to save your
+progress... / Retry connection"). Nada de batalha/idioma até voltar. `recovery.wait_maintenance` espera sozinho (checa a cada 4-6 min).
+Amostras: assets/samples/titulo_manutencao_servidor.png, titulo_dialogo_signin_retry.png.
+
+## Próximo passo imediato
+0. Quando o servidor voltar: (a) trocar idioma do jogo para PORTUGUÊS (decisão do usuário: o irmão não lê inglês) e refazer os templates
+   com texto num diretório por idioma (`assets/templates/pt/`), mantendo `assets/templates/` para ícones/formas; (b) [pedido do usuário] teste de pilha de telas
+   (clicar várias vezes no "+" do coração e fechar/voltar contando); (c) capturar a batalha: OK♥3 -> batalha -> botão cinza (auto) -> resultado,
+   usando `python -m nxb record --every 5 --max 300` (grava sem custo de tokens e gera folha de contato para eu revisar).
+1. A tela de seleção de squad (`squad_select`) já foi aprendida; o botão **OK (♥3)** inicia a batalha e está proibido até o usuário
+   orientar a batalha: o que acontece, modo automático, tela de resultado, vitória/derrota.
+2. Fluxo de farm completo: Roundup → estágio → batalha (modo automático) → resultado → repetir, checando corações antes (3♥/rodada).
+
+## Combinados com o usuário (sessão 6)
+- Quando a manutenção acabar, o usuário vai deixar EU abrir o jogo para aprender como o jogo se comporta ao voltar (login, downloads, avisos).
+- Primeira batalha: observar o INÍCIO (frames dos primeiros segundos, 4 ninjas, tempo no topo, botão cinza embaixo) e só depois clicar no botão
+  cinza para ligar o automático; então gravar com `record` e revisar as folhas de contato. Gasta 3 corações (autorizado).
+- Habilitado vs desabilitado: comparar cores dos botões (ex.: Recover LP, Accept do LP) depois do 1º gasto de corações.
+
+## Decisões do usuário já tomadas
+- Premium = gemas vermelhas. Corações insuficientes: **esperar** (não gastar shinobite no "+"). Recuperam: com o tempo (1 LP a cada 1:30,
+  conforme Collecting Resources), por level up (também aumenta o máximo), e Collecting Resources → "Stored LP" → Accept.
+- 5 shurikens verdes (topo-esquerda) = missão online contra bases de outros jogadores (fora do escopo por ora).
+
+## A ensinar / a fazer depois
+- [x] Rota alternativa aprendida: banner do carrossel (template `home_roundup_banner`) leva DIRETO à stage_list (pula o hub). Falta implementar como rota no fluxo.
+- [ ] Ler corações (OCR do HUD, "33/33") e esperar com inteligência quando < 3; usar Collecting Resources→LP quando disponível.
+- [x] Tela do "+" do coração = "Recover LP" (LP item x1 / Shinobite x1), registrada e proibida. Os botões NÃO pareciam desabilitados com 33/33: não clicar.
+- [ ] Detectar vitória/derrota por rodada, estatísticas e padrão de derrotas para não gastar corações à toa.
+- [ ] Modo automático que "buga" e deixa o personagem parado (detectar e destravar). Controles WASD no BlueStacks: testar envio de teclas em segundo plano.
+- [ ] Level up (popup de subida de nível) e outros popups pós-missão.
+- [ ] Mensagens de erro reais do jogo (ex.: 503 storage_busy → "Tentar novamente", amostra em assets/samples/) como telas conhecidas; delays de retry.
+- [ ] Tela de login (deslogado): se aparecer, salvar em logs/unknown e ensinar a PARAR com mensagem clara (já há heurística "discord").
+- [ ] Botão "voltar" do BlueStacks (barra superior) também funciona, mas pode abrir diálogo de sair do jogo: não usar por padrão.
+- [ ] Humanização (já leve: clique aleatório dentro do botão, hold e pausas aleatórias). Avaliar limites de sessão/pausas longas se quiser.
+- [ ] Testar com a conta/idioma do irmão (jogo parcialmente em PT-BR: "Tentar novamente"); templates de texto podem divergir por idioma.
+- [ ] Reconhecimento do Roundup independente da arte (hoje template do título; fallback OCR "roundup").
+- [ ] Abrir o jogo a partir do zero já funciona (Home BS + ícone); falta tratar login/download/atualização/manutenção no boot.
+- [ ] Falsos avisos de "mudança de UI" durante animações de transição (ex.: menu fechando): considerar exigir 2 frames consecutivos.
+- [ ] Pilha de telas por cliques repetidos/lentos (bug atual do jogo): medir latências reais; `go_home` deve ser tolerante (repetir até home).
+- [ ] Quando gastarmos corações pela 1ª vez: ver Collecting Resources (LP) e o "Recover LP" com corações < máx para aprender os estados habilitados.
+- [ ] Selecionar estágio: confirmar seleção pela borda verde da linha; ao entrar pela stage_list o padrão é "[Once-a-Day] Stage 1" selecionado.
+- [ ] Settings registrada só informalmente (Game Settings / Home Settings = personagem da home / Other). Tem opção Language (hoje English) e
+      "Follow-Up Jutsu Animation ON/OFF" (poderia acelerar batalhas — só mexer se o usuário quiser). Não alterar configurações sem pedido.
+- [ ] Idioma: sugestão = pedir ao irmão para deixar o jogo em English (Settings > Language) em vez de manter templates em 2 idiomas.
+      Se não der, criar `assets/templates/<lang>/` só para telas com texto.
+- [ ] Defesas novas já implementadas: GameLeft (crash/fechou -> reabre e retoma do estado inicial do fluxo, máx 3x/h), paciência adaptativa
+      (`timeout_scale` 1x-4x conforme a lentidão do jogo), ANR/"has stopped" do Android (OCR), manutenção (espera com jitter).
+- [ ] Mais defesas a pensar: congelamento do jogo (frame idêntico por muito tempo em tela que anima), queda de rede, atualização obrigatória do
+      jogo/APK, popup de nível, limite de tentativas por hora, notificação ao usuário quando desistir (ex.: som/arquivo de status).
+- [ ] Clique: o launcher do BlueStacks ignora cliques sem "hover" prévio (move + pausa 0.1-0.25 s + press 0.08-0.2 s): já aplicado em Pointer.click.
+- [ ] Corpus de auditoria (`assets/frames/`) ainda pequeno (só 3 frames de erro/manutenção): ao refazer as telas em PT, salvar um frame por tela e rodar `audit`.
+- [ ] Telas com popup por cima (ex.: título + diálogo de login) podem ser reconhecidas como a tela de base se as âncoras ficarem visíveis: considerar
+      `Screen.absent` (âncoras que NÃO podem aparecer) e um detector genérico de diálogo pergaminho, para não clicar "por baixo" do popup.
+- [x] Instalação para o irmão: setup.bat/run.bat/README (winget -> Python 3.12). Testar num PC realmente limpo quando possível.
+- [ ] Se o irmão tiver outra resolução/escala do BlueStacks, validar com `doctor` (o frame é normalizado para 1600x900; proporção 16:9 esperada).

@@ -1,0 +1,104 @@
+"""Recuperação de telas desconhecidas. Escada, da ação mais segura à mais drástica:
+  1. registrar (screenshot + texto lido por OCR) em logs/unknown/ — base para ensinarmos a tela depois;
+  2. se o texto indica erro/aviso e há um botão SEGURO (whitelist), tocá-lo;
+  3. voltar ao jogo pela Home do BlueStacks (cobre app em segundo plano);
+  4. reiniciar o jogo (CLEAR ALL + ícone). Só se `allow_restart`;
+  5. desistir (exceção) — nunca ficar clicando às cegas.
+Whitelist/blacklist de botões são palavras normalizadas (minúsculo, sem espaços). A lista só cresce por ensino do usuário."""
+import json, logging
+from datetime import datetime
+import cv2
+from . import ocr
+from .engine_paths import ROOT
+from .guard import open_game, outside_ok, restart_game
+from .screens import in_bs_home, in_recents
+
+log = logging.getLogger("nxb")
+
+ERROR_HINTS = ("couldnotstart", "couldnotcomplete", "pleaseretry", "storagebusy", "erro", "error", "failed", "failure", "network", "connection", "connect", "timeout", "timedout",
+               "unexpected", "problem", "bug", "disconnected", "maintenance", "retry", "tryagain")
+# Em ordem de preferência (o jogo pode estar em PT-BR ou EN: o botão "Tentar novamente" apareceu em PT no print real).
+ANDROID_CRASH = ("isntresponding", "notresponding", "hasstopped", "keepsstopping", "stopped", "naorespondendo", "parou")  # diálogos do Android
+SAFE_BUTTONS = ("tentarnovamente", "retry", "tryagain", "reconnect", "returntotitle", "backtotitle", "close", "fechar", "ok")
+NEVER_CLICK = ("logout", "delete", "reset", "buy", "purchase", "confirmpurchase", "gem", "exchange", "summon")
+
+
+MAINTENANCE_HINTS = ("undergoingmaintenance", "maintenance", "manutencao", "emmanutencao")
+
+
+def is_maintenance(text: str) -> bool:
+    return any(h in text for h in MAINTENANCE_HINTS)
+
+
+@outside_ok
+def wait_maintenance(ctx, check_every=(240, 360), max_wait=3 * 3600):
+    """Servidor em manutenção: NÃO reiniciar em loop. Espera (com jitter) e testa de tempos em tempos reabrindo o jogo.
+    Sai quando o texto de manutenção some. Desiste após `max_wait` s."""
+    import random, time
+    t0 = time.monotonic(); n = 0
+    log.warning("Servidor em manutenção. Aguardando (checagem a cada %d-%d s, máx. %d min).", *check_every, max_wait // 60)
+    while time.monotonic() - t0 < max_wait:
+        ctx.control.sleep(random.uniform(*check_every)); n += 1
+        scr = restart_game(ctx, timeout=60.0) if n % 2 == 0 else ctx.screen()   # a cada 2 checagens, reabre o jogo
+        words = ocr.read(ctx.snap())
+        if not is_maintenance(" ".join(w.norm for w in words)):
+            log.info("Manutenção terminou (tela: %s).", scr)
+            return scr or "unknown"
+        log.info("Ainda em manutenção (%d min).", int((time.monotonic() - t0) // 60))
+    raise Unrecoverable("Servidor em manutenção por mais de %d min: desisto." % (max_wait // 60))
+
+
+class Unrecoverable(RuntimeError):
+    pass
+
+
+def _record(ctx, words):
+    d = ROOT / "logs" / "unknown"; d.mkdir(parents=True, exist_ok=True)
+    stem = d / f"{datetime.now():%Y%m%d_%H%M%S}"
+    cv2.imwrite(f"{stem}.png", ctx.frame)
+    (d / f"{stem.name}.json").write_text(json.dumps([w.text for w in words], ensure_ascii=False, indent=1), encoding="utf-8")
+    return stem.name
+
+
+@outside_ok
+def recover(ctx, allow_restart: bool = False) -> str:
+    """Tenta chegar a uma tela conhecida. Retorna o nome dela ou levanta Unrecoverable."""
+    ctx.stats.inc("recoveries")
+    frame = ctx.snap()
+    if in_bs_home(frame) or in_recents(frame):
+        log.info("Recuperação: estamos fora do jogo (Home/recentes do BlueStacks).")
+    else:
+        words = ocr.read(frame)
+        log.warning("Tela desconhecida #%s. Texto: %s", _record(ctx, words), [w.text for w in words][:15])
+        text = " ".join(w.norm for w in words)
+        if is_maintenance(text):
+            return wait_maintenance(ctx)
+        if any(k in text for k in ANDROID_CRASH):
+            log.error("Diálogo de crash/ANR do Android detectado: fechando o app e reabrindo.")
+            cands = [w for w in words if w.norm in ("closeapp", "ok", "fecharapp", "fechar")]
+            if cands:
+                ctx.click(*cands[0].center); ctx.control.sleep(2.0)
+            return restart_game(ctx) or "unknown"
+        if "discord" in text and "signedin" not in text:
+            raise Unrecoverable("Parece que a conta foi deslogada (tela de login). Faça o login manualmente e reinicie o script.")
+        if any(h in text for h in ERROR_HINTS):
+            # escolhe pelo botão de MAIOR preferência (não pela ordem do OCR: pode haver um "OK" da tela de fundo)
+            cands = sorted((w for w in words if w.norm in SAFE_BUTTONS and w.norm not in NEVER_CLICK),
+                           key=lambda w: SAFE_BUTTONS.index(w.norm))
+            for w in cands[:1]:
+                if True:
+                    log.info("Mensagem de erro detectada; tocando no botão seguro '%s'.", w.text)
+                    ctx.click(*w.center); ctx.control.sleep(2.0)
+                    scr = ctx.screen()
+                    if scr:
+                        return scr
+                    break
+    log.info("Recuperação: voltando ao jogo pela Home do BlueStacks.")
+    scr = open_game(ctx, timeout=20.0)
+    if scr:
+        return scr
+    if allow_restart:
+        scr = restart_game(ctx)
+        if scr:
+            return scr
+    raise Unrecoverable("Não consegui recuperar para uma tela conhecida" + ("" if allow_restart else " (reinício do jogo desativado)."))

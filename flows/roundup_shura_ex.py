@@ -439,6 +439,11 @@ class Flow(Flow):
                 return "server_error"
             if scr == "battle_verification":
                 return "close_verification"
+            if scr in ("home", "stage_list", "mission_hub") and time.monotonic() > end - 50:
+                # 3/12: verificação pendente/servidor devolveu o jogo à home -> esperar batalha aqui seria inútil (e o erro
+                # repetido encerrava o fluxo). Volta a decidir pela tela (a batalha não começou: nada foi gasto).
+                log.warning("Esperando a batalha, mas a tela é '%s': a batalha não começou. Recomeço pela tela atual.", scr)
+                return "identify"
             if scr == "battle":
                 self._err503 = 0; self._verif_cycles = 0
                 self.rounds += 1; ctx.stats.inc("rounds_started")     # só conta quando a batalha começa de verdade

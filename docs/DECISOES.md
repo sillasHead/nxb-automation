@@ -488,3 +488,5 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   "desistiu", stats "desistencias", prints em logs/derrotas e logs/learn (o que aparece DEPOIS ainda não foi visto ao vivo).
 - Validado em prints do usuário (diálogo de pausa e botão) convertidos para 1600x900; NÃO testado ao vivo ainda.
 - Dash nas últimas batalhas: ~1,5 s antes do TARGET, consistente; as derrotas por tempo não vinham do dash.
+- (16:28) Servidor instável: depois da "verificação pendente" o OK levava de volta à home e o fluxo ficava em wait_battle_start
+  repetindo o erro (3 erros = fluxo encerrado). Agora: esperando a batalha e a tela é home/stage_list/hub há > 10 s -> identify.

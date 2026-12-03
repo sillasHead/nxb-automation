@@ -81,7 +81,8 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [ ] Próximos testes combinados: (1) o usuário escolhe outra missão para testar o destravamento do Auto (direcional); (2) farm até gastar
       TODOS os corações (rodadas = 0) com coleta de LP quando faltar.
 - [ ] Lembrar o usuário de voltar o personagem forte no squad do Shura EX antes de farmar.
-- [ ] LIMITE DIÁRIO por estágio (ex.: "[Once-a-Day] Stage 1 (6/6)"): o usuário acha que o estágio SOME da lista ao esgotar. Tratamento
+- [x] (2/12) LIMITE DIÁRIO: linha some; missão esgotada -> tela mission_no_attempts -> fluxos encerram. Ver DECISOES s23.
+- [ ] (antigo) LIMITE DIÁRIO por estágio (ex.: "[Once-a-Day] Stage 1 (6/6)"): o usuário acha que o estágio SOME da lista ao esgotar. Tratamento
       seguro já existe: estágio não encontrado -> o fluxo para com mensagem. Falta: ver ao vivo e transformar em "encerrado: limite diário".
 - [ ] Tela "Failed" (antes do Result na derrota): registrar quando aparecer de novo (reforço da detecção de derrota).
 - [ ] Testar a detecção de Auto parado pelo centro da tela num fluxo completo (até agora: destravamento manual ao vivo + análise dos frames).
@@ -127,3 +128,7 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [x] Dash/canto na aba Configurações (2/12 22:55). Canto vale por estágio (Shura EX, também dentro do alternado).
 - [ ] Estágio 4 perdeu 2 de 4 (2/12 ~22:40, depois do usuário baixar estoque_alto para 70). Ver prints em logs/derrotas antes de
       confiar no 20♥ (cada derrota = 20♥ sem item).
+- [x] Rotas (nxb/rotas.py) + Repetir volta à missão depois da Coleta. [ ] Testar o caminho completo ao vivo (sem corações -> Coleta
+      -> rota -> estágio -> batalha); hoje testado por partes. [ ] Usar rotas também para "abrir a missão X" no início (menu de rotas
+      salvas na interface?).
+- [ ] Chakra e Ryo estão NO MÁXIMO (1.500.000): recompensas de chakra/Ryo se perdem até o usuário gastar.

@@ -67,7 +67,8 @@ def _read_hearts(ctx):
 class Flow(Flow):
     name = "roundup_shura_ex"
     start = "identify"
-    interrupts = {"battle_verification": "close_verification", "battle_error": "server_error"}
+    interrupts = {"battle_verification": "close_verification", "battle_error": "server_error",
+                  "mission_no_attempts": "no_attempts"}
     user_selects_stage = False
     stage_key = "roundup_shura_ex"   # chave do aprendizado (tempo até o andar final) — um por estágio   # True em fluxos onde o USUÁRIO escolhe o estágio (a seleção de squad aberta é confiável)
 
@@ -91,12 +92,25 @@ class Flow(Flow):
             return "close_verification"
         if scr in ("title", "title_retry", "notice", "login_bonus", "defense_results", "recover_lp", "shop", "menu_open", "collecting"):
             return "boot"
+        if scr == "mission_no_attempts":
+            return "no_attempts"
         if scr == "level_up":
             return "level_up"
         if scr == "fame":
             return "fame"
         return {"battle_error": "server_error", "battle": "battle", "result": "result", "squad_select": "squad", "stage_list": "stage",
                 "loading": "wait_transition", None: "wait_transition"}.get(scr, "to_roundup")
+
+    def state_no_attempts(self, ctx):
+        """"There are no attempts remaining today.": a missão esgotou as tentativas do dia (o jogo já saiu dela). Fecha e ENCERRA
+        (aceitando o LP armazenado, se configurado) — insistir só reabriria a missão vazia."""
+        ctx.failure_shot("missao_sem_tentativas", sub="resultados")
+        m = ctx.find("no_attempts_ok", 0.85, (620, 660, 360, 100))
+        ctx.click_and_confirm(*(m.center if m else (800, 710)), lambda c: c.screen() != "mission_no_attempts", timeout=5)
+        log.warning("Parei: a missão não tem mais tentativas hoje (limite diário). %d rodadas feitas.", self.rounds)
+        ctx.stats["fim"] = "missão sem tentativas hoje"
+        self.max_rounds = max(self.rounds, 1)
+        return "restore_lp"
 
     def state_level_up(self, ctx):
         """Subiu de nível (o máximo de corações aumenta e eles são restaurados): registra e fecha com um toque."""

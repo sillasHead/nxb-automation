@@ -67,7 +67,7 @@ class Flow(Flow):
         return v
 
     def _chakra(self, ctx):
-        return _chakra_num(ctx.snap()), config.flow_get(self.name, "chakra_maximo", 1100000)
+        return _chakra_num(ctx.snap()), config.flow_get(self.name, "chakra_maximo", 1500000)
 
     def _want_more(self, ctx) -> bool:
         """Pode pagar mais um lote? (limite de lotes, Ryo mínimo, chakra perto do máximo)."""
@@ -84,6 +84,11 @@ class Flow(Flow):
         if config.flow_get(self.name, "parar_com_chakra_cheio", True):
             ch, mx = self._chakra(ctx)
             if ch is not None: ctx.stats["chakra"] = ch
+            self._ch_before = ch
+            if ch is not None and mx and ch > mx * 1.01 and not getattr(self, "_warned_max", False):
+                self._warned_max = True    # o máximo sobe com o nível da conta (já foi 1.100.000, depois 1.500.000)
+                log.warning("Chakra %s acima do máximo configurado (%s): atualize chakra_maximo no config.toml. "
+                            "Sigo conferindo se o chakra de cada lote entra de verdade.", ch, mx)
             if ch is not None and mx and mx >= 100000 and ch <= mx and mx - ch < 10 * 5000:
                 self.stop_reason = (f"chakra quase no máximo ({ch:,}/{mx:,}): o chakra do próximo lote se perderia").replace(",", ".")
                 return False
@@ -248,6 +253,12 @@ class Flow(Flow):
             lote = {}
             for it, q in got:
                 tot[it["nome"]] = tot.get(it["nome"], 0) + q; lote[it["nome"]] = lote.get(it["nome"], 0) + q
+            exp = lote.get("Chakra", 0); before = getattr(self, "_ch_before", None)
+            if exp and before is not None and config.flow_get(self.name, "parar_com_chakra_cheio", True):
+                now = _chakra_num(ctx.snap())
+                if now is not None and now - before < exp * 0.8:    # o chakra do lote não entrou: chegou ao máximo
+                    self.stop_reason = (f"o chakra chegou ao máximo (subiu {now - before:,} de {exp:,} esperados)").replace(",", ".")
+                    log.warning("Chakra: %s.", self.stop_reason)
             log.info("Lote %d: %s", self.batches, ", ".join(f"{n} ×{q:,}".replace(",", ".") for n, q in lote.items()))
             LOG_FILE.parent.mkdir(exist_ok=True)
             with open(LOG_FILE, "a", encoding="utf-8") as fh:
@@ -255,7 +266,7 @@ class Flow(Flow):
                                      "ryo": ctx.stats.get("ryo")}, ensure_ascii=False) + "\n")
         else:
             log.info("Resultado de summon já na tela (não pago por esta execução): não conto, só fecho.")
-        if self._want_more(ctx) and ctx.screen() == "summon_result":
+        if not self.stop_reason and self._want_more(ctx) and ctx.screen() == "summon_result":
             return "again"
         return "ok"
 

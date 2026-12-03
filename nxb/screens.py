@@ -95,6 +95,12 @@ SCREENS: dict[str, Screen] = {
     # LOJA (aberta pelo "+" da gema): compra de shinobite/itens. TODO o conteúdo é proibido; sair só pela seta/menu.
     "shop": Screen("shop", anchors=[("shop_shinobite_item", (0, 200, 460, 200), 0.85), ("pt/shop_tipos", (0, 130, 460, 90), 0.85)],
                    forbidden=[(0, 110, 1600, 790)]),
+    # "Missões — There are no attempts remaining today." [OK] [X]: a missão acabou as tentativas do dia. O jogo SAI da missão e
+    # mostra isto sobre a tela inicial (visto 2/12 ao concluir o último estágio Once-a-Day da Ninjutsu Missão de reforço).
+    "mission_no_attempts": Screen("mission_no_attempts", anchors=[("pt/missions_title", (640, 110, 320, 100), 0.85),
+                                                                  ("no_attempts_text", (480, 380, 640, 100), 0.85),
+                                                                  ("no_attempts_ok", (620, 660, 360, 100), 0.85)],
+                                  close="no_attempts_ok"),
     # ---------- SUMMON (cuidado: abre num banner PREMIUM cujo "10x" custa 500 gemas vermelhas, no MESMO lugar do 10x de Ryo)
     # Confirmação "Ryo Invoque." / "Usar Ryo para chamar?" (Ryo antes -> depois, ícones de moeda): [Não] [Sim]. Sim GASTA Ryo.
     "summon_confirm": Screen("summon_confirm", anchors=[("pt/summon_confirm_title", (560, 110, 480, 100), 0.85),
@@ -161,7 +167,7 @@ def find(frame, t, th, roi):
 
 # POPUPS PRIMEIRO: telas que aparecem POR CIMA de outras precisam ser reconhecidas antes da tela de fundo (senão o script age
 # como se o popup não existisse — aconteceu com a verificação pendente sobre a lista de estágios).
-_POPUPS = ["fame", "level_up", "retire_confirm", "battle_verification", "battle_error", "title_retry", "recover_lp", "login_bonus", "defense_results", "notice", "menu_open", "summon_confirm"]
+_POPUPS = ["fame", "level_up", "retire_confirm", "battle_verification", "battle_error", "title_retry", "recover_lp", "login_bonus", "defense_results", "notice", "menu_open", "summon_confirm", "mission_no_attempts"]
 SCREENS = {**{k: SCREENS[k] for k in _POPUPS if k in SCREENS}, **{k: v for k, v in SCREENS.items() if k not in _POPUPS}}
 
 # Tela ESPECÍFICA -> tela genérica que ela especializa (as duas casam; a específica vem antes no registro e vence).

@@ -385,3 +385,20 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   (outro mapa) continua desligado.
 - "Ver o caminho de telas" abre uma janelinha (expandido no painel, empurrava Iniciar/Pausar/Parar para fora da tela).
 - Farm alternado com estoque_alto = 70 (usuário, 2/12 22:35): entrou no Estágio 4 com estoque 79; 2 derrotas em 4 rodadas de 20♥.
+
+## Sessão 23 — limite diário, tela "sem tentativas" e ROTAS
+- Estágios "[Once-a-Day] Stage N (r/t)": r/t = RESTANTES/total. Ao esgotar, a linha SOME da lista e a marcação pula para outro
+  estágio (o padrão). Quando a missão inteira esgota, o jogo SAI dela e mostra sobre a tela inicial "Missões — There are no
+  attempts remaining today." [OK][X] (tela `mission_no_attempts`); tocar no card de uma missão esgotada abre o mesmo aviso sobre o
+  hub. Fluxos de farm: popup tratado como interrupção -> fecha e ENCERRA ("Parei: a missão não tem mais tentativas hoje").
+- "Repetir o estágio selecionado": lê a linha marcada (borda verde: nº do Stage + POW alvo) no início e confere ANTES de cada
+  rodada (relê 1x); se mudou e não conseguir remarcar -> encerra sem gastar em outro estágio. (Antes ele continuaria no estágio que
+  ficou marcado — gastaria corações no estágio errado.)
+- O menu ☰ NÃO tem a Coleta (Village, Home, Summon, Profile, Shop, Shinobi, Settings, Guilds, Mission): ir à Coleta sempre sai da
+  missão. Daí as ROTAS (nxb/rotas.py): aba pelo texto (OCR) -> card pela frase em texto comum embaixo dele (OCR lê; o nome em arte
+  às vezes) -> título da missão conferido na lista -> linha do estágio por nº + POW -> borda verde conferida. Aprendida sozinha
+  quando o Repetir precisa sair (sem corações): 1ª passada tenta os 3 cards de texto mais parecido com o título; 2ª entra em todos
+  (pula Attack Mission). Testado ao vivo: aprender (48 s), seguir e marcar o Stage 2 da Ninja Card Evolution.
+- Sem corações no Repetir: com rota -> Coleta (aceita LP) -> volta pela rota -> remarca o estágio. Rota impossível -> para.
+- Medido: máximos de chakra e Ryo agora 1.500.000; estoque de LP da Coleta até 140. Ninjutsu Missão de reforço Stage 2 (6♥, POW
+  20000): 2 NJ Synth + chakra ×100.000 + Ryo ×100.000.

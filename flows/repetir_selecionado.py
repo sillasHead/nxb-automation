@@ -7,6 +7,31 @@ from flows.roundup_shura_ex import Flow as FarmBase, read_hearts
 
 log = logging.getLogger("nxb")
 
+
+def selected_stage(frame):
+    """(nº do estágio, POW alvo) da linha com BORDA VERDE na lista; None se não houver linha marcada.
+    Estágio "Once-a-Day" (n/m = restantes/total) SOME da lista ao esgotar e a marcação pula para outro estágio (medido 2/12):
+    por isso o fluxo confere a linha marcada antes de CADA rodada."""
+    import re
+    import cv2
+    import numpy as np
+    from nxb import ocr
+    x0, y0, x1, y1 = 70, 180, 760, 760
+    hsv = cv2.cvtColor(frame[y0:y1, x0:x1], cv2.COLOR_BGR2HSV)
+    m = (hsv[..., 0] > 35) & (hsv[..., 0] < 80) & (hsv[..., 1] > 150) & (hsv[..., 2] > 150)
+    if m.sum() < 1500:
+        return None
+    ys, _ = np.nonzero(m)
+    top, bot = int(np.percentile(ys, 2)), int(np.percentile(ys, 98))
+    ws = ocr.read(frame, (x0 + 20, y0 + top, x1 - x0 - 40, max(20, bot - top)))
+    raw = " ".join(w.text for w in ws)
+    txt = ocr.norm(raw)
+    st = re.search(r"(?:stage|est[aá]gio)\s*(\d+)", raw, re.I)   # texto CRU: normalizado, "Stage 2 (1/1)" vira "stage211"
+    pw = [w.norm for w in ws if w.norm.isdigit() and len(w.norm) >= 3]
+    if pw:
+        return (st.group(1) if st else "", pw[0])          # chave estável: nº do estágio (se houver) + POW alvo
+    return (st.group(1) if st else txt[-20:], None)
+
 TITLE = "Repetir o estágio selecionado (qualquer missão)"
 DESCRIPTION = ("Deixe a lista de estágios aberta com o estágio desejado selecionado (borda verde) e confira o custo em "
                "config.toml [fluxo.repetir_selecionado]. O fluxo toca Próximo -> OK -> batalha em Auto -> Result e repete.")
@@ -24,9 +49,30 @@ class Flow(FarmBase):
         self.stage_ok = True
 
     def state_to_roundup(self, ctx):
+        """Fora da lista de estágios: volta pela ROTA da missão (aprendida antes) — a desta execução ou a última usada."""
         if self.max_rounds and self.rounds >= self.max_rounds:
             return "restore_lp"
-        raise RuntimeError("Este fluxo repete o estágio selecionado: deixe a LISTA DE ESTÁGIOS da missão aberta e rode de novo.")
+        from nxb import rotas
+        route = getattr(self, "_route", None) or rotas.last()
+        if not route or not route.get("estagio"):
+            raise RuntimeError("Este fluxo repete o estágio selecionado: deixe a LISTA DE ESTÁGIOS da missão aberta e rode de novo.")
+        return self._go_back(ctx, route)
+
+    def _go_back(self, ctx, route):
+        from nxb import rotas
+        from nxb.recovery import Unrecoverable
+        log.info("Voltando à missão '%s' (rota: Mission > %s).", route["titulo"], route["aba"])
+        try:
+            rotas.go(ctx, route)
+        except rotas.RotaError as e:
+            raise Unrecoverable(f"{e} Abra a missão e rode de novo.")
+        self._route = route
+        self._sel = tuple(route["estagio"])
+        if not rotas.select_stage(ctx, self._sel, selected_stage):
+            log.warning("Estágio %s (POW %s) não está mais na lista: esgotou (limite diário)?", *self._sel)
+            self.max_rounds = self.rounds or 1        # encerra (restore_lp) sem tocar em outro estágio
+            return "restore_lp"
+        return "stage"
 
     def state_stage(self, ctx):
         if config.reload_if_changed():
@@ -42,6 +88,25 @@ class Flow(FarmBase):
             pow_ = [w.norm for w in ocr.read(f, (80, 190, 680, 530)) if w.norm.isdigit() and len(w.norm) >= 3]
             self.stage_key = f"{title}|{'-'.join(pow_[:6])}" or "repetir_selecionado"
             log.info("Estágio (chave do aprendizado): %s", self.stage_key)
+        cur = selected_stage(ctx.snap())
+        if getattr(self, "_sel", None) is not None and cur != self._sel:
+            ctx.control.sleep(1.5); cur = selected_stage(ctx.snap())    # releitura: OCR/animação
+        if getattr(self, "_sel", None) is None:
+            self._sel = cur
+            log.info("Estágio marcado: %s (POW %s).", *(cur or ("?", "?")))
+            from nxb import rotas
+            self._title = rotas.mission_title(ctx.frame)
+            self._route = rotas.get(self._title) if self._title else None
+            if self._route and cur:
+                self._route["estagio"] = list(cur); rotas.put(self._route)
+        elif cur != self._sel and getattr(self, "_route", None):
+            from nxb import rotas            # a marcação mudou: tenta marcar de novo o estágio pela linha (nº + POW)
+            if rotas.select_stage(ctx, self._sel, selected_stage):
+                cur = self._sel
+        if cur != self._sel:
+            log.warning("O estágio marcado mudou (%s -> %s): o estágio esgotou (limite diário) ou a lista mudou. Encerro sem gastar "
+                        "corações em outro estágio.", self._sel, cur)
+            return "restore_lp"
         if self.cost > 0:
             have, mx = read_hearts(ctx)
             log.info("corações: %s/%s (custo %d)", have, mx, self.cost)
@@ -59,7 +124,27 @@ class Flow(FarmBase):
         return "squad"
 
     def state_no_hearts(self, ctx):
-        """Sem navegar (a missão é escolhida pelo usuário): espera os corações no lugar."""
+        """Sem corações: com a ROTA da missão (aprende na hora se preciso), vai à Coleta aceitar o LP armazenado e volta à
+        missão/estágio. Sem rota possível: espera os corações no lugar (como antes)."""
+        if config.flow_get(self.name, "aceitar_lp_armazenado", True) and getattr(self, "_title", None) and self._sel:
+            from nxb import rotas
+            route = getattr(self, "_route", None)
+            if not route:
+                try:
+                    route = rotas.learn(ctx, self._title, self._sel)   # termina na lista desta missão
+                    self._route = route
+                except rotas.RotaError as e:        # já saiu da lista: não dá para esperar "no lugar"
+                    from nxb.recovery import Unrecoverable
+                    raise Unrecoverable(f"{e} Não sei voltar à missão: abra a lista de estágios e rode de novo.")
+            if route:
+                if not self._accept_stored_lp(ctx):
+                    log.info("Sem LP armazenado para aceitar: esperando os corações (checo a cada 2 min)...")
+                    while True:
+                        ctx.control.sleep(120)
+                        have, _ = read_hearts(ctx)
+                        if have is not None and have >= self.cost:
+                            break
+                return self._go_back(ctx, route)
         if not config.flow_get(self.name, "esperar_coracoes", True):
             return None
         log.info("Corações insuficientes: esperando recuperarem (checo a cada 2 min)...")

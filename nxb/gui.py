@@ -28,7 +28,7 @@ STATE_PT = {"identify": "reconhecendo a tela", "boot": "abrindo o jogo", "to_rou
             "fame": "tela de fama", "wait_transition": "transição de tela", "home_settle": "tela inicial", "title": "tela de título",
             "to_summon": "indo ao Summon", "to_ryo": "abrindo o Ryo Summon", "summon": "Ryo Summon (10x)",
             "confirm": "confirmando (Ryo)", "wait_result": "invocando", "again": "invocar novamente", "ok": "fechando o resultado",
-            "finish": "resumo", "close_confirm": "fechando confirmação", "go_home": "voltando à tela inicial"}
+            "finish": "resumo", "no_attempts": "missão sem tentativas hoje", "close_confirm": "fechando confirmação", "go_home": "voltando à tela inicial"}
 
 # Configurações principais: (rótulo, seção, chave, tipo, extra). Seção "perfil" = perfil do personagem ativo.
 SETTINGS = [

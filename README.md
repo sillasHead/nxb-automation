@@ -24,6 +24,7 @@ un.bat` (ou dê dois cliques nos arquivos pelo Explorer).
   **Rodadas** (= lotes) e mostra quanto ganhou de cada item. Gasta só Ryo, nunca gemas vermelhas. Para sozinho se o Ryo não der
   (ou ficar abaixo do mínimo que você escolher) e se o chakra for passar do máximo. Itens que ele nunca viu são aprendidos na
   hora (nome pelo atributo e nível, ex.: "Técnica nv.3", com o ícone na interface); dá para renomear em `assets/summon_items/items.json`.
+- **Repetir o estágio selecionado**: abra a lista de estágios de qualquer missão, marque o estágio e rode. Ele confere a linha marcada antes de cada rodada (estágio esgotado = para). Sem corações, aprende sozinho o caminho até a missão, busca o LP na Coleta e volta (caminhos em `rotas.local.json`).
 - **`run.bat`** (dois cliques) — **menu no terminal** (alternativa): escolha o fluxo com as setas ↑/↓ e Enter.
 - `run.bat doctor` — confere se tudo está ok.
 - `run.bat start` — leva o jogo até a tela inicial.

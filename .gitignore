@@ -6,3 +6,4 @@ out/
 .vscode/
 .claude/
 config.local.toml
+rotas.local.json

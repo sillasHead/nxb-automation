@@ -39,7 +39,8 @@ nos fluxos, `vision.find_any(frame, nome)`.
 `vision.py` template matching · `screens.py` registro de telas+âncoras+proibidos+drift · `engine.py` Ctx/Flow/run_flow ·
 `guard.py` ensure_game/open_game/restart_game · `recovery.py` tela desconhecida (OCR) · `nav.py` go_home · `ocr.py` RapidOCR ·
 `control.py` pausa/parada (atalhos + arquivo de comando) · `runstate.py` trava única/run_state/aviso · `gui.py` interface ·
-`safety.py` PremiumGate · `summon_items.py` itens do Ryo Summon (ícones aprendidos em assets/summon_items/).
+`safety.py` PremiumGate · `summon_items.py` itens do Ryo Summon (ícones aprendidos em assets/summon_items/). ·
+`rotas.py` rotas até missões/estágios guardadas como TEXTO (aprendidas sozinhas; rotas.local.json, fora do GitHub).
 
 ## Manter o contexto atualizado (OBRIGATÓRIO, em toda sessão)
 Ao mudar algo, atualize no MESMO trabalho: AGENTS.md (regras/mapa do código/comandos), docs/PENDENCIAS.md (feito/pendente/decisões do

@@ -16,6 +16,11 @@ def go_home(ctx, max_steps: int = 5):
         if scr == "home":
             return
         f = ctx.frame
+        from .screens import SCREENS
+        if scr and scr != "menu_open" and SCREENS.get(scr) and SCREENS[scr].close:   # popup conhecido (ex.: sem tentativas): fecha
+            m = find(f, SCREENS[scr].close, 0.85)
+            if m:
+                ctx.click_and_confirm(*m.center, lambda c: c.screen() != scr, timeout=4.0); ctx.control.sleep(1.0); continue
         if scr == "menu_open":
             m = find(f, "menu_home", 0.9, (1100, 0, 260, 220))
             if not ctx.click_and_confirm(*m.center, lambda c: c.screen() not in ("menu_open",), timeout=5.0):

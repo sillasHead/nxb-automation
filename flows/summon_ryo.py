@@ -67,7 +67,8 @@ class Flow(Flow):
         return v
 
     def _chakra(self, ctx):
-        return _chakra_num(ctx.snap()), config.flow_get(self.name, "chakra_maximo", 1500000)
+        a = _chakra_num(ctx.snap()); ctx.control.sleep(0.4); b = _chakra_num(ctx.snap())
+        return (a if a == b else None), config.flow_get(self.name, "chakra_maximo", 1500000)   # 2 leituras iguais ou nada
 
     def _want_more(self, ctx) -> bool:
         """Pode pagar mais um lote? (limite de lotes, Ryo mínimo, chakra perto do máximo)."""
@@ -255,10 +256,16 @@ class Flow(Flow):
                 tot[it["nome"]] = tot.get(it["nome"], 0) + q; lote[it["nome"]] = lote.get(it["nome"], 0) + q
             exp = lote.get("Chakra", 0); before = getattr(self, "_ch_before", None)
             if exp and before is not None and config.flow_get(self.name, "parar_com_chakra_cheio", True):
-                now = _chakra_num(ctx.snap())
-                if now is not None and now - before < exp * 0.8:    # o chakra do lote não entrou: chegou ao máximo
-                    self.stop_reason = (f"o chakra chegou ao máximo (subiu {now - before:,} de {exp:,} esperados)").replace(",", ".")
+                now = _chakra_num(ctx.snap()); ctx.control.sleep(0.4); now2 = _chakra_num(ctx.snap())
+                mx = config.flow_get(self.name, "chakra_maximo", 1500000)
+                delta = (now - before) if now is not None and now == now2 else None
+                # O OCR do chakra às vezes erra feio (2/12: leu ~931 mil com 465 mil na tela -> "subiu -465.532" e parou à toa).
+                # Só conclui "cheio" com 2 leituras iguais, ganho entre 0 e 80% do esperado E chakra perto do máximo.
+                if delta is not None and 0 <= delta < exp * 0.8 and now >= mx * 0.9:
+                    self.stop_reason = (f"o chakra chegou ao máximo (subiu {delta:,} de {exp:,} esperados)").replace(",", ".")
                     log.warning("Chakra: %s.", self.stop_reason)
+                elif delta is None or delta < 0 or delta > exp * 1.5 + 1000:
+                    log.info("Leitura do chakra incerta (antes %s, agora %s/%s): sigo.", before, now, now2)
             log.info("Lote %d: %s", self.batches, ", ".join(f"{n} ×{q:,}".replace(",", ".") for n, q in lote.items()))
             LOG_FILE.parent.mkdir(exist_ok=True)
             with open(LOG_FILE, "a", encoding="utf-8") as fh:

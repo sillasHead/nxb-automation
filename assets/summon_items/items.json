@@ -77,7 +77,8 @@
   "qtd": 3,
   "matiz": 71,
   "arquivo": "item09_1796259476.png",
-  "provisorio": false
+  "provisorio": false,
+  "exibir": "item09_1796259476_tela.png"
  },
  {
   "id": "item10_1796259476",
@@ -85,7 +86,8 @@
   "qtd": 3,
   "matiz": 105,
   "arquivo": "item10_1796259476.png",
-  "provisorio": false
+  "provisorio": false,
+  "exibir": "item10_1796259476_tela.png"
  },
  {
   "id": "item11_1796259477",
@@ -93,7 +95,8 @@
   "qtd": 15,
   "matiz": 106,
   "arquivo": "item11_1796259477.png",
-  "provisorio": false
+  "provisorio": false,
+  "exibir": "item11_1796259477_tela.png"
  },
  {
   "id": "item12_1796259477",
@@ -101,7 +104,8 @@
   "qtd": 500,
   "matiz": 21,
   "arquivo": "item12_1796259477.png",
-  "provisorio": false
+  "provisorio": false,
+  "exibir": "item12_1796259477_tela.png"
  },
  {
   "id": "item13_1796259478",
@@ -109,7 +113,8 @@
   "qtd": 15,
   "matiz": 59,
   "arquivo": "item13_1796259478.png",
-  "provisorio": false
+  "provisorio": false,
+  "exibir": "item13_1796259478_tela.png"
  },
  {
   "id": "item14_1796259498",
@@ -125,7 +130,8 @@
   "qtd": 10,
   "matiz": 3,
   "arquivo": "item15_1796259499.png",
-  "provisorio": false
+  "provisorio": false,
+  "exibir": "item15_1796259499_tela.png"
  },
  {
   "id": "item16_1796260386",
@@ -133,7 +139,8 @@
   "qtd": 20,
   "matiz": 64,
   "arquivo": "item16_1796260386.png",
-  "provisorio": true
+  "provisorio": true,
+  "exibir": "item16_1796260386_tela.png"
  },
  {
   "id": "item17_1796260386",
@@ -141,7 +148,8 @@
   "qtd": 5,
   "matiz": 64,
   "arquivo": "item17_1796260386.png",
-  "provisorio": true
+  "provisorio": true,
+  "exibir": "item17_1796260386_tela.png"
  },
  {
   "id": "item18_1796260397",
@@ -157,7 +165,8 @@
   "qtd": 15,
   "matiz": 4,
   "arquivo": "item19_1796260398.png",
-  "provisorio": true
+  "provisorio": true,
+  "exibir": "item19_1796260398_tela.png"
  },
  {
   "id": "item20_1796260411",
@@ -165,7 +174,8 @@
   "qtd": 10,
   "matiz": 141,
   "arquivo": "item20_1796260411.png",
-  "provisorio": true
+  "provisorio": true,
+  "exibir": "item20_1796260411_tela.png"
  },
  {
   "id": "item21_1796260425",
@@ -173,7 +183,8 @@
   "qtd": 15,
   "matiz": 141,
   "arquivo": "item21_1796260425.png",
-  "provisorio": true
+  "provisorio": true,
+  "exibir": "item21_1796260425_tela.png"
  },
  {
   "id": "item22_1796260440",
@@ -181,7 +192,8 @@
   "qtd": 20,
   "matiz": 105,
   "arquivo": "item22_1796260440.png",
-  "provisorio": true
+  "provisorio": true,
+  "exibir": "item22_1796260440_tela.png"
  },
  {
   "id": "item23_1796260452",
@@ -189,7 +201,8 @@
   "qtd": 3,
   "matiz": 22,
   "arquivo": "item23_1796260452.png",
-  "provisorio": true
+  "provisorio": true,
+  "exibir": "item23_1796260452_tela.png"
  },
  {
   "id": "item24_1796260463",
@@ -205,6 +218,25 @@
   "qtd": 5,
   "matiz": 3,
   "arquivo": "item25_1796260484.png",
+  "provisorio": true,
+  "exibir": "item25_1796260484_tela.png"
+ },
+ {
+  "id": "item26_1796265306",
+  "nome": "Defesa nv.3",
+  "qtd": 10,
+  "matiz": 21,
+  "arquivo": "item26_1796265306.png",
+  "exibir": "item26_1796265306_tela.png",
+  "provisorio": true
+ },
+ {
+  "id": "item27_1796265340",
+  "nome": "Técnica nv.4",
+  "qtd": 5,
+  "matiz": 107,
+  "arquivo": "item27_1796265340.png",
+  "exibir": "item27_1796265340_tela.png",
   "provisorio": true
  }
 ]

@@ -176,6 +176,8 @@ FILES = [   # aba Arquivos: (título, caminho, descrição)
     ("Summons (itens por lote)", LOGS / "summon.jsonl", "Itens recebidos em cada lote de Ryo Summon 10x."),
     ("Itens do summon aprendidos", ROOT / "assets" / "summon_items", "Ícones que o script já reconhece no resultado do summon "
      "(nomes em items.json; os novos ganham nome provisório pela quantidade e cor)."),
+    ("Caminhos aprendidos", ROOT / "rotas.local.json", "Caminhos até as missões que o script aprendeu sozinho (usados pelo "
+     "\"Repetir o estágio selecionado\" para buscar LP na Coleta e voltar). Para esquecer um caminho, apague-o desse arquivo."),
     ("Execuções", LOGS / "stats.jsonl", "Resumo de cada execução: rodadas, vitórias, tempo, destravamentos..."),
 ]
 FEED_WORDS = ("VITÓRIA (", "DERROTA (", "Coleta:", "Iniciado '", "Interrompido", "concluído", "Pausado pela", "Retomado pela", "Parar pedido", "Parei:", "Lote ", "Resumo do summon", "Summon encerrado", "Item NOVO")
@@ -395,9 +397,9 @@ class App:
         lbl(left, "Arquivos e prints", 12, True, bg=BG).grid(row=0, column=0, sticky="w", pady=(0, 6))
         self.file_cards = []
         for i, (title, path, desc) in enumerate(FILES):
-            c = card(left, cursor="hand2"); c.grid(row=i + 1, column=0, sticky="ew", pady=3)
-            a = lbl(c, title, 10, True); a.pack(anchor="w", padx=12, pady=(7, 0))
-            b = lbl(c, "", 9, fg=MUTED); b.pack(anchor="w", padx=12, pady=(0, 7))
+            c = card(left, cursor="hand2"); c.grid(row=i + 1, column=0, sticky="ew", pady=2)   # compacto: 12+ categorias
+            a = lbl(c, title, 10, True); a.pack(anchor="w", padx=12, pady=(5, 0))
+            b = lbl(c, "", 8, fg=MUTED); b.pack(anchor="w", padx=12, pady=(0, 5))
             for w in (c, a, b): w.bind("<Button-1>", lambda e, i=i: self._select_file_cat(i))
             self.file_cards.append((c, a, b))
         flat_button(left, "Abrir a pasta de logs", lambda: self._open(LOGS), "#e9ecef", fg=TEXT).grid(
@@ -467,15 +469,32 @@ class App:
             self._preview_selected()
         else:                   # arquivo de texto: últimas linhas
             self.f_text.grid(row=3, column=0, sticky="nsew", padx=14, pady=(10, 14))
-            self.f_text.config(state="normal"); self.f_text.delete("1.0", "end")
-            if path.exists():
+            self.f_text.config(state="normal", wrap="none"); self.f_text.delete("1.0", "end")
+            if path.name == "rotas.local.json":
+                self.f_text.insert("end", self._routes_text(path)); self.f_text.config(wrap="word")
+            elif path.exists():
                 with open(path, "rb") as fh:
                     fh.seek(max(0, path.stat().st_size - 40000)); data = fh.read().decode("utf-8", "replace")
                 lines = data.splitlines()[1:][-150:]
                 self.f_text.insert("end", "\n".join(self._pretty(path, ln) for ln in lines))
             else:
                 self.f_text.insert("end", "Ainda não existe.")
-            self.f_text.config(state="disabled"); self.f_text.see("end")
+            self.f_text.config(state="disabled"); self.f_text.see("1.0" if path.name == "rotas.local.json" else "end")
+
+    def _routes_text(self, path):
+        try: d = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError): return "Nenhum caminho aprendido ainda."
+        out = []
+        for key, r in d.get("rotas", {}).items():
+            st = r.get("estagio") or []
+            stage = (f"Stage {st[0]} " if st and st[0] else "") + (f"(POW {st[1]})" if len(st) > 1 and st[1] else "")
+            card = r.get("card", "")
+            cut = card[:70] + ("…" if len(card) > 70 else "")
+            when = str(r.get("aprendida", ""))[:16].replace("T", " ")
+            out.append(f"{r.get('titulo', '?')}{'    (último usado)' if d.get('ultima') == key else ''}\n"
+                       f"    Mission  >  aba {r.get('aba', '?')}  >  card \"{cut}\"  >  {stage or 'estágio ?'}\n"
+                       f"    aprendido em {when}")
+        return "\n\n".join(out) or "Nenhum caminho aprendido ainda."
 
     def _pretty(self, path, ln):
         if path.suffix != ".jsonl": return ln

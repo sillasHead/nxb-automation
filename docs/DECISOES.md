@@ -402,3 +402,7 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - Sem corações no Repetir: com rota -> Coleta (aceita LP) -> volta pela rota -> remarca o estágio. Rota impossível -> para.
 - Medido: máximos de chakra e Ryo agora 1.500.000; estoque de LP da Coleta até 140. Ninjutsu Missão de reforço Stage 2 (6♥, POW
   20000): 2 NJ Synth + chakra ×100.000 + Ryo ×100.000.
+- Summon parou à toa no 8º de 100 lotes (2/12 23:36): o OCR do chakra leu ~931 mil com 465 mil na tela -> "subiu -465.532 de
+  15.000" -> "chakra cheio". Agora: leitura do chakra só vale com 2 leituras iguais; "cheio" exige ganho entre 0 e 80% do esperado
+  E chakra >= 90% do máximo; diferença negativa/absurda = leitura incerta (segue).
+- Interface: aba Arquivos > "Caminhos aprendidos" mostra as rotas (rotas.local.json) por escrito; cartões da lista compactados.

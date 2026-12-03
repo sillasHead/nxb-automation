@@ -261,8 +261,21 @@ class App:
     def _build_farm(self):
         t = self.tab_farm
         t.columnconfigure(1, weight=1); t.rowconfigure(0, weight=1)
-        left = tk.Frame(t, bg=BG, width=410); left.grid(row=0, column=0, sticky="nsw", padx=(4, 14), pady=6)
-        left.grid_propagate(False); left.columnconfigure(0, weight=1)
+        # coluna da esquerda ROLÁVEL (fluxos + Iniciar + descrição não cabem em janelas baixas): canvas + barra + roda do mouse
+        outer = tk.Frame(t, bg=BG, width=426); outer.grid(row=0, column=0, sticky="nsw", padx=(4, 10), pady=6)
+        outer.grid_propagate(False); outer.rowconfigure(0, weight=1); outer.columnconfigure(0, weight=1)
+        lc = tk.Canvas(outer, bg=BG, highlightthickness=0, width=410)
+        lsb = ttk.Scrollbar(outer, orient="vertical", command=lc.yview); lc.configure(yscrollcommand=lsb.set)
+        lc.grid(row=0, column=0, sticky="nsew"); lsb.grid(row=0, column=1, sticky="ns")
+        left = tk.Frame(lc, bg=BG, width=405); left.columnconfigure(0, weight=1)
+        lwin = lc.create_window((0, 0), window=left, anchor="nw", width=405)
+        def _fit(e=None):
+            lc.configure(scrollregion=lc.bbox("all"))
+            need = left.winfo_reqheight() > lc.winfo_height()
+            lsb.grid() if need else (lsb.grid_remove(), lc.yview_moveto(0))
+        left.bind("<Configure>", _fit); lc.bind("<Configure>", _fit)
+        self._scrollers = getattr(self, "_scrollers", []) + [(outer, lc, lsb)]
+        self.root.bind_all("<MouseWheel>", self._wheel)
 
         lbl(left, "Escolha o fluxo", 12, True, bg=BG).grid(row=0, column=0, sticky="w", pady=(0, 6))
         self.flow_cards = []
@@ -283,15 +296,21 @@ class App:
                 w.bind("<Button-1>", lambda e, i=i: self._select(i))
             self.flow_cards.append((c, (a, b)))
 
-        d = card(left); d.grid(row=2, column=0, sticky="ew", pady=(12, 0)); d.columnconfigure(0, weight=1)
+        d = card(left); d.grid(row=3, column=0, sticky="ew", pady=(12, 0)); d.columnconfigure(0, weight=1)
         self.desc = lbl(d, "", 10, wraplength=370); self.desc.grid(row=0, column=0, sticky="w", padx=14, pady=(12, 4))
         self.steps_btn = tk.Label(d, text="▸ Ver o caminho de telas", font=(F, 9, "underline"), fg=BLUE, bg=CARD, cursor="hand2")
         self.steps_btn.grid(row=1, column=0, sticky="w", padx=14, pady=(0, 10))
         self.steps_btn.bind("<Button-1>", lambda e: self._toggle_steps())
         self.steps = lbl(d, "", 9, fg=MUTED, wraplength=370); self.steps_open = False
+        # "Repetir": para onde ele vai se o jogo NÃO estiver numa lista de estágios (última missão do caminho aprendido)
+        self.dest = tk.Label(left, text="", font=(F, 9), fg="#1f2328", bg="#eef4fb", justify="left", anchor="w", wraplength=350,
+                             padx=8, pady=6)
 
-        r = card(left); r.grid(row=3, column=0, sticky="ew", pady=(12, 0))
-        top = tk.Frame(r, bg=CARD); top.pack(fill="x", padx=14, pady=(12, 8))
+        r = card(left); r.grid(row=2, column=0, sticky="ew", pady=(12, 0))
+        top = tk.Frame(r, bg=CARD); top.pack(fill="x", padx=14, pady=(12, 8)); self.run_top = top
+        self.dest.destroy()   # recriado DENTRO do cartão de Iniciar (sempre visível; a descrição pode ficar cortada embaixo)
+        self.dest = tk.Label(r, text="", font=(F, 9), fg="#1f2328", bg="#eef4fb", justify="left", anchor="w", wraplength=350,
+                             padx=8, pady=6)
         lbl(top, "Rodadas", 10, True).pack(side="left")
         self.rounds = tk.StringVar()
         self.spin = ttk.Spinbox(top, from_=0, to=9999, width=6, textvariable=self.rounds, font=(F, 10)); self.spin.pack(side="left", padx=8)
@@ -330,9 +349,7 @@ class App:
         win = cv.create_window((0, 0), window=self.items_grid, anchor="nw")
         self.items_grid.bind("<Configure>", lambda e: cv.configure(scrollregion=cv.bbox("all")))
         cv.bind("<Configure>", lambda e: cv.itemconfigure(win, width=e.width))
-        wheel = lambda e: cv.yview_scroll(-1 * (e.delta // 120), "units")
-        self.items_card.bind("<Enter>", lambda e: cv.bind_all("<MouseWheel>", wheel))
-        self.items_card.bind("<Leave>", lambda e: cv.unbind_all("<MouseWheel>"))
+        self._scrollers = getattr(self, "_scrollers", []) + [(self.items_card, cv, isb)]
         self._items_shown = None; self._icons = {}
         lbl(right, "Atividade recente", 11, True, bg=BG).grid(row=3, column=0, sticky="w", pady=(14, 4))
         fc = card(right); fc.grid(row=4, column=0, sticky="nsew")
@@ -355,6 +372,7 @@ class App:
             for w in labels: w.config(bg=bg)
         f = self.selected()
         self.desc.config(text=f["desc"])
+        self._update_dest()
         self.steps.config(text=" → ".join(f["steps"]))
         self.steps_btn.grid() if f["steps"] else self.steps_btn.grid_remove()
         from . import config
@@ -365,6 +383,30 @@ class App:
             self.spin.state(["!disabled"])
             self.rounds.set(str(cfg.get("fluxo", {}).get(f["id"], {}).get("rodadas", cfg.get("farm", {}).get("rodadas", 0))))
         self.prefs["flow"] = f["id"]; self._save_prefs()
+
+    def _wheel(self, e):
+        """Roda do mouse: rola a área rolável que estiver embaixo do cursor (coluna da esquerda, itens ganhos)."""
+        w = self.root.winfo_containing(e.x_root, e.y_root)
+        while w is not None:
+            for area, canvas, bar in getattr(self, "_scrollers", []):
+                if w is area and bar.winfo_ismapped():
+                    canvas.yview_scroll(-1 * (e.delta // 120), "units"); return
+            w = w.master if hasattr(w, "master") else None
+
+    def _update_dest(self):
+        f = self.selected()
+        if not f or f["id"] != "repetir_selecionado":
+            self.dest.pack_forget(); return
+        from . import rotas
+        r = rotas.last()
+        if r and r.get("estagio"):
+            st = r["estagio"]
+            stage = (f"Stage {st[0]} " if st[0] else "") + (f"(POW {st[1]})" if len(st) > 1 and st[1] else "")
+            txt = "Se o jogo não estiver numa lista de estágios, vai para:\n" + f"{r['titulo']} — {stage.strip()}"
+        else:
+            txt = "Abra a lista de estágios da missão e marque o estágio antes de iniciar (ainda não há caminho aprendido)."
+        self.dest.config(text=txt)
+        if not self.dest.winfo_manager(): self.dest.pack(fill="x", padx=14, pady=(12, 0), before=self.run_top)
 
     def _toggle_steps(self):
         """Caminho de telas numa janelinha própria (expandido no painel, empurrava os botões para fora da tela)."""
@@ -705,7 +747,7 @@ class App:
         f["unstick"].config(text=str(s.get("unstick", 0)))
         f["errors"].config(text=str(s.get("errors", 0)))
         summon = st.get("flow") == "summon_ryo"
-        alt = SUMMON_LABELS if summon else {}
+        alt = SUMMON_LABELS if summon else ({"mode": "Missão"} if st.get("flow") == "repetir_selecionado" else {})
         for k, (nl, name) in self.field_names.items():
             if nl.cget("text") != alt.get(k, name): nl.config(text=alt.get(k, name))
         if summon:

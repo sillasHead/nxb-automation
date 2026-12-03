@@ -423,3 +423,6 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   ("D9500") agora reconhecido (rotas.pow_digits).
 - Teste ao vivo do caminho completo: custo 12 lido -> não tocou OK -> Coleta (9 -> 41♥) -> rota de volta (16 s) -> Stage 3
   remarcado. Estoque de LP da Coleta agora vai até 170.
+- Interface (3/12): Repetir mostra no cartão de Iniciar para onde vai se o jogo não estiver numa lista (última missão do caminho
+  aprendido); painel mostra 'Missão' (título · Stage). Coluna da esquerda rolável; Iniciar acima da descrição; roda do mouse
+  rola a área embaixo do cursor (App._wheel).

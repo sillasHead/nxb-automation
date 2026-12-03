@@ -34,10 +34,8 @@ def selected_stage(frame):
     return (st.group(1) if st else txt[-20:], None)
 
 TITLE = "Repetir o estágio selecionado (qualquer missão)"
-DESCRIPTION = ("Abra a lista de estágios de qualquer missão, marque o estágio (borda verde) e inicie (custo em corações: "
-               "config.toml [fluxo.repetir_selecionado]). Confere o estágio marcado antes de cada rodada. Quando os corações "
-               "acabam, APRENDE SOZINHO o caminho até a missão, busca o LP na Coleta e volta ao mesmo estágio "
-               "(caminhos em Arquivos > Caminhos aprendidos).")
+DESCRIPTION = ("Repete o estágio marcado (borda verde) na lista de estágios de qualquer missão. Lê o custo real no botão OK. "
+               "Sem corações, busca o LP na Coleta e volta sozinho ao mesmo estágio.")
 STEPS = ["lista de estágios (estágio marcado por você)", "conferir o estágio marcado", "Próximo", "conferir corações", "OK",
          "batalha (Auto)", "Result (toques)", "repetir",
          "sem corações: aprender o caminho (1ª vez) -> Coleta (LP) -> voltar pelo caminho -> marcar o estágio"]
@@ -100,6 +98,7 @@ class Flow(FarmBase):
             log.info("Estágio marcado: %s (POW %s).", *(cur or ("?", "?")))
             from nxb import rotas
             self._title = rotas.mission_title(ctx.frame)
+            ctx.stats["modo"] = f"{self._title} · Stage {cur[0]}" if cur and cur[0] else (self._title or "—")   # painel
             self._route = rotas.get(self._title) if self._title else None
             if self._route and cur:
                 self._route["estagio"] = list(cur); rotas.put(self._route)

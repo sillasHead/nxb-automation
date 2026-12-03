@@ -490,3 +490,6 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - Dash nas últimas batalhas: ~1,5 s antes do TARGET, consistente; as derrotas por tempo não vinham do dash.
 - (16:28) Servidor instável: depois da "verificação pendente" o OK levava de volta à home e o fluxo ficava em wait_battle_start
   repetindo o erro (3 erros = fluxo encerrado). Agora: esperando a batalha e a tela é home/stage_list/hub há > 10 s -> identify.
+- (18:14) Usuário trocou o fundo da home (de amarelo para céu azul): home não era reconhecida — os templates home_plus1/2 ("+"
+  do coração/gema) incluíam pixels do fundo nos cantos (0,898 < 0,9). Recortados só no miolo do botão (42x40): 1,0 nos dois
+  fundos. Lição: âncora de HUD não pode levar fundo junto. Frame home__pt_fundo_azul no corpus.

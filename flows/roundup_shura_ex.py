@@ -405,7 +405,7 @@ class Flow(Flow):
         return float((green > 0.5).mean())
 
     def _dash_delay(self):
-        """Atraso (s) entre o contador chegar a 0/N e usar o dash, aprendido das batalhas anteriores DESTE fluxo em
+        """Atraso (s) entre o contador chegar a 0/N e usar o dash, aprendido das batalhas anteriores DESTE estágio (qualquer fluxo) em
         logs/battle_events.jsonl: intervalo "0/N -> TARGET do chefe". Ignora batalhas retomadas no meio (0/N nos primeiros 30 s).
         Usa a MEDIANA menos a antecedência; como o intervalo varia (medido: 5,9-11,2 s), há a reserva em _maybe_dash: se o chefe
         aparecer antes, o dash é usado na hora."""
@@ -419,8 +419,8 @@ class Flow(Flow):
                 except ValueError: continue
                 if r.get("ev") == "inicio":
                     fluxo, zero = (r.get("fluxo"), r.get("estagio", r.get("fluxo"))), None
-                elif fluxo != (self.name, self.stage_key):
-                    continue                     # aprendizado separado por fluxo E estágio
+                elif fluxo[1] != self.stage_key:
+                    continue                     # aprendizado separado por MISSÃO/estágio (o mesmo para qualquer fluxo que a jogue)
                 elif r["ev"] == "inimigos" and str(r.get("valor", "")).startswith("0/"):
                     zero = r["t"] if (r["t"] >= 30 and not self._repos_dir()) else None
                 elif r["ev"] == "reposicionado" and self._repos_dir():

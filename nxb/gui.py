@@ -56,8 +56,8 @@ SETTINGS = [
     ("Pode fechar e reabrir o jogo para se recuperar de erros", "erros", "permitir_reiniciar_jogo", bool, None),
     ("Bipe quando parar por algo que precisa de mim", "aviso", "bipe_ao_parar", bool, None),
     ("Farm alternado (Shura EX + Estágio 4)", None, None, "header", None),
-    ("Estoque de LP para passar ao Estágio 4 (máx. 130)", "fluxo.farm_alternado", "estoque_alto", int, (20, 130)),
-    ("Estoque de LP para voltar ao Shura EX", "fluxo.farm_alternado", "estoque_baixo", int, (0, 125)),
+    ("Estoque de LP para passar ao Estágio 4 (teto do estoque: veja na Coleta)", "fluxo.farm_alternado", "estoque_alto", int, (20, 300)),
+    ("Estoque de LP para voltar ao Shura EX", "fluxo.farm_alternado", "estoque_baixo", int, (0, 295)),
     ("Conferir a Coleta a cada N rodadas", "fluxo.farm_alternado", "checar_coleta_a_cada", int, (1, 50)),
     ("Ryo Summon 10x", None, None, "header", None),
     ("Nunca deixar o Ryo abaixo de", "fluxo.summon_ryo", "ryo_minimo", int, (0, 1100000)),
@@ -880,7 +880,20 @@ class App:
         lbl(t, "Configurações", 12, True, bg=BG).pack(anchor="w", padx=4, pady=(6, 0))
         lbl(t, "Valem a partir da próxima rodada (o farm relê a configuração) e ficam gravadas só neste computador "
                "(config.local.toml).", 9, fg=MUTED, bg=BG).pack(anchor="w", padx=4, pady=(0, 8))
-        cols = tk.Frame(t, bg=BG); cols.pack(fill="x", padx=4)
+        # rodapé FIXO (Salvar sempre visível) + cartões numa área rolável
+        foot = tk.Frame(t, bg=BG); foot.pack(side="bottom", fill="x")
+        area = tk.Frame(t, bg=BG); area.pack(fill="both", expand=True)
+        cc = tk.Canvas(area, bg=BG, highlightthickness=0)
+        csb = ttk.Scrollbar(area, orient="vertical", command=cc.yview); cc.configure(yscrollcommand=csb.set)
+        csb.pack(side="right", fill="y"); cc.pack(side="left", fill="both", expand=True)
+        cols = tk.Frame(cc, bg=BG)
+        cwin = cc.create_window((0, 0), window=cols, anchor="nw")
+        def _cfit(e=None):
+            cc.configure(scrollregion=cc.bbox("all")); cc.itemconfigure(cwin, width=cc.winfo_width() - 8)
+            csb.pack(side="right", fill="y", before=cc) if cols.winfo_reqheight() > cc.winfo_height() else csb.pack_forget()
+        cols.bind("<Configure>", _cfit); cc.bind("<Configure>", _cfit)
+        self._scrollers = getattr(self, "_scrollers", []) + [(area, cc, csb)]
+        self.root.bind_all("<MouseWheel>", self._wheel)
         cols.columnconfigure(0, weight=1, uniform="c"); cols.columnconfigure(1, weight=1, uniform="c")
         self.cfg_vars = []
         groups, cur = [], None
@@ -906,12 +919,12 @@ class App:
                     w.grid(row=ri, column=1, sticky="e", padx=14)
                 self.cfg_vars.append((label, sec, key, typ, extra, v))
             tk.Frame(c, bg=CARD, height=8).grid(row=len(items) + 1, column=0)
-        b = tk.Frame(t, bg=BG); b.pack(fill="x", padx=4, pady=(6, 0))
+        b = tk.Frame(foot, bg=BG); b.pack(fill="x", padx=4, pady=(8, 0))
         flat_button(b, "Salvar", self._save_cfg, GREEN, big=True).pack(side="left")
         flat_button(b, "Desfazer alterações", self._fill_cfg, "#e9ecef", fg=TEXT).pack(side="left", padx=8, fill="y")
         flat_button(b, "Configuração avançada (config.toml)", lambda: os.startfile(ROOT / "config.toml"), "#e9ecef",
                     fg=TEXT).pack(side="left", fill="y")
-        self.cfg_msg = lbl(t, "", 10, bg=BG); self.cfg_msg.pack(anchor="w", padx=4, pady=8)
+        self.cfg_msg = lbl(foot, "", 10, bg=BG); self.cfg_msg.pack(anchor="w", padx=4, pady=(4, 6))
         self._fill_cfg()
 
     def _fill_cfg(self):

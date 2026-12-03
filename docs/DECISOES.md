@@ -436,3 +436,4 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   Shura EX) e opção na interface. O dash em si já funcionava no Estágio 4 (tempo aprendido, 5 batalhas). Observado: dash e canto
   estavam DESLIGADOS desde 2/12 16:11 (padrão do GitHub) — o usuário achava que estavam ligados.
 - Interface: inclinação e abertura do zigue-zague por mapa (Shura EX / Estágio 4) na aba Configurações > Dash.
+- Configurações: rodapé fixo (Salvar sempre visível) e cartões roláveis; estoque_alto aceita até 300 (teto subiu para 170).

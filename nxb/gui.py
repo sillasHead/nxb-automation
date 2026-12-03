@@ -38,6 +38,8 @@ SETTINGS = [
     ("Batalha", None, None, "header", None),
     ("Usar a skill de velocidade no início da batalha", "perfil", "usar_skill_inicio", bool, None),
     ("Botão dessa skill", "perfil", "skill_inicio_botao", "choice", ("alta", "meio", "baixa")),
+    ("Destravar se o personagem ficar parado por (s)", "farm", "auto_parado_segundos", int, (3, 60)),
+    ("Destravar se nada progredir na batalha por (s)", "farm", "sem_progresso_segundos", int, (10, 120)),
     ("Dash (experimental)", None, None, "header", None),
     ("Correr para o canto ao limpar os inimigos (Shura EX)", "fluxo.roundup_shura_ex", "dash_reposicionar", "dir", ("desligado", "cima", "baixo", "esquerda", "direita", "cima-direita", "cima-esquerda", "baixo-direita", "baixo-esquerda")),
     ("Usar o dash antes do andar final", "perfil", "usar_dash_final", bool, None),

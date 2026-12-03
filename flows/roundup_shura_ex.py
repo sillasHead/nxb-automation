@@ -606,7 +606,7 @@ class Flow(Flow):
     def state_battle(self, ctx):
         self._battle_seen = True
         if hasattr(self, "_dash_wait"): del self._dash_wait
-        """Acompanha a batalha (amostra a cada 1 s): Auto ligado (a cada 30 s), Auto PARADO (centro sem movimento, medido a cada 3 s),
+        """Acompanha a batalha (amostra a cada 1 s): Auto ligado (a cada 30 s), Auto PARADO (centro sem movimento, medido a cada 1,5 s),
         congelamento, ultimate no andar final e a linha do tempo de eventos (contador de inimigos, barra TARGET)."""
         from nxb.vision import find
         resume = getattr(self, "_resume", False); self._resume = False
@@ -690,7 +690,7 @@ class Flow(Flow):
                 # (mapas sem contador: só o chakra conta; andares longos sem inimigos podem dar falso positivo — destravar é inofensivo)
                 self._event(ctx, "sem_progresso", inimigos=enemies, alvo=sig[2], chakra=chakra)
                 self._unstick(ctx); progress_t = time.monotonic(); last_auto = progress_t
-            if not enemies and now - last_center >= 3.0:
+            if not enemies and now - last_center >= 1.5:      # (era 3 s: destravava só ~12-15 s depois de parar)
                 c = ctx.frame[130:660, 400:1200]
                 if float(cv2.absdiff(c, prev_c).mean()) < 2.0:
                     still_since = still_since or now

@@ -34,8 +34,8 @@ perfil = "naruto_final_showdown"   # personagem/time em uso: escolhe a seção [
 rodadas = 3                      # rodadas por execução (0 = sem limite, até faltar coração ou você parar)
 esperar_coracoes = true          # faltou coração: true = espera recuperar; false = encerra
 aceitar_lp_armazenado = true     # faltou coração (e no fim): aceita o LP guardado em "Coleta de recursos" (grátis)
-sem_progresso_segundos = 30      # se contador de inimigos, barra TARGET, vida do alvo e CHAKRA (barra azul) não mudarem por N s -> destrava
-auto_parado_segundos = 10        # mapas SEM contador: personagens sem se mover no centro da tela por N s -> Manual, direcional, Auto de novo
+sem_progresso_segundos = 20      # se contador de inimigos, barra TARGET, vida do alvo e CHAKRA (barra azul) não mudarem por N s -> destrava
+auto_parado_segundos = 6         # mapas SEM contador: personagens sem se mover no centro da tela por N s -> Manual, direcional, Auto de novo
 # --- SKILL NO INÍCIO DA BATALHA (1x): ex. a skill que dá velocidade
 usar_skill_inicio = true
 skill_inicio_espera_s = 0.5      # espera depois de ligar o Auto (a skill só funciona quando a batalha começou de fato)

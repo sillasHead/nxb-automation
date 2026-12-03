@@ -493,3 +493,6 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - (18:14) Usuário trocou o fundo da home (de amarelo para céu azul): home não era reconhecida — os templates home_plus1/2 ("+"
   do coração/gema) incluíam pixels do fundo nos cantos (0,898 < 0,9). Recortados só no miolo do botão (42x40): 1,0 nos dois
   fundos. Lição: âncora de HUD não pode levar fundo junto. Frame home__pt_fundo_azul no corpus.
+- (18:16) O jogo voltou sozinho à tela de TÍTULO durante o farm alternado (indo à missão) e go_home não sabia sair dela
+  ("Não sei voltar à tela inicial a partir de 'title'", 3 erros -> falha). Agora go_home, em title/title_retry/notice/
+  login_bonus/defense_results, roda o fluxo start (Touch Start + popups; Log out segue proibido) e continua. Testado ao vivo.

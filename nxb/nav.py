@@ -16,6 +16,12 @@ def go_home(ctx, max_steps: int = 5):
         if scr == "home":
             return
         f = ctx.frame
+        if scr in ("title", "title_retry", "notice", "login_bonus", "defense_results"):
+            # 3/12: o jogo voltou sozinho à tela de título no meio do farm: abre de novo (Touch Start, popups) até a home.
+            log.warning("Tela '%s' (o jogo voltou ao início): abrindo o jogo até a tela inicial.", scr)
+            from flows.start import Flow as StartFlow
+            StartFlow().run(ctx)
+            continue
         from .screens import SCREENS
         if scr and scr != "menu_open" and SCREENS.get(scr) and SCREENS[scr].close:   # popup conhecido (ex.: sem tentativas): fecha
             m = find(f, SCREENS[scr].close, 0.85)

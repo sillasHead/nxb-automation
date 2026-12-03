@@ -408,3 +408,6 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - Interface: aba Arquivos > "Caminhos aprendidos" mostra as rotas (rotas.local.json) por escrito; cartões da lista compactados.
 - Caminhos aprendidos: geridos na própria interface (um bloco por caminho + botão Esquecer com confirmação).
 - Itens ganhos: área com barra de rolagem (e roda do mouse); ocupa 2/3 da altura livre, a Atividade recente 1/3.
+- Summon mais rápido (3/12): resultado -> Invoque novamente levava ~5-6 s por OCR repetido (Ryo 1,1 s; chakra 4x 0,8 s;
+  identify 0,5 s por espera). Agora: Ryo vem da confirmação (conferido), chakra 1 leitura por lote (2 só perto do máximo),
+  esperas por tela via screens.is_screen (~20 ms); identify completo continua antes de cada toque que gasta.

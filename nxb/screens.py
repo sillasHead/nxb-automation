@@ -187,6 +187,13 @@ def _hits(s: Screen, frame) -> int:
     return best
 
 
+def is_screen(frame, name) -> bool:
+    """Só as âncoras DESTA tela (~20 ms; identify testa todas, ~0,5 s). Para ESPERAR por uma tela; antes de um toque que gasta,
+    use identify (popups por cima têm prioridade lá)."""
+    s = SCREENS[name]
+    return _hits(s, frame) >= (s.min_match or len(s.anchors))
+
+
 def identify(frame) -> str | None:
     """Primeira tela cujas âncoras batem. Se uma tela bate PARCIALMENTE (≥ metade, mas não o suficiente),
     suspeita-se de mudança de UI (atualização do jogo): registra screenshot em logs/drift/ (no máx. 1x/min por tela)."""

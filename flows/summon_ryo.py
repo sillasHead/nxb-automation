@@ -14,6 +14,7 @@ from nxb.nav import go_home
 from nxb.recovery import Unrecoverable
 from nxb.summon_items import Library, SLOTS
 from nxb.vision import find, find_any
+from nxb.screens import is_screen
 
 log = logging.getLogger("nxb")
 
@@ -67,8 +68,13 @@ class Flow(Flow):
         return v
 
     def _chakra(self, ctx):
-        a = _chakra_num(ctx.snap()); ctx.control.sleep(0.4); b = _chakra_num(ctx.snap())
-        return (a if a == b else None), config.flow_get(self.name, "chakra_maximo", 1500000)   # 2 leituras iguais ou nada
+        """Chakra do HUD (OCR ~0,8 s). Longe do máximo, 1 leitura basta; perto dele (onde a decisão importa), exige 2 iguais."""
+        mx = config.flow_get(self.name, "chakra_maximo", 1500000)
+        a = _chakra_num(ctx.snap())
+        if a is not None and a >= mx * 0.9:
+            ctx.control.sleep(0.3); b = _chakra_num(ctx.snap())
+            a = a if a == b else None
+        return a, mx
 
     def _want_more(self, ctx) -> bool:
         """Pode pagar mais um lote? (limite de lotes, Ryo mínimo, chakra perto do máximo)."""
@@ -76,14 +82,18 @@ class Flow(Flow):
             self.max_batches = config.flow_get(self.name, "rodadas", 1)
         if self.max_batches and self.batches >= self.max_batches:
             self.stop_reason = f"{self.batches} lote(s) feitos, como pedido"; return False
-        ryo = self._ryo(ctx)
+        # saldo de Ryo: o da confirmação (lido e conferido: caiu exatamente o custo) evita ~1 s de OCR por lote
+        ryo = self._ryo_known if getattr(self, "_ryo_known", None) is not None else self._ryo(ctx)
+        ctx.stats["ryo"] = ryo
         minimo = config.flow_get(self.name, "ryo_minimo", 0)
         if ryo is None:
             raise RuntimeError("Não consegui ler o saldo de Ryo no topo da tela.")
         if ryo - COST < minimo:
             self.stop_reason = f"Ryo insuficiente ({ryo:,} − {COST:,} < mínimo {minimo:,})".replace(",", "."); return False
         if config.flow_get(self.name, "parar_com_chakra_cheio", True):
-            ch, mx = self._chakra(ctx)
+            fresh = getattr(self, "_ch_fresh", None)           # leitura feita agora há pouco na tela de resultado
+            ch, mx = (fresh, config.flow_get(self.name, "chakra_maximo", 1500000)) if fresh is not None else self._chakra(ctx)
+            self._ch_fresh = None
             if ch is not None: ctx.stats["chakra"] = ch
             self._ch_before = ch
             if ch is not None and mx and ch > mx * 1.01 and not getattr(self, "_warned_max", False):
@@ -203,7 +213,7 @@ class Flow(Flow):
             raise RuntimeError("Botão Sim não encontrado na confirmação.")
         ctx.allow = {"ryo"}
         try:
-            ok = ctx.click_and_confirm(*sim.center, lambda c: c.screen() != "summon_confirm", timeout=6)
+            ok = ctx.click_and_confirm(*sim.center, lambda c: not is_screen(c.snap(), "summon_confirm"), timeout=6)
         finally:
             ctx.allow = set()
         if not ok:
@@ -216,6 +226,8 @@ class Flow(Flow):
         ctx.stats.inc("rounds_started"); ctx.stats["lotes"] = self.batches
         ctx.stats["ryo_gasto"] = ctx.stats.get("ryo_gasto", 0) + COST
         if after is not None: ctx.stats["ryo"] = after
+        known = getattr(self, "_ryo_known", None)
+        self._ryo_known = after if after is not None else (known - COST if known is not None else None)
         log.info("Lote %d pago: %s Ryo (saldo %s -> %s).", self.batches, f"{COST:,}".replace(",", "."), before, after)
 
     def _close_confirm(self, ctx):
@@ -230,9 +242,9 @@ class Flow(Flow):
     def state_wait_result(self, ctx):
         end = time.monotonic() + 45
         while time.monotonic() < end:
-            if ctx.screen() == "summon_result":
+            if is_screen(ctx.snap(), "summon_result"):
                 return "result"
-            ctx.control.sleep(0.7)
+            ctx.control.sleep(0.4)
         raise RuntimeError("O resultado do summon não apareceu em 45 s.")
 
     def _stable_grid(self, ctx):
@@ -242,7 +254,7 @@ class Flow(Flow):
             g = ctx.snap()[y:y + h, x:x + w].copy()
             if prev is not None and float(cv2.absdiff(g, prev).mean()) < 1.0:
                 return ctx.frame
-            prev = g; ctx.control.sleep(0.6)
+            prev = g; ctx.control.sleep(0.3)
         return ctx.frame
 
     def state_result(self, ctx):
@@ -256,9 +268,9 @@ class Flow(Flow):
                 tot[it["nome"]] = tot.get(it["nome"], 0) + q; lote[it["nome"]] = lote.get(it["nome"], 0) + q
             exp = lote.get("Chakra", 0); before = getattr(self, "_ch_before", None)
             if exp and before is not None and config.flow_get(self.name, "parar_com_chakra_cheio", True):
-                now = _chakra_num(ctx.snap()); ctx.control.sleep(0.4); now2 = _chakra_num(ctx.snap())
-                mx = config.flow_get(self.name, "chakra_maximo", 1500000)
-                delta = (now - before) if now is not None and now == now2 else None
+                now, mx = self._chakra(ctx); now2 = now
+                self._ch_fresh = now                       # reaproveitada pelo _want_more logo abaixo
+                delta = (now - before) if now is not None else None
                 # O OCR do chakra às vezes erra feio (2/12: leu ~931 mil com 465 mil na tela -> "subiu -465.532" e parou à toa).
                 # Só conclui "cheio" com 2 leituras iguais, ganho entre 0 e 80% do esperado E chakra perto do máximo.
                 if delta is not None and 0 <= delta < exp * 0.8 and now >= mx * 0.9:
@@ -273,7 +285,7 @@ class Flow(Flow):
                                      "ryo": ctx.stats.get("ryo")}, ensure_ascii=False) + "\n")
         else:
             log.info("Resultado de summon já na tela (não pago por esta execução): não conto, só fecho.")
-        if not self.stop_reason and self._want_more(ctx) and ctx.screen() == "summon_result":
+        if not self.stop_reason and self._want_more(ctx) and is_screen(ctx.snap(), "summon_result"):
             return "again"
         return "ok"
 
@@ -285,12 +297,15 @@ class Flow(Flow):
             raise RuntimeError("'Invoque novamente' sem o custo em moeda 10000: não toquei.")
         ctx.allow = {"ryo"}
         try:
-            ok = ctx.click_and_confirm(cost.x + cost.w // 2, cost.y - 12, lambda c: c.screen() != "summon_result", timeout=6)
+            ok = ctx.click_and_confirm(cost.x + cost.w // 2, cost.y - 12,
+                                       lambda c: not is_screen(c.snap(), "summon_result"), timeout=6)
         finally:
             ctx.allow = set()
         if not ok:
             raise RuntimeError("'Invoque novamente' não respondeu.")
-        ctx.control.sleep(0.8)
+        end = time.monotonic() + 2.5                    # a confirmação costuma abrir na hora
+        while time.monotonic() < end and not is_screen(ctx.snap(), "summon_confirm"):
+            ctx.control.sleep(0.2)
         scr = ctx.screen()
         if scr == "summon_confirm":
             return "confirm"

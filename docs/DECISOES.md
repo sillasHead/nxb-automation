@@ -406,3 +406,4 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   15.000" -> "chakra cheio". Agora: leitura do chakra só vale com 2 leituras iguais; "cheio" exige ganho entre 0 e 80% do esperado
   E chakra >= 90% do máximo; diferença negativa/absurda = leitura incerta (segue).
 - Interface: aba Arquivos > "Caminhos aprendidos" mostra as rotas (rotas.local.json) por escrito; cartões da lista compactados.
+- Caminhos aprendidos: geridos na própria interface (um bloco por caminho + botão Esquecer com confirmação).

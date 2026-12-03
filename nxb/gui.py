@@ -177,7 +177,7 @@ FILES = [   # aba Arquivos: (título, caminho, descrição)
     ("Itens do summon aprendidos", ROOT / "assets" / "summon_items", "Ícones que o script já reconhece no resultado do summon "
      "(nomes em items.json; os novos ganham nome provisório pela quantidade e cor)."),
     ("Caminhos aprendidos", ROOT / "rotas.local.json", "Caminhos até as missões que o script aprendeu sozinho (usados pelo "
-     "\"Repetir o estágio selecionado\" para buscar LP na Coleta e voltar). Para esquecer um caminho, apague-o desse arquivo."),
+     "\"Repetir o estágio selecionado\" para buscar LP na Coleta e voltar). \"Esquecer\" apaga um caminho (ele é reaprendido quando precisar)."),
     ("Execuções", LOGS / "stats.jsonl", "Resumo de cada execução: rodadas, vitórias, tempo, destravamentos..."),
 ]
 FEED_WORDS = ("VITÓRIA (", "DERROTA (", "Coleta:", "Iniciado '", "Interrompido", "concluído", "Pausado pela", "Retomado pela", "Parar pedido", "Parei:", "Lote ", "Resumo do summon", "Summon encerrado", "Item NOVO")
@@ -420,6 +420,7 @@ class App:
         self.f_list.bind("<Double-Button-1>", lambda e: self._open_selected())
         self.f_prev_img = tk.Label(right, bg=CARD); self.f_prev_txt = lbl(right, "", 9, fg=MUTED, wraplength=640)
         self.f_text = ScrolledText(right, font=("Consolas", 9), wrap="none", relief="flat", bg="#fafbfc", height=10, highlightthickness=0)
+        self.f_routes = tk.Frame(right, bg=CARD)   # "Caminhos aprendidos": um bloco por caminho, com botão Esquecer
         self.f_cat = 0; self.f_files = []; self._img = None
         self._select_file_cat(0)
 
@@ -451,7 +452,11 @@ class App:
         title, path, desc = FILES[i]
         self.f_title.config(text=title); self.f_desc.config(text=desc)
         self.f_open.config(text="Abrir a pasta" if path.suffix == "" else "Abrir o arquivo", command=lambda: self._open(path))
-        for w in (self.f_list, self.f_sb, self.f_prev_img, self.f_prev_txt, self.f_text): w.grid_remove()
+        for w in (self.f_list, self.f_sb, self.f_prev_img, self.f_prev_txt, self.f_text, self.f_routes): w.grid_remove()
+        self.f_open.grid()
+        if path.name == "rotas.local.json":       # caminhos: mostrados e geridos aqui mesmo (sem abrir o arquivo)
+            self.f_open.grid_remove(); self.f_list.master.rowconfigure(3, weight=1); self.f_list.master.rowconfigure(5, weight=0)
+            self._show_routes(); return
         r = self.f_list.master; folder = path.suffix == ""
         r.rowconfigure(3, weight=0 if folder else 1); r.rowconfigure(5, weight=1 if folder else 0)
         try: info, files = self._cat_info(path)
@@ -470,31 +475,50 @@ class App:
         else:                   # arquivo de texto: últimas linhas
             self.f_text.grid(row=3, column=0, sticky="nsew", padx=14, pady=(10, 14))
             self.f_text.config(state="normal", wrap="none"); self.f_text.delete("1.0", "end")
-            if path.name == "rotas.local.json":
-                self.f_text.insert("end", self._routes_text(path)); self.f_text.config(wrap="word")
-            elif path.exists():
+            if path.exists():
                 with open(path, "rb") as fh:
                     fh.seek(max(0, path.stat().st_size - 40000)); data = fh.read().decode("utf-8", "replace")
                 lines = data.splitlines()[1:][-150:]
                 self.f_text.insert("end", "\n".join(self._pretty(path, ln) for ln in lines))
             else:
                 self.f_text.insert("end", "Ainda não existe.")
-            self.f_text.config(state="disabled"); self.f_text.see("1.0" if path.name == "rotas.local.json" else "end")
+            self.f_text.config(state="disabled"); self.f_text.see("end")
 
-    def _routes_text(self, path):
-        try: d = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError): return "Nenhum caminho aprendido ainda."
-        out = []
-        for key, r in d.get("rotas", {}).items():
+    def _show_routes(self):
+        """Caminhos aprendidos (rotas.local.json): um bloco por caminho, por escrito, com botão Esquecer."""
+        from . import rotas
+        fr = self.f_routes
+        for w in fr.winfo_children(): w.destroy()
+        fr.grid(row=3, column=0, sticky="nsew", padx=14, pady=(10, 14)); fr.columnconfigure(0, weight=1)
+        d = rotas.load()
+        if not d.get("rotas"):
+            lbl(fr, "Nenhum caminho aprendido ainda. O \"Repetir o estágio selecionado\" aprende sozinho o caminho da missão "
+                    "na primeira vez que precisar buscar LP na Coleta.", 10, fg=MUTED, wraplength=640).grid(sticky="w")
+            return
+        for i, (key, r) in enumerate(d["rotas"].items()):
+            box = tk.Frame(fr, bg="#fafbfc", highlightthickness=1, highlightbackground=BORDER)
+            box.grid(row=i, column=0, sticky="ew", pady=(0, 8)); box.columnconfigure(0, weight=1)
             st = r.get("estagio") or []
-            stage = (f"Stage {st[0]} " if st and st[0] else "") + (f"(POW {st[1]})" if len(st) > 1 and st[1] else "")
-            card = r.get("card", "")
-            cut = card[:70] + ("…" if len(card) > 70 else "")
+            stage = ((f"Stage {st[0]} " if st and st[0] else "") + (f"(POW {st[1]})" if len(st) > 1 and st[1] else "")) or "estágio ?"
+            card_txt = r.get("card", "")
+            card_txt = card_txt[:60] + ("…" if len(card_txt) > 60 else "")
             when = str(r.get("aprendida", ""))[:16].replace("T", " ")
-            out.append(f"{r.get('titulo', '?')}{'    (último usado)' if d.get('ultima') == key else ''}\n"
-                       f"    Mission  >  aba {r.get('aba', '?')}  >  card \"{cut}\"  >  {stage or 'estágio ?'}\n"
-                       f"    aprendido em {when}")
-        return "\n\n".join(out) or "Nenhum caminho aprendido ainda."
+            top = r.get("titulo", "?") + ("   (último usado)" if d.get("ultima") == key else "")
+            lbl(box, top, 10, True, bg="#fafbfc").grid(row=0, column=0, sticky="w", padx=12, pady=(8, 0))
+            lbl(box, f"Mission  ›  aba {r.get('aba', '?')}  ›  card \"{card_txt}\"  ›  {stage}", 9, bg="#fafbfc",
+                wraplength=600).grid(row=1, column=0, sticky="w", padx=12)
+            lbl(box, f"aprendido em {when}", 8, fg=MUTED, bg="#fafbfc").grid(row=2, column=0, sticky="w", padx=12, pady=(0, 8))
+            flat_button(box, "Esquecer", lambda k=key, t=r.get("titulo", "?"): self._forget_route(k, t), "#e9ecef",
+                        fg=RED).grid(row=0, column=1, rowspan=3, padx=12)
+
+    def _forget_route(self, key, title):
+        if not messagebox.askyesno("NxB", f"Esquecer o caminho até \"{title}\"?\n\nSe precisar dele de novo, o script aprende "
+                                          "sozinho na próxima vez."):
+            return
+        from . import rotas
+        d = rotas.load(); d.get("rotas", {}).pop(key, None)
+        if d.get("ultima") == key: d["ultima"] = None
+        rotas.save(d); self._show_routes()
 
     def _pretty(self, path, ln):
         if path.suffix != ".jsonl": return ln

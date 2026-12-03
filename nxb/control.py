@@ -15,11 +15,17 @@ class Stopped(Exception):
     pass
 
 
+class Resumed(Exception):
+    """Retomado depois de uma pausa: a tela pode ter mudado enquanto o script esperava (o jogo segue sozinho). O Flow recomeça
+    pelo estado inicial, que decide pela tela atual (mesmo tratamento de quando o usuário mexe no BlueStacks)."""
+
+
 class Control:
     def __init__(self, hotkeys: bool = True, file_commands: bool = False):
         self.stop_ev = threading.Event()
         self.run_ev = threading.Event(); self.run_ev.set()   # limpo = pausado
         self._tid = None
+        self.raise_on_resume = False      # ligado pelo Flow.run: retomar de pausa -> Resumed
         if hotkeys:
             threading.Thread(target=self._hotkey_loop, daemon=True, name="hotkeys").start()
         if file_commands:
@@ -41,11 +47,16 @@ class Control:
 
     def checkpoint(self):
         """Chamado em todo ponto de espera: bloqueia se pausado, levanta Stopped se parado."""
+        import time as _t
+        t0 = _t.monotonic(); blocked = False
         while not self.run_ev.wait(0.2):
+            blocked = True
             if self.stop_ev.is_set():
                 break
         if self.stop_ev.is_set():
             raise Stopped()
+        if blocked and self.raise_on_resume and _t.monotonic() - t0 > 2.0:
+            raise Resumed()
 
     def sleep(self, secs: float):
         if self.stop_ev.wait(secs):

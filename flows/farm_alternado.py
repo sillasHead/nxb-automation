@@ -1,5 +1,5 @@
 """Farm ALTERNADO da Roundup Mission: Shura EX (3♥, rende mais por coração) + Estágio 4 (20♥, rende mais por hora).
-Regra: o LP ARMAZENADO (Coleta de recursos) não pode chegar ao teto (130), senão o LP que entra (1/min) é perdido.
+Regra: o LP ARMAZENADO (Coleta de recursos) não pode chegar ao teto (130 -> 170, sobe com o nível), senão o LP que entra (1/min) é perdido.
   - estoque >= estoque_alto  -> modo Estágio 4 (esvazia o estoque rápido, ~720♥/h)
   - estoque <= estoque_baixo -> modo Shura EX (acompanha a entrada de corações, ~70♥/h)
   - a Coleta é conferida a cada `checar_coleta_a_cada` rodadas (o estoque sobe no máximo 1/min).
@@ -16,7 +16,7 @@ from flows import roundup_estagio4 as E4
 log = logging.getLogger("nxb")
 
 TITLE = "Farm alternado — Shura EX + Estágio 4 (máximo do item)"
-DESCRIPTION = ("Usa o Estágio 4 (20♥) para gastar o estoque de LP antes que ele encha (130) e o Shura EX (3♥) no resto do tempo. "
+DESCRIPTION = ("Usa o Estágio 4 (20♥) para gastar o estoque de LP antes que ele encha (teto da Coleta) e o Shura EX (3♥) no resto do tempo. "
                "Limites em config.toml [fluxo.farm_alternado].")
 STEPS = ["Coleta: ler estoque de LP", "estoque alto? -> Estágio 4 / baixo? -> Shura EX", "Roundup Mission", "estágio do modo",
          "Próximo", "OK", "batalha (Auto)", "Result (lê o drop)", "a cada N rodadas: Coleta de novo", "repetir"]
@@ -34,12 +34,19 @@ def read_stored_lp(ctx):
     band = f[685:700, 462:712].astype(int)
     orange = ((band[:, :, 2] > 200) & (band[:, :, 1] > 90) & (band[:, :, 1] < 200) & (band[:, :, 0] < 90)).mean(axis=0)
     bar = float((orange > 0.5).mean())
+    global _CAP
+    c = re.search(r"/\s*(\d{3})", t)                   # o TETO ("/170") sai legível mesmo quando o número da frente embaralha
+    if c and 100 <= int(c.group(1)) <= 999:
+        _CAP = int(c.group(1))                          # o teto sobe com o nível da conta (130 -> 140 -> 170, medido)
     m = re.search(r"(\d+)\s*/\s*(\d{3})", t)
     if m:
         val, cap = int(m.group(1)), int(m.group(2))
         if val <= cap and abs(val - bar * cap) <= 0.15 * cap:
             return val, cap
-    return (round(bar * 130), 130) if bar > 0 else (None, None)
+    return (round(bar * _CAP), _CAP) if bar > 0 else (None, None)
+
+
+_CAP = 170   # último teto lido na Coleta (padrão até a 1ª leitura)
 
 
 class Flow(ShuraFlow):

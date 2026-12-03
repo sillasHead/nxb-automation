@@ -437,3 +437,14 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   estavam DESLIGADOS desde 2/12 16:11 (padrão do GitHub) — o usuário achava que estavam ligados.
 - Interface: inclinação e abertura do zigue-zague por mapa (Shura EX / Estágio 4) na aba Configurações > Dash.
 - Configurações: rodapé fixo (Salvar sempre visível) e cartões roláveis; estoque_alto aceita até 300 (teto subiu para 170).
+
+## Sessão 25 — revisão do farm alternado com canto/dash no Estágio 4 (3/12 madrugada)
+- Estágio 4 com canto "cima" + dash: 14 vitórias seguidas (canto em ~7,7 s, dash ~3,4 s depois). Coleta: aceita LP sempre que os
+  corações acabam; estoque esvaziou 90 -> 56 -> 21 -> 0 e voltou ao Shura EX. OK.
+- Estoque lido pela barra laranja usava teto FIXO 130 (agora 170): lia valores menores ("1/130"). Agora o teto vem do texto
+  "/170" (legível mesmo com o número da frente embaralhado) e fica guardado; padrão 170.
+- Pausa longa durante o fim da batalha (usuário, 61 s): o jogo seguiu sozinho e a espera do script estourou ("Fim de batalha não
+  reconhecido"). Agora: retomar de pausa > 2 s -> control.Resumed -> o Flow recomeça pelo estado inicial (reconhece a tela).
+- Preso no Result (o HD-Player ignorava os toques em "Touch"; um toque com wake resolveu na hora). Ctx.click: toque repetido no
+  mesmo lugar (±40 px) sem a tela mudar -> Pointer.wake antes (stats "wakes").
+- "Dash aprendido de 0 batalhas" no Shura EX dentro do alternado: o processo era anterior ao aprendizado compartilhado por missão.

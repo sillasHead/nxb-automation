@@ -2,12 +2,12 @@
 
 Um Flow é um conjunto de estados: cada estado é um método `state_<nome>(ctx)` que devolve o nome do próximo
 estado (ou None para encerrar). O runner cuida de pausa/parada, erros, logs, estatísticas e screenshot de falha."""
-import json, logging, time
+import json, logging, sys, time
 from datetime import datetime
 from pathlib import Path
 import cv2
 from .capture import Capture, CaptureError
-from .control import Control, Stopped
+from .control import Control, Stopped, Resumed
 from .inputs import Pointer
 from .safety import PremiumGate, PremiumBlocked
 from .vision import find, changed, Match
@@ -128,6 +128,14 @@ class Ctx:
         self.control.checkpoint()
         self._yield_to_user()
         self._check_forbidden(x, y)
+        # Toque repetido no MESMO lugar sem a tela ter mudado = o HD-Player pode estar ignorando os toques (visto 3/12: preso no
+        # Result tocando "Touch" a cada 2,5 s; um toque com "acordar" resolveu na hora). Acorda antes de tocar de novo.
+        small = cv2.resize(self.frame, (160, 90)) if self.frame is not None else None
+        last = getattr(self, "_last_tap", None)
+        if last and small is not None and abs(last[0] - x) < 40 and abs(last[1] - y) < 40 \
+                and float(cv2.absdiff(small, last[2]).mean()) < 3.0:
+            self.ptr.wake(); self.stats.inc("wakes")
+        self._last_tap = (x, y, small) if small is not None else None
         self.ptr.click(x, y)
         self.stats.inc("clicks")
 
@@ -232,6 +240,7 @@ class Flow:
 
     def run(self, ctx: Ctx):
         state, errors = self.start, 0
+        ctx.control.raise_on_resume = True
         while state:
             ctx.control.checkpoint()
             # Popups que podem surgir a QUALQUER momento (ex.: verificação pendente): tratados antes de qualquer etapa.
@@ -250,7 +259,9 @@ class Flow:
                 errors = 0
             except (Stopped, PremiumBlocked, WindowNotFound, ForbiddenClick, GameFrozen):
                 raise
-            except UserInterfered:
+            except (UserInterfered, Resumed):
+                if isinstance(sys.exc_info()[1], Resumed):
+                    log.info("Retomado depois de pausa: reconhecendo a tela de novo (o jogo pode ter mudado de tela).")
                 state = self.start; errors = 0
                 continue
             except GameLeft as e:

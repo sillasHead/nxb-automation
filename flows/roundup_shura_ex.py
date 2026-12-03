@@ -116,7 +116,7 @@ def _read_hearts(ctx):
 class Flow(Flow):
     name = "roundup_shura_ex"
     start = "identify"
-    interrupts = {"battle_verification": "close_verification", "battle_error": "server_error",
+    interrupts = {"battle_verification": "close_verification", "battle_error": "server_error", "battle_recovered": "battle_recovered",
                   "mission_no_attempts": "no_attempts", "not_enough_lp": "lp_short"}
     user_selects_stage = False
     tickets_ok = False          # estágios pagos com bilhete: só o "Repetir o estágio selecionado" gasta
@@ -154,6 +154,8 @@ class Flow(Flow):
             return "fame"
         if scr == "fame_levelup":
             return "fame_levelup"
+        if scr == "battle_recovered":
+            return "battle_recovered"
         return {"battle_error": "server_error", "battle": "battle", "result": "result", "squad_select": "squad", "stage_list": "stage",
                 "loading": "wait_transition", None: "wait_transition"}.get(scr, "to_roundup")
 
@@ -173,6 +175,15 @@ class Flow(Flow):
         ctx.stats.inc("level_ups"); ctx.failure_shot("level_up", sub="resultados")
         log.info("LEVEL UP! (corações restaurados e máximo aumentado)")
         ctx.click_and_confirm(800, 860, lambda c: c.screen() != "level_up", timeout=4)
+        ctx.control.sleep(1.5)
+        return "identify"
+
+    def state_battle_recovered(self, ctx):
+        """"Battle recovery complete": o servidor aplicou o resultado da batalha pendente (depois da verificação). Só fecha no OK."""
+        ctx.stats.inc("batalha_recuperada"); ctx.failure_shot("batalha_recuperada", sub="resultados")
+        log.info("Servidor confirmou o resultado da batalha pendente ('Battle recovery complete'): OK.")
+        m = ctx.find("recovered_ok", 0.85, (620, 660, 360, 110))
+        ctx.click_and_confirm(*(m.center if m else (800, 710)), lambda c: c.screen() != "battle_recovered", timeout=5)
         ctx.control.sleep(1.5)
         return "identify"
 

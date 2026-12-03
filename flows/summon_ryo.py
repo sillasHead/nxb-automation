@@ -120,7 +120,7 @@ class Flow(Flow):
         if scr == "home":
             return "to_summon"
         if scr in ("title", "title_retry", "notice", "login_bonus", "defense_results", "recover_lp", "shop", "menu_open",
-                   "collecting", "level_up", "fame", "fame_levelup", "battle_verification"):
+                   "collecting", "level_up", "fame", "fame_levelup", "battle_verification", "battle_recovered"):
             return "boot"
         if scr in (None, "loading"):
             return "wait_transition"

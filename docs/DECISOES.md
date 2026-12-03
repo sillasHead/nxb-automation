@@ -500,3 +500,7 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   próxima conferência (5 rodadas), gastando o estoque abaixo do estoque_baixo. Agora `_after_accept` (gancho do
   _accept_stored_lp, ainda na Coleta) relê o estoque e decide o modo na hora. A Coleta ganhou a linha "Azul LP Cristal" e o
   teto foi a 180: read_stored_lp continua certo (20/180 no print).
+- (3/12 20:12) Tela nova "Battle recovery complete" (`battle_recovered`): "Your account has been updated with the results confirmed
+  by the server." + OK (texto em inglês mesmo com o jogo em PT). Sequência vista: desistência -> verificação pendente -> "Tentar
+  novamente" -> popup sumiu 15 s -> ESTE aviso sobre a home. Só informa: fecha no OK (âncoras recovered_title + recovered_ok; o X é
+  o mesmo da verificação). Antes: tela desconhecida -> recuperação -> o alternado PAROU. Testado ao vivo (fechou e voltou à home).

@@ -28,7 +28,7 @@ class Flow(Flow):
             return "touch_start"
         if scr == "loading":
             return "wait_loading"
-        if scr in ("mission_hub", "stage_list", "squad_select", "menu_open", "collecting", "shop"):
+        if scr in ("mission_hub", "stage_list", "squad_select", "menu_open", "collecting", "shop", "summon", "summon_ryo", "summon_result"):
             return "go_home"
         if scr == "battle":
             return "wait_battle"

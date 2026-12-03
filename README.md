@@ -20,6 +20,10 @@ un.bat` (ou dê dois cliques nos arquivos pelo Explorer).
   A aba **Configurações** muda as opções principais (grava no `config.local.toml`, vale a partir da próxima rodada).
   Pode fechar a interface: o farm continua rodando; ao abrir de novo, ela mostra o farm em andamento. Barra vermelha
   "PRECISA DE VOCÊ" = o script parou por algo que exige você (o motivo aparece nela e no log).
+- Fluxo **Ryo Summon 10x**: faz Summon > Outro > Ryo Summon > 10x (10.000 Ryo por lote) quantas vezes você pedir em
+  **Rodadas** (= lotes) e mostra quanto ganhou de cada item. Gasta só Ryo, nunca gemas vermelhas. Para sozinho se o Ryo não der
+  (ou ficar abaixo do mínimo que você escolher) e se o chakra for passar do máximo. Itens que ele nunca viu são aprendidos na
+  hora com um nome provisório ("Material nv.3 vermelho"); dá para renomear em `assets/summon_items/items.json`.
 - **`run.bat`** (dois cliques) — **menu no terminal** (alternativa): escolha o fluxo com as setas ↑/↓ e Enter.
 - `run.bat doctor` — confere se tudo está ok.
 - `run.bat start` — leva o jogo até a tela inicial.

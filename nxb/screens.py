@@ -95,6 +95,25 @@ SCREENS: dict[str, Screen] = {
     # LOJA (aberta pelo "+" da gema): compra de shinobite/itens. TODO o conteúdo é proibido; sair só pela seta/menu.
     "shop": Screen("shop", anchors=[("shop_shinobite_item", (0, 200, 460, 200), 0.85), ("pt/shop_tipos", (0, 130, 460, 90), 0.85)],
                    forbidden=[(0, 110, 1600, 790)]),
+    # ---------- SUMMON (cuidado: abre num banner PREMIUM cujo "10x" custa 500 gemas vermelhas, no MESMO lugar do 10x de Ryo)
+    # Confirmação "Ryo Invoque." / "Usar Ryo para chamar?" (Ryo antes -> depois, ícones de moeda): [Não] [Sim]. Sim GASTA Ryo.
+    "summon_confirm": Screen("summon_confirm", anchors=[("pt/summon_confirm_title", (560, 110, 480, 100), 0.85),
+                                                        ("pt/summon_confirm_q", (560, 310, 480, 100), 0.85),
+                                                        ("summon_coin", (440, 450, 160, 120), 0.85)],
+                             close="summon_confirm_close", forbidden=[(905, 630, 255, 115, "ryo")]),
+    # Resultado do Ryo Summon 10x: 10 itens (2x5), [OK] e [Invoque novamente (moeda 10000)] — este GASTA Ryo (abre a confirmação?).
+    "summon_result": Screen("summon_result", anchors=[("summon_result_ok", (470, 730, 300, 140), 0.85),
+                                                      ("pt/summon_again", (860, 750, 280, 60), 0.85),
+                                                      ("summon_again_cost", (870, 780, 250, 70), 0.85)],
+                            forbidden=[(870, 750, 240, 100, "ryo")]),
+    # Ryo Summon (aba "Outro" ativa + título "Ryo Summon" + custo do 10x com MOEDA). 1x nunca; 10x só com allow {"ryo"}.
+    "summon_ryo": Screen("summon_ryo", anchors=[("summon_ryo_title", (262, 160, 300, 75), 0.85),
+                                                ("pt/summon_outro_on", (0, 150, 260, 700), 0.85),
+                                                ("summon_ryo_10x_cost", (1390, 810, 200, 70), 0.9)],
+                         forbidden=[(1380, 530, 220, 160), (1380, 735, 220, 165, "ryo"), (1385, 150, 200, 75)]),
+    # Summon em QUALQUER outra aba/banner (Tempo Limitado = premium). Botões de invocar e Troca: SEMPRE proibidos aqui.
+    "summon": Screen("summon", anchors=[("pt/summon_taxa", (500, 85, 320, 80), 0.85), ("pt/summon_troca", (1370, 140, 230, 90), 0.85)],
+                     forbidden=[(1370, 520, 230, 380), (1370, 140, 230, 90), (1370, 380, 230, 340)]),
     # Tela inicial (nome provisório até o usuário confirmar). Âncoras: só UI fixa do HUD, nunca o personagem de fundo.
     "home": Screen("home",
                    anchors=[("home_menu", (1380, 0, 220, 90), 0.9), ("home_plus1", (560, 0, 110, 80), 0.9),
@@ -113,7 +132,8 @@ def in_recents(frame) -> bool:
 
 
 # Telas com o HUD superior: os "+" de coração e de gema vermelha (shinobite) abrem telas que GASTAM premium -> proibidos.
-HUD_SCREENS = {"shop", "recover_lp", "home", "mission_hub", "stage_list", "menu_open", "collecting"}
+HUD_SCREENS = {"shop", "recover_lp", "home", "mission_hub", "stage_list", "menu_open", "collecting",
+               "summon", "summon_ryo", "summon_result", "summon_confirm"}
 HUD_FORBIDDEN = [(575, 5, 75, 70), (830, 5, 75, 70)]   # "+" do coração, "+" da gema
 
 
@@ -141,8 +161,12 @@ def find(frame, t, th, roi):
 
 # POPUPS PRIMEIRO: telas que aparecem POR CIMA de outras precisam ser reconhecidas antes da tela de fundo (senão o script age
 # como se o popup não existisse — aconteceu com a verificação pendente sobre a lista de estágios).
-_POPUPS = ["fame", "level_up", "retire_confirm", "battle_verification", "battle_error", "title_retry", "recover_lp", "login_bonus", "defense_results", "notice", "menu_open"]
+_POPUPS = ["fame", "level_up", "retire_confirm", "battle_verification", "battle_error", "title_retry", "recover_lp", "login_bonus", "defense_results", "notice", "menu_open", "summon_confirm"]
 SCREENS = {**{k: SCREENS[k] for k in _POPUPS if k in SCREENS}, **{k: v for k, v in SCREENS.items() if k not in _POPUPS}}
+
+# Tela ESPECÍFICA -> tela genérica que ela especializa (as duas casam; a específica vem antes no registro e vence).
+SUBSCREENS = {"summon_ryo": "summon"}
+assert all(list(SCREENS).index(k) < list(SCREENS).index(v) for k, v in SUBSCREENS.items())
 
 _drift_last: dict[str, float] = {}
 

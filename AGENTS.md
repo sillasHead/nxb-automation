@@ -28,7 +28,8 @@ pausar/parar por `logs/control_cmd.txt` ("pause"/"resume"/"stop", lido por `Cont
 `config.local.toml` (só o que o usuário mudou). Abas: Farm, Log, Arquivos (lista `FILES`), Configurações. Novas opções para o usuário: acrescentar em `SETTINGS` (gui.py); novas estatísticas no painel:
 gravar em `ctx.stats` e mostrar em `App._refresh`.
 `.venv\Scripts\python -m nxb` (sem argumentos = menu de fluxos) `| gui | doctor | audit | frame NOME | record --every 5 --max 300 | snap [--out f] [--roi X Y W H] | template NOME X Y W H | click X Y | run <fluxo> [--allow-premium]`
-Pausar/retomar: Ctrl+Alt+P. Parar: Ctrl+Alt+S. Fluxos em `flows/`: `start` (abrir jogo até a home) e `roundup_shura_ex` (farm).
+Pausar/retomar: Ctrl+Alt+P. Parar: Ctrl+Alt+S. Fluxos em `flows/`: `start` (abrir jogo até a home), `roundup_shura_ex`/`roundup_estagio4`/`farm_alternado`/`repetir_selecionado` (farm de
+corações) e `summon_ryo` (Ryo Summon 10x; gasta só Ryo; itens reconhecidos por `nxb/summon_items.py`).
 Coordenadas SEMPRE canônicas 1600x900 (o frame é normalizado). Templates em `assets/templates/` (PNG; ícones/inglês) e
 `assets/templates/pt/` (variantes com texto em português — o jogo do usuário e do irmão está em PT). Telas multi-idioma: `Screen.alt`;
 nos fluxos, `vision.find_any(frame, nome)`.
@@ -38,7 +39,7 @@ nos fluxos, `vision.find_any(frame, nome)`.
 `vision.py` template matching · `screens.py` registro de telas+âncoras+proibidos+drift · `engine.py` Ctx/Flow/run_flow ·
 `guard.py` ensure_game/open_game/restart_game · `recovery.py` tela desconhecida (OCR) · `nav.py` go_home · `ocr.py` RapidOCR ·
 `control.py` pausa/parada (atalhos + arquivo de comando) · `runstate.py` trava única/run_state/aviso · `gui.py` interface ·
-`safety.py` PremiumGate.
+`safety.py` PremiumGate · `summon_items.py` itens do Ryo Summon (ícones aprendidos em assets/summon_items/).
 
 ## Manter o contexto atualizado (OBRIGATÓRIO, em toda sessão)
 Ao mudar algo, atualize no MESMO trabalho: AGENTS.md (regras/mapa do código/comandos), docs/PENDENCIAS.md (feito/pendente/decisões do
@@ -66,6 +67,8 @@ quase casa em frames de outras. Telas exigem VÁRIAS âncoras + ROI, nunca uma s
 - Recorte templates de frames ESTÁVEIS (3 frames iguais), nunca logo após transição: âncoras têm teste de brilho (popups escurecem o fundo).
 - Ao EXPLORAR telas, use SEMPRE `ctx.click` (checa regiões proibidas), nunca `ctx.ptr.click`, e pare assim que a tela for conhecida/tiver botões.
   (Um loop exploratório com `ptr.click` tocou 2x no Insta-Achieve — estava desabilitado, nada aconteceu, mas foi sorte.)
+- O **Summon** abre num banner PREMIUM cujo "10x" (500 gemas vermelhas) fica no MESMO lugar do 10x de Ryo. Só tocar em botões de
+  invocar na tela `summon_ryo` com custo em MOEDA conferido no mesmo frame (ver `flows/summon_ryo.py` e DECISOES sessão 21).
 - A tela de título tem o botão **Log out** (proibido). Deslogado = parar e avisar (nunca logar sozinho).
 - O jogo pode EMPILHAR telas se um botão for clicado várias vezes durante um atraso (voltar então repete a mesma tela). Por isso
   `click_and_confirm` não reclica se a tela já mudou. Clique uma vez e espere por condição.

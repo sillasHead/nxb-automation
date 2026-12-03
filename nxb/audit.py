@@ -6,7 +6,7 @@ from pathlib import Path
 import cv2
 from .engine_paths import ROOT
 from . import CANON_W, CANON_H
-from .screens import SCREENS, SYSTEM_SCREENS, identify, _hits, find, _POPUPS
+from .screens import SCREENS, SYSTEM_SCREENS, identify, _hits, find, _POPUPS, SUBSCREENS
 
 FRAMES = ROOT / "assets" / "frames"
 
@@ -35,7 +35,8 @@ def main() -> int:
         exp_n = None if exp == "none" else exp
         ok = (got == exp_n) and all(m == exp for m in matching) if exp_n else not matching
         if exp in SYSTEM_SCREENS: ok = matching == [exp]
-        if exp in _POPUPS and got == exp: ok = True     # popup por cima: a tela de fundo também casa, mas o popup tem prioridade
+        if exp in _POPUPS and got == exp: ok = True
+        if exp in SUBSCREENS and got == exp and set(matching) <= {exp, SUBSCREENS[exp]}: ok = True   # tela específica + genérica     # popup por cima: a tela de fundo também casa, mas o popup tem prioridade
         print(("[ OK ] " if ok else "[FAIL] ") + f"{name}: esperado={exp} identify={got} casam={matching}")
         problems += not ok
     print("\n-- telas que QUASE casam em frames de OUTRAS telas (risco de falso positivo) --")
@@ -43,7 +44,7 @@ def main() -> int:
     for s_ in allscr.values():
         need = s_.min_match or len(s_.anchors)
         for name, exp, im in corpus:
-            if exp == s_.name or exp in _POPUPS: continue
+            if exp == s_.name or exp in _POPUPS or SUBSCREENS.get(exp) == s_.name: continue
             scores = [(t, (find(im, t, th - 0.08, roi) or type("m", (), {"score": 0})).score, th) for t, roi, th in s_.anchors]
             near = [(t, sc) for t, sc, th in scores if sc >= th - 0.08]
             if len(near) >= need:   # a tela inteira quase casa (se casar de fato, já aparece como FAIL acima)

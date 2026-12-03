@@ -1,0 +1,297 @@
+"""Ryo Summon 10x em lotes: Summon -> aba Outro -> Ryo Summon -> 10x (10000 Ryo) -> Sim -> resultado (10 itens) -> Invoque
+novamente / OK. Gasta só Ryo (moeda, NÃO premium). Os itens de cada lote são reconhecidos pelo ícone (nxb/summon_items.py) e somados.
+
+CUIDADO (por isso tantas checagens): o Summon abre num banner PREMIUM ("Tempo Limitado") cujo botão "10x" custa 500 GEMAS
+VERMELHAS e fica EXATAMENTE onde fica o 10x de Ryo. O 10x só é tocado quando, no MESMO frame: a tela é "summon_ryo" (título
+"Ryo Summon" + aba Outro ativa + custo com MOEDA "10000"). A confirmação só é aceita se disser "Usar Ryo para chamar?", com ícone de
+moeda, e o saldo cair exatamente o custo do lote."""
+import json, logging, re, time
+import cv2
+from nxb import config, ocr
+from nxb.engine import Flow
+from nxb.engine_paths import ROOT
+from nxb.nav import go_home
+from nxb.recovery import Unrecoverable
+from nxb.summon_items import Library, SLOTS
+from nxb.vision import find, find_any
+
+log = logging.getLogger("nxb")
+
+TITLE = "Ryo Summon 10x — recursos com Ryo (materiais, gemas, chakra)"
+DESCRIPTION = ("Faz Ryo Summon 10x (10.000 Ryo cada) quantas vezes você pedir em Rodadas (= lotes de 10x). Só gasta Ryo, nunca "
+               "gemas vermelhas. Ao final mostra quanto ganhou de cada item. Para sozinho se o Ryo não der para o próximo lote "
+               "ou se o chakra for passar do máximo (config.toml [fluxo.summon_ryo]).")
+STEPS = ["tela inicial", "Summon", "aba Outro", "Ryo Summon", "10x (conferir moeda e 10000)", "Sim (conferir Ryo antes/depois)",
+         "resultado: ler os 10 itens", "Invoque novamente (até o nº de lotes)", "OK"]
+STATUS = "em teste"
+
+COST = 10000
+RYO_ROI = (1215, 20, 200, 42)       # saldo de Ryo no HUD
+CHAKRA_ROI = (1000, 24, 150, 36)    # saldo de chakra no HUD (texto branco sobre barra texturizada: lido binarizado)
+GRID_ROI = (180, 200, 1240, 410)    # grade de itens do resultado
+LOG_FILE = ROOT / "logs" / "summon.jsonl"
+
+
+def _chakra_num(frame):
+    """Chakra do HUD: binariza o texto branco (o OCR direto picava o número). Nesta fonte o 7 às vezes sai como '/'."""
+    import numpy as np
+    x, y, w, h = CHAKRA_ROI
+    hsv = cv2.cvtColor(frame[y:y + h, x:x + w], cv2.COLOR_BGR2HSV)
+    b = 255 - (((hsv[..., 2] > 185) & (hsv[..., 1] < 70)).astype(np.uint8) * 255)
+    b = cv2.copyMakeBorder(cv2.resize(b, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC), 20, 20, 20, 20, cv2.BORDER_CONSTANT, value=255)
+    t = "".join(wd.text for wd in ocr.read(cv2.cvtColor(b, cv2.COLOR_GRAY2BGR))).replace("/", "7")
+    d = re.sub(r"\D", "", t)
+    return int(d) if d else None
+
+
+def _num(frame, roi, scale=2.5):
+    d = re.sub(r"\D", "", "".join(w.text for w in sorted(ocr.read(frame, roi, scale=scale), key=lambda w: w.x)))
+    return int(d) if d else None
+
+
+class Flow(Flow):
+    name = "summon_ryo"
+    start = "identify"
+
+    def __init__(self):
+        self.lib = Library()
+        self.batches = 0              # lotes PAGOS nesta execução (contados no Sim)
+        self.read_batches = 0         # lotes cujo resultado já foi lido
+        self.max_batches = config.flow_get(self.name, "rodadas", 1)
+        self.stop_reason = None
+
+    # ---------- leitura do HUD
+    def _ryo(self, ctx):
+        v = _num(ctx.snap(), RYO_ROI)
+        if v is not None: ctx.stats["ryo"] = v
+        return v
+
+    def _chakra(self, ctx):
+        return _chakra_num(ctx.snap()), config.flow_get(self.name, "chakra_maximo", 1100000)
+
+    def _want_more(self, ctx) -> bool:
+        """Pode pagar mais um lote? (limite de lotes, Ryo mínimo, chakra perto do máximo)."""
+        if config.reload_if_changed():
+            self.max_batches = config.flow_get(self.name, "rodadas", 1)
+        if self.max_batches and self.batches >= self.max_batches:
+            self.stop_reason = f"{self.batches} lote(s) feitos, como pedido"; return False
+        ryo = self._ryo(ctx)
+        minimo = config.flow_get(self.name, "ryo_minimo", 0)
+        if ryo is None:
+            raise RuntimeError("Não consegui ler o saldo de Ryo no topo da tela.")
+        if ryo - COST < minimo:
+            self.stop_reason = f"Ryo insuficiente ({ryo:,} − {COST:,} < mínimo {minimo:,})".replace(",", "."); return False
+        if config.flow_get(self.name, "parar_com_chakra_cheio", True):
+            ch, mx = self._chakra(ctx)
+            if ch is not None: ctx.stats["chakra"] = ch
+            if ch is not None and mx and mx >= 100000 and ch <= mx and mx - ch < 10 * 5000:
+                self.stop_reason = (f"chakra quase no máximo ({ch:,}/{mx:,}): o chakra do próximo lote se perderia").replace(",", ".")
+                return False
+        return True
+
+    # ---------- roteamento pela tela atual
+    def state_identify(self, ctx):
+        scr = ctx.screen()
+        log.info("tela atual: %s | lotes %d/%s", scr, self.batches, self.max_batches or "∞")
+        if scr == "summon_result":
+            return "result"
+        if scr == "summon_confirm":
+            return "close_confirm"     # confirmação que este fluxo não abriu agora: fecha e confere tudo de novo
+        if scr == "summon_ryo":
+            return "summon"
+        if scr == "summon":
+            return "to_ryo"
+        if scr == "home":
+            return "to_summon"
+        if scr in ("title", "title_retry", "notice", "login_bonus", "defense_results", "recover_lp", "shop", "menu_open",
+                   "collecting", "level_up", "fame", "battle_verification"):
+            return "boot"
+        if scr in (None, "loading"):
+            return "wait_transition"
+        return "go_home"
+
+    def state_boot(self, ctx):
+        from flows.start import Flow as StartFlow
+        StartFlow().run(ctx)
+        return "identify"
+
+    def state_go_home(self, ctx):
+        go_home(ctx); return "identify"
+
+    def state_wait_transition(self, ctx):
+        end = time.monotonic() + 40
+        while time.monotonic() < end:
+            scr = ctx.screen()
+            if scr and scr != "loading":
+                return "identify"
+            ctx.control.sleep(1.0)
+        from nxb.screens import in_game_ui
+        if in_game_ui(ctx.frame):
+            return "go_home"
+        raise RuntimeError("Tela desconhecida por mais de 40 s. Veja logs/unknown.")
+
+    # ---------- navegação
+    def state_to_summon(self, ctx):
+        if not self._want_more(ctx):
+            return "finish"
+        m = find_any(ctx.snap(), "home_summon", 0.85, (1320, 450, 280, 150))
+        if not m:
+            ocr_hit = [w for w in ocr.read(ctx.frame, (1320, 450, 280, 150)) if "summon" in w.norm]
+            if not ocr_hit:
+                raise RuntimeError("Botão Summon não encontrado na tela inicial.")
+            cx, cy = ocr_hit[0].center
+        else:
+            cx, cy = m.center
+        if not ctx.click_and_confirm(cx, cy, lambda c: c.screen() in ("summon", "summon_ryo"), timeout=8):
+            raise RuntimeError("O toque em Summon não abriu a tela de Summon.")
+        return "identify"
+
+    def state_to_ryo(self, ctx):
+        """Na tela de Summon (outra aba, ex. Tempo Limitado PREMIUM): só toca na aba Outro e no card Ryo Summon."""
+        f = ctx.snap()
+        m = find_any(f, "summon_outro_off", 0.85, (0, 150, 260, 750))
+        if m:
+            ctx.click_and_confirm(*m.center, lambda c: find_any(c.snap(), "summon_outro_on", 0.85, (0, 150, 260, 750)) is not None, timeout=5)
+            ctx.control.sleep(1.0)
+            if ctx.screen() == "summon_ryo":
+                return "summon"
+        if find_any(ctx.snap(), "summon_outro_on", 0.85, (0, 150, 260, 750)):
+            c = find(ctx.frame, "summon_ryo_card", 0.7, (0, 300, 260, 600))
+            if c:
+                ctx.click_and_confirm(*c.center, lambda cc: cc.screen() == "summon_ryo", timeout=5)
+        if ctx.screen() == "summon_ryo":
+            return "summon"
+        raise RuntimeError("Não consegui abrir o Ryo Summon (aba Outro / card Ryo Summon).")
+
+    # ---------- gasto (Ryo)
+    def state_summon(self, ctx):
+        if not self._want_more(ctx):
+            return "finish"
+        f = ctx.snap()
+        from nxb.screens import identify
+        cost = find(f, "summon_ryo_10x_cost", 0.9, (1390, 810, 200, 70))
+        coin = find(f, "summon_coin_small", 0.9, (1395, 815, 80, 65))   # moeda: 1,0; gema vermelha do premium: 0,63
+        if identify(f) != "summon_ryo" or not cost or not coin:
+            raise RuntimeError("Antes do 10x: a tela não é o Ryo Summon com custo em moeda (não toquei).")
+        x, y = cost.x + cost.w // 2, cost.y - 45          # o "10x" do MESMO botão, acima do custo
+        ctx.allow = {"ryo"}
+        try:
+            ok = ctx.click_and_confirm(x, y, lambda c: c.screen() == "summon_confirm", timeout=5)
+        finally:
+            ctx.allow = set()
+        if not ok:
+            raise RuntimeError("O 10x não abriu a confirmação.")
+        return "confirm"
+
+    def state_confirm(self, ctx):
+        """Só aceita 'Usar Ryo para chamar?' com moeda e saldo caindo EXATAMENTE o custo do lote."""
+        f = ctx.snap()
+        nums = [int(re.sub(r"\D", "", w.text)) for w in sorted(ocr.read(f, (560, 470, 600, 80), scale=2.0), key=lambda w: w.x)
+                if re.sub(r"\D", "", w.text)]
+        coins = find(f, "summon_coin", 0.85, (440, 450, 160, 120)) and find(f, "summon_coin", 0.85, (820, 450, 160, 120))
+        if len(nums) < 2 or nums[0] - nums[-1] != COST or not coins:
+            self._close_confirm(ctx)
+            raise Unrecoverable(f"Confirmação do summon inesperada (lido: {nums}, moedas: {bool(coins)}). Não confirmei; veja o print.")
+        sim = find_any(f, "summon_sim", 0.85, (880, 620, 300, 140))
+        if not sim:
+            raise RuntimeError("Botão Sim não encontrado na confirmação.")
+        ctx.allow = {"ryo"}
+        try:
+            ok = ctx.click_and_confirm(*sim.center, lambda c: c.screen() != "summon_confirm", timeout=6)
+        finally:
+            ctx.allow = set()
+        if not ok:
+            raise RuntimeError("O Sim não fechou a confirmação.")
+        self._paid(ctx, nums[0], nums[-1])
+        return "wait_result"
+
+    def _paid(self, ctx, before=None, after=None):
+        self.batches += 1
+        ctx.stats.inc("rounds_started"); ctx.stats["lotes"] = self.batches
+        ctx.stats["ryo_gasto"] = ctx.stats.get("ryo_gasto", 0) + COST
+        if after is not None: ctx.stats["ryo"] = after
+        log.info("Lote %d pago: %s Ryo (saldo %s -> %s).", self.batches, f"{COST:,}".replace(",", "."), before, after)
+
+    def _close_confirm(self, ctx):
+        m = find(ctx.snap(), "summon_confirm_close", 0.85, (1300, 40, 200, 160))
+        if m: ctx.click_and_confirm(*m.center, lambda c: c.screen() != "summon_confirm", timeout=4)
+
+    def state_close_confirm(self, ctx):
+        self._close_confirm(ctx); ctx.control.sleep(1.0)
+        return "identify"
+
+    # ---------- resultado
+    def state_wait_result(self, ctx):
+        end = time.monotonic() + 45
+        while time.monotonic() < end:
+            if ctx.screen() == "summon_result":
+                return "result"
+            ctx.control.sleep(0.7)
+        raise RuntimeError("O resultado do summon não apareceu em 45 s.")
+
+    def _stable_grid(self, ctx):
+        """Espera os ícones pararem de brilhar (revelação animada) — 2 frames iguais na grade."""
+        x, y, w, h = GRID_ROI; prev = None
+        for _ in range(12):
+            g = ctx.snap()[y:y + h, x:x + w].copy()
+            if prev is not None and float(cv2.absdiff(g, prev).mean()) < 1.0:
+                return ctx.frame
+            prev = g; ctx.control.sleep(0.6)
+        return ctx.frame
+
+    def state_result(self, ctx):
+        if self.read_batches < self.batches:        # lote pago por ESTE fluxo e ainda não lido
+            f = self._stable_grid(ctx)
+            got = self.lib.read_batch(f)
+            self.read_batches = self.batches
+            tot = ctx.stats.setdefault("itens", {})
+            lote = {}
+            for it, q in got:
+                tot[it["nome"]] = tot.get(it["nome"], 0) + q; lote[it["nome"]] = lote.get(it["nome"], 0) + q
+            log.info("Lote %d: %s", self.batches, ", ".join(f"{n} ×{q:,}".replace(",", ".") for n, q in lote.items()))
+            LOG_FILE.parent.mkdir(exist_ok=True)
+            with open(LOG_FILE, "a", encoding="utf-8") as fh:
+                fh.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "lote": self.batches, "itens": lote,
+                                     "ryo": ctx.stats.get("ryo")}, ensure_ascii=False) + "\n")
+        else:
+            log.info("Resultado de summon já na tela (não pago por esta execução): não conto, só fecho.")
+        if self._want_more(ctx) and ctx.screen() == "summon_result":
+            return "again"
+        return "ok"
+
+    def state_again(self, ctx):
+        f = ctx.snap()
+        cost = find(f, "summon_again_cost", 0.85, (870, 780, 250, 70))
+        from nxb.screens import identify
+        if identify(f) != "summon_result" or not cost:
+            raise RuntimeError("'Invoque novamente' sem o custo em moeda 10000: não toquei.")
+        ctx.allow = {"ryo"}
+        try:
+            ok = ctx.click_and_confirm(cost.x + cost.w // 2, cost.y - 12, lambda c: c.screen() != "summon_result", timeout=6)
+        finally:
+            ctx.allow = set()
+        if not ok:
+            raise RuntimeError("'Invoque novamente' não respondeu.")
+        ctx.control.sleep(0.8)
+        scr = ctx.screen()
+        if scr == "summon_confirm":
+            return "confirm"
+        # sem confirmação: o jogo já invocou (o Ryo foi gasto) -> conta o lote e espera o resultado
+        log.warning("'Invoque novamente' invocou SEM pedir confirmação (tela: %s): lote contado pelo toque.", scr)
+        self._paid(ctx)
+        return "wait_result"
+
+    def state_ok(self, ctx):
+        m = find(ctx.snap(), "summon_result_ok", 0.85, (470, 730, 300, 140))
+        if not m or not ctx.click_and_confirm(*m.center, lambda c: c.screen() != "summon_result", timeout=6):
+            raise RuntimeError("OK do resultado do summon não respondeu.")
+        ctx.control.sleep(1.0)
+        return "finish" if self.stop_reason else "identify"
+
+    def state_finish(self, ctx):
+        tot = ctx.stats.get("itens", {})
+        resumo = ", ".join(f"{n} ×{q:,}".replace(",", ".") for n, q in sorted(tot.items(), key=lambda kv: -kv[1])) or "nada"
+        log.info("Resumo do summon: %d lote(s), %s Ryo gastos. Itens: %s", self.batches,
+                 f"{ctx.stats.get('ryo_gasto', 0):,}".replace(",", "."), resumo)
+        log.info("Summon encerrado: %s.", self.stop_reason or "fim")
+        return None

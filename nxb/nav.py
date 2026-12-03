@@ -22,7 +22,7 @@ def go_home(ctx, max_steps: int = 5):
                 raise NavError("Menu aberto, mas o clique em Home não funcionou.")
             ctx.control.sleep(1.0)
             continue
-        if scr in ("mission_hub", "stage_list", "shop", "collecting", "squad_select") or (scr is None and find(f, "hud_hamburger", 0.9, (1450, 0, 150, 110))):
+        if scr in ("mission_hub", "stage_list", "shop", "collecting", "squad_select", "summon", "summon_ryo") or (scr is None and find(f, "hud_hamburger", 0.9, (1450, 0, 150, 110))):
             m = find(f, "hud_hamburger", 0.9, (1450, 0, 150, 110))
             if m and ctx.click_and_confirm(*m.center, lambda c: c.screen() == "menu_open", timeout=4.0):
                 continue

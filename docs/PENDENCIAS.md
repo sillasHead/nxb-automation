@@ -112,3 +112,11 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
       e dizer o que mais quer na janela (ex.: gráfico do item por hora, histórico de execuções, botão "verificar ambiente"/doctor).
 - [ ] Continuar o farm_alternado e medir: regeneração natural, taxa real do estoque, quando o Estágio 4 é acionado (estoque >= 100).
 - [ ] Reavaliar limites/economia quando os personagens ficarem mais fortes (usuário vai mostrar).
+
+## Ryo Summon (2/12 ~22:00)
+- [x] Fluxo `summon_ryo` (Summon > Outro > Ryo Summon > 10x > Sim > resultado > Invoque novamente/OK), defesas contra o 10x
+      premium no mesmo lugar, itens reconhecidos pelo ícone e somados no painel ("Itens ganhos"). Testado ao vivo: 2 lotes.
+- [ ] Confirmar com o usuário qual COR é qual família (OFE/DEF/BAL/TEC/SPT) para trocar "Material nv.3 azul" pelo nome real.
+- [ ] Faltam aprender ícones (aprendidos sozinhos quando saírem): nv.1 verde/azul, nv.2 vermelho/roxo, nv.3 amarelo/roxo,
+      nv.4 vermelho/verde/azul, nv.5 amarelo/roxo. Conferir os nomes provisórios na aba Arquivos depois dos próximos lotes.
+- [ ] Rodar um lote grande e ver: tela de "inventário cheio"/limite de itens (9999?) ou outro popup no meio dos lotes.

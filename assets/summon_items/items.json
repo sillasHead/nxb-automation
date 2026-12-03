@@ -1,0 +1,122 @@
+[
+ {
+  "id": "item01_1796259301",
+  "nome": "Material nv.5 vermelho",
+  "qtd": 3,
+  "matiz": 5,
+  "arquivo": "item01_1796259301.png",
+  "provisorio": false
+ },
+ {
+  "id": "item02_1796259303",
+  "nome": "Material nv.3 azul",
+  "qtd": 10,
+  "matiz": 107,
+  "arquivo": "item02_1796259303.png",
+  "provisorio": false
+ },
+ {
+  "id": "item03_1796259304",
+  "nome": "Chakra",
+  "qtd": 5000,
+  "matiz": 97,
+  "arquivo": "item03_1796259304.png",
+  "provisorio": false
+ },
+ {
+  "id": "item04_1796259304",
+  "nome": "Material nv.4 roxo",
+  "qtd": 5,
+  "matiz": 135,
+  "arquivo": "item04_1796259304.png",
+  "provisorio": false
+ },
+ {
+  "id": "item05_1796259305",
+  "nome": "Material nv.2 amarelo",
+  "qtd": 15,
+  "matiz": 22,
+  "arquivo": "item05_1796259305.png",
+  "provisorio": false
+ },
+ {
+  "id": "item06_1796259305",
+  "nome": "Material nv.1 vermelho",
+  "qtd": 20,
+  "matiz": 178,
+  "arquivo": "item06_1796259305.png",
+  "provisorio": false
+ },
+ {
+  "id": "item07_1796259306",
+  "nome": "Material nv.1 amarelo",
+  "qtd": 20,
+  "matiz": 21,
+  "arquivo": "item07_1796259306.png",
+  "provisorio": false
+ },
+ {
+  "id": "item08_1796259306",
+  "nome": "Material nv.1 roxo",
+  "qtd": 20,
+  "matiz": 138,
+  "arquivo": "item08_1796259306.png",
+  "provisorio": false
+ },
+ {
+  "id": "item09_1796259476",
+  "nome": "Material nv.5 verde",
+  "qtd": 3,
+  "matiz": 71,
+  "arquivo": "item09_1796259476.png",
+  "provisorio": false
+ },
+ {
+  "id": "item10_1796259476",
+  "nome": "Material nv.5 azul",
+  "qtd": 3,
+  "matiz": 105,
+  "arquivo": "item10_1796259476.png",
+  "provisorio": false
+ },
+ {
+  "id": "item11_1796259477",
+  "nome": "Material nv.2 azul",
+  "qtd": 15,
+  "matiz": 106,
+  "arquivo": "item11_1796259477.png",
+  "provisorio": false
+ },
+ {
+  "id": "item12_1796259477",
+  "nome": "Pontos de habilidade",
+  "qtd": 500,
+  "matiz": 21,
+  "arquivo": "item12_1796259477.png",
+  "provisorio": false
+ },
+ {
+  "id": "item13_1796259478",
+  "nome": "Material nv.2 verde",
+  "qtd": 15,
+  "matiz": 59,
+  "arquivo": "item13_1796259478.png",
+  "provisorio": false
+ },
+ {
+  "id": "item14_1796259498",
+  "nome": "Material nv.3 verde",
+  "qtd": 10,
+  "matiz": 66,
+  "arquivo": "item14_1796259498.png",
+  "provisorio": false
+ },
+ {
+  "id": "item15_1796259499",
+  "nome": "Material nv.3 vermelho",
+  "qtd": 10,
+  "matiz": 3,
+  "arquivo": "item15_1796259499.png",
+  "provisorio": false
+ }
+]

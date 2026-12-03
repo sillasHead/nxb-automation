@@ -25,7 +25,10 @@ STATE_PT = {"identify": "reconhecendo a tela", "boot": "abrindo o jogo", "to_rou
             "wait_battle_start": "carregando a batalha", "battle": "em batalha", "after_battle": "fim da batalha",
             "result": "tela de resultado", "no_hearts": "sem corações (esperando)", "restore_lp": "coletando LP armazenado",
             "server_error": "erro do servidor (503)", "close_verification": "verificação pendente", "level_up": "subiu de nível",
-            "fame": "tela de fama", "wait_transition": "transição de tela", "home_settle": "tela inicial", "title": "tela de título"}
+            "fame": "tela de fama", "wait_transition": "transição de tela", "home_settle": "tela inicial", "title": "tela de título",
+            "to_summon": "indo ao Summon", "to_ryo": "abrindo o Ryo Summon", "summon": "Ryo Summon (10x)",
+            "confirm": "confirmando (Ryo)", "wait_result": "invocando", "again": "invocar novamente", "ok": "fechando o resultado",
+            "finish": "resumo", "close_confirm": "fechando confirmação", "go_home": "voltando à tela inicial"}
 
 # Configurações principais: (rótulo, seção, chave, tipo, extra). Seção "perfil" = perfil do personagem ativo.
 SETTINGS = [
@@ -44,6 +47,9 @@ SETTINGS = [
     ("Estoque de LP para passar ao Estágio 4 (máx. 130)", "fluxo.farm_alternado", "estoque_alto", int, (20, 130)),
     ("Estoque de LP para voltar ao Shura EX", "fluxo.farm_alternado", "estoque_baixo", int, (0, 125)),
     ("Conferir a Coleta a cada N rodadas", "fluxo.farm_alternado", "checar_coleta_a_cada", int, (1, 50)),
+    ("Ryo Summon 10x", None, None, "header", None),
+    ("Nunca deixar o Ryo abaixo de", "fluxo.summon_ryo", "ryo_minimo", int, (0, 1100000)),
+    ("Parar quando o chakra estiver quase no máximo", "fluxo.summon_ryo", "parar_com_chakra_cheio", bool, None),
 ]
 
 
@@ -162,9 +168,14 @@ FILES = [   # aba Arquivos: (título, caminho, descrição)
     ("Level up e fama", LOGS / "resultados", "Telas de subida de nível e de fama vistas depois das batalhas."),
     ("Mudanças de tela", LOGS / "drift", "Telas que mudaram um pouco (atualização do jogo?). Se crescer muito, avise."),
     ("Drops", LOGS / "drops.jsonl", "Quantidade do item obtida em cada vitória."),
+    ("Summons (itens por lote)", LOGS / "summon.jsonl", "Itens recebidos em cada lote de Ryo Summon 10x."),
+    ("Itens do summon aprendidos", ROOT / "assets" / "summon_items", "Ícones que o script já reconhece no resultado do summon "
+     "(nomes em items.json; os novos ganham nome provisório pela quantidade e cor)."),
     ("Execuções", LOGS / "stats.jsonl", "Resumo de cada execução: rodadas, vitórias, tempo, destravamentos..."),
 ]
-FEED_WORDS = ("VITÓRIA (", "DERROTA (", "Coleta:", "Iniciado '", "Interrompido", "concluído", "Pausado pela", "Retomado pela", "Parar pedido", "Parei:")
+FEED_WORDS = ("VITÓRIA (", "DERROTA (", "Coleta:", "Iniciado '", "Interrompido", "concluído", "Pausado pela", "Retomado pela", "Parar pedido", "Parei:", "Lote ", "Resumo do summon", "Summon encerrado", "Item NOVO")
+SUMMON_LABELS = {"rounds": "Lotes 10x", "wl": "Ryo gasto", "hearts": "Ryo (saldo)", "mode": "Chakra (saldo)",
+                 "stock": "Tipos de item", "drop": "Chakra ganho", "rate": "—", "unstick": "Destravamentos"}
 FEED_SKIP = ("Possível mudança de UI",)   # aviso técnico frequente: fica só no Log
 
 
@@ -286,22 +297,27 @@ class App:
             anchor="w", padx=14, pady=(8, 12))
 
         right = tk.Frame(t, bg=BG); right.grid(row=0, column=1, sticky="nsew", pady=6, padx=(0, 4))
-        right.columnconfigure(0, weight=1); right.rowconfigure(3, weight=1)
+        right.columnconfigure(0, weight=1); right.rowconfigure(4, weight=1)
         self.banner = tk.Label(right, text="", font=(F, 13, "bold"), anchor="w", padx=16, pady=10, fg="white", bg=GREY)
         self.banner.grid(row=0, column=0, sticky="ew")
         grid = tk.Frame(right, bg=BG); grid.grid(row=1, column=0, sticky="ew", pady=(10, 0))
-        self.fields = {}
+        self.fields = {}; self.field_names = {}
         names = [("flow", "Fluxo"), ("state", "Etapa"), ("time", "Tempo"), ("rounds", "Rodadas"),
                  ("wl", "Vitórias / derrotas"), ("hearts", "Corações"), ("mode", "Modo"), ("stock", "Estoque de LP"),
                  ("drop", "Item obtido"), ("rate", "Item por hora"), ("unstick", "Destravamentos"), ("errors", "Erros recuperados")]
         for i, (k, name) in enumerate(names):
             r_, c_ = divmod(i, 4)
             cl = card(grid); cl.grid(row=r_, column=c_, sticky="nsew", padx=(0 if c_ == 0 else 8, 0), pady=(0 if r_ == 0 else 8, 0))
-            lbl(cl, name, 9, fg=MUTED).pack(anchor="w", padx=12, pady=(8, 0))
+            nl = lbl(cl, name, 9, fg=MUTED); nl.pack(anchor="w", padx=12, pady=(8, 0)); self.field_names[k] = (nl, name)
             v = lbl(cl, "—", 13, True); v.pack(anchor="w", padx=12, pady=(0, 8)); self.fields[k] = v
         for c in range(4): grid.columnconfigure(c, weight=1, uniform="stat")
-        lbl(right, "Atividade recente", 11, True, bg=BG).grid(row=2, column=0, sticky="w", pady=(14, 4))
-        fc = card(right); fc.grid(row=3, column=0, sticky="nsew")
+        # Itens ganhos (Ryo Summon): aparece só quando o fluxo grava ctx.stats["itens"]
+        self.items_card = card(right)
+        lbl(self.items_card, "Itens ganhos nesta execução", 9, fg=MUTED).pack(anchor="w", padx=12, pady=(8, 2))
+        self.items_grid = tk.Frame(self.items_card, bg=CARD); self.items_grid.pack(fill="x", padx=12, pady=(0, 10))
+        self._items_shown = None
+        lbl(right, "Atividade recente", 11, True, bg=BG).grid(row=3, column=0, sticky="w", pady=(14, 4))
+        fc = card(right); fc.grid(row=4, column=0, sticky="nsew")
         self.feed = tk.Text(fc, font=(F, 10), bg=CARD, fg=TEXT, relief="flat", wrap="word", state="disabled", padx=12, pady=8,
                             height=8, highlightthickness=0, cursor="arrow")
         self.feed.pack(fill="both", expand=True)
@@ -453,6 +469,8 @@ class App:
         try: d = json.loads(ln)
         except ValueError: return ln
         when = str(d.get("t") or d.get("ts") or "")[:16].replace("T", " ")
+        if path.name == "summon.jsonl":
+            return f"{when}   lote {d.get('lote', '?'):>3}   " + ", ".join(f"{n} ×{fmt_int(q)}" for n, q in d.get("itens", {}).items())
         if path.name == "drops.jsonl":
             return f"{when}   rodada {d.get('rodada', '?'):>3}   x{fmt_int(d.get('qtd'))}   ({d.get('custo', '?')}♥, {d.get('fluxo', '')})"
         w, l = d.get("wins", 0), d.get("losses", 0)
@@ -619,6 +637,32 @@ class App:
         f["rate"].config(text=("x" + fmt_int(int(drop * 3600 / secs))) if drop and secs > 300 else "—")
         f["unstick"].config(text=str(s.get("unstick", 0)))
         f["errors"].config(text=str(s.get("errors", 0)))
+        summon = st.get("flow") == "summon_ryo"
+        alt = SUMMON_LABELS if summon else {}
+        for k, (nl, name) in self.field_names.items():
+            if nl.cget("text") != alt.get(k, name): nl.config(text=alt.get(k, name))
+        if summon:
+            f["rounds"].config(text=f"{s.get('lotes', 0)} de {mx}" if mx else str(s.get("lotes", 0)))
+            f["wl"].config(text=fmt_int(s.get("ryo_gasto", 0)) if s.get("ryo_gasto") else "—")
+            f["hearts"].config(text=fmt_int(s["ryo"]) if s.get("ryo") is not None else "—")
+            f["mode"].config(text=fmt_int(s["chakra"]) if s.get("chakra") is not None else "—")
+            it = s.get("itens") or {}
+            f["stock"].config(text=str(len(it)) if it else "—")
+            f["drop"].config(text=fmt_int(it["Chakra"]) if it.get("Chakra") else "—")
+            f["rate"].config(text="—")
+        it = s.get("itens") or {}
+        if it:
+            if self._items_shown != it:      # 3 colunas, ordenadas por nível e cor
+                self._items_shown = dict(it)
+                for w in self.items_grid.winfo_children(): w.destroy()
+                for i, (n, q) in enumerate(sorted(it.items(), key=lambda kv: (not kv[0].startswith("Material"), kv[0]))):
+                    r_, c_ = divmod(i, 3)
+                    cell = tk.Frame(self.items_grid, bg=CARD); cell.grid(row=r_, column=c_, sticky="w", padx=(0, 18), pady=1)
+                    lbl(cell, n, 10).pack(side="left"); lbl(cell, f"  ×{fmt_int(q)}", 10, True).pack(side="left")
+                for c in range(3): self.items_grid.columnconfigure(c, weight=1, uniform="it")
+            if not self.items_card.grid_info(): self.items_card.grid(row=2, column=0, sticky="ew", pady=(10, 0))
+        elif self.items_card.grid_info():
+            self.items_card.grid_remove()
 
     def _ran_since_start(self, st):
         try: return bool(st) and datetime.fromisoformat(st["started"]).timestamp() >= self.started_at - 2

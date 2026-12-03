@@ -93,6 +93,13 @@ rodadas = 4
 custo_coracoes = 20               # corações do estágio que VOCÊ deixar selecionado (confira na lista antes de rodar)
 rodadas = 1
 
+# Ryo Summon 10x (Summon > Outro > Ryo Summon). Gasta SÓ Ryo (moeda), nunca gemas vermelhas. "rodadas" = lotes de 10x.
+[fluxo.summon_ryo]
+rodadas = 1                      # lotes de 10x (10.000 Ryo cada). 0 = até o Ryo/chakra mandarem parar
+ryo_minimo = 0                   # nunca deixar o Ryo abaixo disto (ex.: 100000 para guardar Ryo para evoluções)
+parar_com_chakra_cheio = true    # para quando o chakra estiver a menos de 50.000 do máximo (o chakra do lote se perderia)
+chakra_maximo = 1100000          # máximo de chakra da conta (aparece como "MAX" no topo da tela)
+
 # =====================================================================================================
 # PERFIS DE PERSONAGEM — posições e uso das skills de cada líder. Escolha o perfil ativo em [farm] perfil = "...".
 # Tudo que estiver aqui tem prioridade sobre os valores de skill em [farm]. Para outro personagem, copie um bloco e ajuste.

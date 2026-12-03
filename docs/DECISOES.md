@@ -349,3 +349,25 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   no teste: o Git Bash matou a árvore); "parar" dado durante a abertura não se perde (o Control só descarta comando mais antigo
   que o próprio processo); farm que não inicia (código 4 = outra instância; erro de importação) aparece na faixa + console;
   painel relê a config; erro ao abrir a janela sem terminal -> mensagem + logs/gui_error.log.
+
+## Sessão 21 — Ryo Summon 10x (fluxo `summon_ryo`)
+- Caminho (usuário): home > Summon > aba **Outro** > **Ryo Summon** > 10x (10.000 Ryo; 1x = 1.000) > "Ryo Invoque. Usar Ryo para
+  chamar?" (saldo antes -> depois, ícones de moeda) > Sim > resultado (~6 s: NOW LOADING + revelação) > [OK] / [Invoque novamente].
+  OK volta ao Ryo Summon (aba Outro mantida). "Invoque novamente" abre a MESMA confirmação (medido ao vivo).
+- PERIGO: o Summon abre no banner "Tempo Limitado" (premium) com "10x / 500 gemas vermelhas" EXATAMENTE onde fica o 10x de Ryo.
+  Defesas: tela `summon` (qualquer aba) com TODOS os botões de invocar e "Troca." proibidos sempre; `summon_ryo` (título "Ryo
+  Summon" + aba Outro ativa + custo "moeda 10000") com 1x sempre proibido e 10x só com `ctx.allow={"ryo"}`; no MESMO frame do
+  toque: tela summon_ryo + template do custo (0,9; o premium dá 0,83) + template só da moeda (1,0; gema premium 0,63). A
+  confirmação só é aceita com o texto "Usar Ryo para chamar?", moeda dos dois lados e saldo caindo EXATAMENTE 10.000 (OCR);
+  senão fecha no X e PARA (Unrecoverable). Sim e "Invoque novamente" também com tag "ryo".
+- `SUBSCREENS` (screens.py): tela específica que especializa uma genérica (summon_ryo -> summon). As duas casam; a específica vem
+  antes no registro. O audit aceita esse par.
+- Itens (nxb/summon_items.py): grade 2x5 fixa (x 250/525/800/1075/1350; y 268/543). Materiais (usuário, tela Materials): 6
+  NÍVEIS por FORMATO (frasco nv.1 ×20, pepitas nv.2 ×15, pedra nv.3 ×10, cristais com base nv.4 ×5, cristal nv.5 ×3, cristal
+  grande nv.6 — fora do Ryo Summon) e 5 CORES = famílias (amarelo, azul, verde, vermelho, roxo; Taxas de obtenção: OFE/DEF/BAL/
+  TEC/SPT — qual cor é qual família ainda não confirmado). Mais Chakra ×5000 (25%) e Pontos de habilidade ×500 (kunai, 15%).
+  Reconhecimento: ícone colorido (TM ≥ 0,9) + matiz média circular (±7): frascos de cores diferentes casam 0,96 pelo formato, só
+  a cor os separa. Ícone novo: nível pelo FORMATO de um item conhecido (cinza ≥ 0,8; mesmo nível 0,95-0,99, outro < 0,5); OCR
+  da quantidade só se o formato for inédito (ele erra: "×1"+"0", "LX", "×500" lido "×5"). Nome = "Material nv.N <cor>".
+- Paradas: lotes pedidos (Rodadas), Ryo − 10.000 < `ryo_minimo`, chakra a < 50.000 de `chakra_maximo` (OCR binarizado do HUD;
+  erra ±poucos, o "7" sai "/"). Teste ao vivo: 2 lotes OK (570.845 -> 550.845 Ryo). logs/summon.jsonl = itens por lote.

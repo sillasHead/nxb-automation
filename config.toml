@@ -86,6 +86,14 @@ checar_coleta_a_cada = 5         # confere a Coleta a cada N rodadas (o estoque 
 [fluxo.roundup_estagio4]
 custo_coracoes = 20
 rodadas = 4
+# Canto/dash NESTE mapa (vale também quando o farm alternado está no Estágio 4). Direção própria: o mapa é outro.
+dash_reposicionar = []                        # DESLIGADO até sabermos o canto certo deste mapa. Ex.: ["cima"]
+dash_reposicionar_inclinacao_graus = -10
+skill_velocidade_no_canto = true
+chefe_apos_canto_max_s = 12
+dash_reposicionar_balanco = true
+dash_reposicionar_balanco_graus = 75
+dash_reposicionar_s = 3.5
 
 # "Repetir o estágio selecionado": para QUALQUER missão sem fluxo próprio. Abra a lista de estágios da missão, deixe o
 # estágio marcado (borda verde) e rode este fluxo. Ajuste aqui o custo em corações DAQUELE estágio.

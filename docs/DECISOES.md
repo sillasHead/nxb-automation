@@ -432,3 +432,6 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   o caminho é aprendido quando precisar (Coleta ou início fora da lista). Não é preciso Esquecer para trocar de missão.
 - Dash (3/12): aprendizado do momento separado só por MISSÃO/estágio (antes: fluxo + estágio). O alternado no Shura EX usa as
   medições do fluxo solo do Shura EX (e vice-versa); idem Estágio 4. Medido: Shura EX 12 batalhas, Estágio 4 5.
+- Estágio 4 (3/12): canto próprio ([fluxo.roundup_estagio4] dash_reposicionar, desligado; mesmos ajustes de zigue-zague do
+  Shura EX) e opção na interface. O dash em si já funcionava no Estágio 4 (tempo aprendido, 5 batalhas). Observado: dash e canto
+  estavam DESLIGADOS desde 2/12 16:11 (padrão do GitHub) — o usuário achava que estavam ligados.

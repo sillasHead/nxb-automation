@@ -42,6 +42,7 @@ SETTINGS = [
     ("Destravar se nada progredir na batalha por (s)", "farm", "sem_progresso_segundos", int, (10, 120)),
     ("Dash (experimental)", None, None, "header", None),
     ("Correr para o canto ao limpar os inimigos (Shura EX)", "fluxo.roundup_shura_ex", "dash_reposicionar", "dir", ("desligado", "cima", "baixo", "esquerda", "direita", "cima-direita", "cima-esquerda", "baixo-direita", "baixo-esquerda")),
+    ("Correr para o canto ao limpar os inimigos (Estágio 4)", "fluxo.roundup_estagio4", "dash_reposicionar", "dir", ("desligado", "cima", "baixo", "esquerda", "direita", "cima-direita", "cima-esquerda", "baixo-direita", "baixo-esquerda")),
     ("Usar o dash antes do andar final", "perfil", "usar_dash_final", bool, None),
     ("Botão do dash", "perfil", "dash_botao", "choice", ("alta", "meio", "baixa")),
     ("Antecedência do dash (s antes do chefe)", "perfil", "dash_antecedencia_s", float, (0.5, 10.0)),

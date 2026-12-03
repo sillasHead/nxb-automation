@@ -50,6 +50,14 @@ def read_ok_cost(frame):
     return nums[-1] if nums and 0 < nums[-1] <= 99 else None
 
 
+def ok_costs_hearts(frame):
+    """O botão OK da seleção de squad mostra o CORAÇÃO (ícone vermelho/laranja ~250 px saturados) antes do custo?
+    Estágios pagos com bilhete mostram outro ícone (bege, sem saturação)."""
+    hsv = cv2.cvtColor(frame[835:880, 745:800], cv2.COLOR_BGR2HSV)
+    m = ((hsv[..., 0] < 20) | (hsv[..., 0] > 165)) & (hsv[..., 1] > 150) & (hsv[..., 2] > 150)
+    return int(m.sum()) >= 80
+
+
 def read_hearts(ctx):
     r = _read_hearts(ctx)
     if r[0] is not None:
@@ -252,6 +260,16 @@ class Flow(Flow):
     def state_squad(self, ctx):
         # Custo REAL do estágio: "♥ N" no próprio botão OK (o do config pode estar errado — 2/12: config 3♥, estágio 12♥,
         # 8 corações -> o jogo barrou com "Não é suficiente LP" e ofereceu "Recupere LP", que é pago).
+        if not ok_costs_hearts(ctx.snap()):
+            ctx.control.sleep(1.0)
+            if not ok_costs_hearts(ctx.snap()):
+                # Há estágios pagos com OUTRO recurso (ex.: bilhete na "Missão de Aquisição do Item do Conselho de Ligação", 3/12).
+                # Este fluxo só sabe gastar corações: não toca no OK e volta, sem presumir regras do outro recurso.
+                ctx.failure_shot("custo_nao_coracao", "unknown")
+                self._leave_squad(ctx)
+                from nxb.recovery import Unrecoverable
+                raise Unrecoverable("Este estágio não custa corações (bilhete ou outro recurso): o fluxo ainda não sabe "
+                                    "gastar esse recurso. Não toquei no OK. Print em logs/unknown.")
         real = read_ok_cost(ctx.snap())
         if real and real != self.cost:
             log.warning("Custo real deste estágio: %d♥ (o config diz %d♥). Uso o real.", real, self.cost)
@@ -649,6 +667,23 @@ class Flow(Flow):
                     continue
                 ctx.control.sleep(0.1)
                 continue
+            # FASE RÁPIDA DO DASH: andar final (0/N), dash ainda não usado e canto (se houver) já feito -> a cada ~0,1 s só
+            # captura + "ainda é batalha?" (~7 ms) + barra TARGET (~2 ms). O loop completo (identify + OCR) levava 0,4-1 s por volta:
+            # o TARGET era percebido tarde. Dispara no 1º TARGET OU no tempo aprendido (o que vier primeiro; um cancela o outro).
+            if (enemies and enemies.startswith("0/") and not self._dash_done and config.get("farm", "usar_dash_final")
+                    and self._zero_t is not None and hasattr(self, "_dash_wait")
+                    and (not self._repos_dir() or self._repos_done)
+                    and time.monotonic() - getattr(self, "_full_check_t", 0) < 1.5):
+                from nxb.screens import is_screen
+                f = ctx.snap()
+                if is_screen(f, "battle"):
+                    tg = bool(find(f, "battle_target", 0.75, (1150, 40, 400, 110)))
+                    if tg != target:
+                        self._event(ctx, "target_aparece" if tg else "target_some", inimigos=enemies, rapido=True); target = tg
+                    self._tg_now = tg
+                    self._maybe_dash(ctx, enemies, time.monotonic())
+                    ctx.control.sleep(0.1)
+                    continue
             scr = ctx.screen()
             if scr != "battle":
                 ctx.stats["battle_s_last"] = round(time.monotonic() - t0)
@@ -705,6 +740,7 @@ class Flow(Flow):
             self._maybe_ultimate(ctx, enemies, tg)
             self._tg_now = tg
             self._maybe_dash(ctx, enemies, now)
+            self._full_check_t = time.monotonic()     # fases rápidas (canto em 1/N, dash em 0/N) rodam entre verificações completas
             if enemies and enemies.startswith("0/") and not self._dash_done:
                 ctx.control.sleep(0.2); continue              # fase crítica (0/N -> chefe): volta rápida, sem a pausa de 1 s
             ctx.control.sleep(1.0)

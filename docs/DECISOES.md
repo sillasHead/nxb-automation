@@ -448,3 +448,15 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - Preso no Result (o HD-Player ignorava os toques em "Touch"; um toque com wake resolveu na hora). Ctx.click: toque repetido no
   mesmo lugar (±40 px) sem a tela mudar -> Pointer.wake antes (stats "wakes").
 - "Dash aprendido de 0 batalhas" no Shura EX dentro do alternado: o processo era anterior ao aprendizado compartilhado por missão.
+
+## Sessão 26 — TARGET percebido mais cedo e estágios pagos com bilhete (3/12)
+- Reserva do dash (já existia): dispara no tempo aprendido OU no 1º TARGET do chefe, o que vier primeiro (um cancela o outro).
+  Mas o loop completo da batalha leva 0,4-1 s por volta (identify ~190 ms + captura + OCR do contador a cada 3 s + pausa), então
+  o TARGET era percebido tarde. Agora há uma FASE RÁPIDA DO DASH: em 0/N, dash pendente e canto (se houver) feito -> a cada ~0,1 s só
+  captura + is_screen("battle") (~7 ms) + template battle_target (~2 ms); o loop completo roda a cada ~1,5 s. O evento
+  target_aparece passa a ter o tempo real (rapido=true), o que também melhora o aprendizado do momento do dash.
+- Bug achado: `_full_check_t` só era gravado quando a ultimate (desligada) disparava, então a fase rápida do CANTO (1/N -> 0/N)
+  nunca rodava. Agora é gravado a cada volta completa; o 0/N do canto também passa a ser visto em ~0,1 s.
+- Estágio pago com BILHETE (ex.: "Missão de Aquisição do Item do Conselho de Ligação": ícone de bilhete "1" na linha, 16 bilhetes
+  no canto). Antes: o OCR do OK leria "1" como 1♥ e tocaria (gastando bilhete). Agora `ok_costs_hearts` exige o ícone de coração
+  (vermelho saturado, ~250 px) no botão OK; sem ele: não toca, volta à lista e para com aviso (fluxo de bilhete ainda não ensinado).

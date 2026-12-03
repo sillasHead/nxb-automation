@@ -131,5 +131,9 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [x] Rotas (nxb/rotas.py) + Repetir volta à missão depois da Coleta. [x] Caminho completo testado ao vivo (3/12; parou antes da batalha). [ ] Usar rotas também para "abrir a missão X" no início (menu de rotas
       salvas na interface?).
 - [ ] Chakra e Ryo estão NO MÁXIMO (1.500.000): recompensas de chakra/Ryo se perdem até o usuário gastar.
+- [x] (3/12) Fase rápida do dash (TARGET visto em ~0,1 s) e fase rápida do canto reativada. [ ] Ver nos battle_events se o dash
+      saiu mais cedo após o TARGET.
+- [ ] Estágios pagos com BILHETE: hoje o fluxo para sem tocar no OK. Se o usuário quiser farmar: ver a tela de squad/OK com
+      bilhete e o que aparece quando os bilhetes acabam (pode oferecer compra = proibido).
 - [ ] Decidir com o usuário: Repetir iniciado FORA da lista vai sozinho para a última missão usada (pode gastar corações onde o
       usuário não esperava). Opções propostas: só voltar pela rota durante a execução, ou escolher a missão na interface.

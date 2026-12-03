@@ -33,10 +33,13 @@ def selected_stage(frame):
     return (st.group(1) if st else txt[-20:], None)
 
 TITLE = "Repetir o estágio selecionado (qualquer missão)"
-DESCRIPTION = ("Deixe a lista de estágios aberta com o estágio desejado selecionado (borda verde) e confira o custo em "
-               "config.toml [fluxo.repetir_selecionado]. O fluxo toca Próximo -> OK -> batalha em Auto -> Result e repete.")
-STEPS = ["lista de estágios (estágio já selecionado por você)", "Próximo", "conferir corações", "OK", "batalha (Auto)",
-         "Result (toques)", "repetir"]
+DESCRIPTION = ("Abra a lista de estágios de qualquer missão, marque o estágio (borda verde) e inicie (custo em corações: "
+               "config.toml [fluxo.repetir_selecionado]). Confere o estágio marcado antes de cada rodada. Quando os corações "
+               "acabam, APRENDE SOZINHO o caminho até a missão, busca o LP na Coleta e volta ao mesmo estágio "
+               "(caminhos em Arquivos > Caminhos aprendidos).")
+STEPS = ["lista de estágios (estágio marcado por você)", "conferir o estágio marcado", "Próximo", "conferir corações", "OK",
+         "batalha (Auto)", "Result (toques)", "repetir",
+         "sem corações: aprender o caminho (1ª vez) -> Coleta (LP) -> voltar pelo caminho -> marcar o estágio"]
 STATUS = "em teste"
 
 

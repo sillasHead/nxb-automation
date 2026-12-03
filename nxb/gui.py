@@ -747,7 +747,7 @@ class App:
         f["rounds"].config(text=f"{n} de {mx}" if mx else str(n))
         w, l = s.get("wins", 0), s.get("losses", 0)
         f["wl"].config(text=f"{w} / {l}" + (f"  ({100 * w // (w + l)}%)" if w + l else ""))
-        f["hearts"].config(text=s.get("coracoes", "—"))
+        f["hearts"].config(text=s.get("coracoes", "—") + (f"  ·  bilhetes {s['bilhetes']}" if "bilhetes" in s else ""))
         f["mode"].config(text=s.get("modo", "—"))
         f["stock"].config(text=str(s.get("estoque_ultimo", "—")))
         drop = s.get("drop_total")

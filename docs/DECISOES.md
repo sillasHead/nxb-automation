@@ -460,3 +460,10 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - Estágio pago com BILHETE (ex.: "Missão de Aquisição do Item do Conselho de Ligação": ícone de bilhete "1" na linha, 16 bilhetes
   no canto). Antes: o OCR do OK leria "1" como 1♥ e tocaria (gastando bilhete). Agora `ok_costs_hearts` exige o ícone de coração
   (vermelho saturado, ~250 px) no botão OK; sem ele: não toca, volta à lista e para com aviso (fluxo de bilhete ainda não ensinado).
+- (12:00) Estágios de BILHETE agora suportados no "Repetir o estágio selecionado" (autorizado pelo usuário; bilhete não é premium):
+  ícone de bilhete no OK (template ok_ticket_icon, frame squad_select__pt_bilhete) -> custo pelo OCR do "1" (L/I -> 1); saldo
+  lido na lista (template stage_ticket_icon + OCR binarizado/2 escalas, maioria; sem maioria = o menor). O saldo esperado
+  (anterior − custo) é o teto: 3/12 o OCR leu "19" como 97. Saldo 0 ou ilegível -> encerra sem tocar no OK. Fim de execução de
+  bilhete não vai à Coleta (sem LP a recolher). Outros fluxos param ao ver bilhete no OK. config gastar_bilhetes = true.
+- Teste ao vivo (3/12 12:09-12:19): 5 bilhetes (23 -> 18), 4 vitórias; a 1ª rodada caiu na "verificação pendente" (servidor),
+  o fluxo foi à home e APRENDEU a rota da missão (Mission > Melhorar > Link Board...) em ~4 min, voltou e seguiu.

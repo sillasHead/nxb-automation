@@ -100,6 +100,7 @@ dash_reposicionar_s = 3.5
 [fluxo.repetir_selecionado]
 custo_coracoes = 20               # corações do estágio que VOCÊ deixar selecionado (confira na lista antes de rodar)
 rodadas = 1
+gastar_bilhetes = true           # estágios pagos com BILHETE (ícone no OK): gasta 1 por rodada até acabar ou fazer as rodadas
 
 # Ryo Summon 10x (Summon > Outro > Ryo Summon). Gasta SÓ Ryo (moeda), nunca gemas vermelhas. "rodadas" = lotes de 10x.
 [fluxo.summon_ryo]

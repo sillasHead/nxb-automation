@@ -50,6 +50,40 @@ def read_ok_cost(frame):
     return nums[-1] if nums and 0 < nums[-1] <= 99 else None
 
 
+OK_ICON_ROI = (720, 825, 120, 60)       # ícone do custo no botão OK da seleção de squad (coração ou bilhete)
+STAGE_TICKET_ROI = (20, 780, 260, 80)   # saldo de bilhetes no canto inferior esquerdo da lista de estágios
+
+
+def read_ticket_cost(frame):
+    """Custo em bilhetes no botão OK (ícone de bilhete + "1"). O OCR lê o "1" fino às vezes como L/I/|."""
+    t = "".join(w.text for w in ocr.read(frame, (790, 835, 60, 40), scale=2.0))
+    t = re.sub(r"[LlI|!\]]", "1", t)
+    d = re.sub(r"\D", "", t)
+    return int(d) if d and 0 < int(d) <= 20 else None
+
+
+def read_tickets(frame):
+    """Saldo de bilhetes na lista de estágios (None se não há o ícone de bilhete = estágios de coração)."""
+    from nxb.vision import find
+    if not find(frame, "stage_ticket_icon", 0.85, STAGE_TICKET_ROI):
+        return None
+    import numpy as np
+    x, y, w, h = 150, 800, 100, 45
+    g = cv2.cvtColor(frame[y:y + h, x:x + w], cv2.COLOR_BGR2GRAY)      # texto branco sobre faixa escura: binariza
+    b = 255 - ((g > 170).astype(np.uint8) * 255)
+    b = cv2.copyMakeBorder(cv2.resize(b, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC), 20, 20, 20, 20,
+                           cv2.BORDER_CONSTANT, value=255)
+    reads = []
+    for img, sc in ((cv2.cvtColor(b, cv2.COLOR_GRAY2BGR), 1.0), (frame[y:y + h, x:x + w], 2.0), (frame[y:y + h, x:x + w], 3.0)):
+        d = re.sub(r"\D", "", "".join(t.text for t in ocr.read(img, scale=sc)))
+        if d: reads.append(int(d))
+    if not reads:
+        return -1                    # -1 = há bilhetes mas não li o número
+    from collections import Counter
+    v, n = Counter(reads).most_common(1)[0]
+    return v if n >= 2 else min(reads)   # sem maioria: o menor (3/12: "19" foi lido como 97)
+
+
 def ok_costs_hearts(frame):
     """O botão OK da seleção de squad mostra o CORAÇÃO (ícone vermelho/laranja ~250 px saturados) antes do custo?
     Estágios pagos com bilhete mostram outro ícone (bege, sem saturação)."""
@@ -85,6 +119,9 @@ class Flow(Flow):
     interrupts = {"battle_verification": "close_verification", "battle_error": "server_error",
                   "mission_no_attempts": "no_attempts", "not_enough_lp": "lp_short"}
     user_selects_stage = False
+    tickets_ok = False          # estágios pagos com bilhete: só o "Repetir o estágio selecionado" gasta
+    resource = None             # "hearts" | "ticket" (custo do estágio, visto no botão OK)
+    tickets_out = False
     stage_key = "roundup_shura_ex"   # chave do aprendizado (tempo até o andar final) — um por estágio   # True em fluxos onde o USUÁRIO escolhe o estágio (a seleção de squad aberta é confiável)
 
     def __init__(self):
@@ -260,9 +297,14 @@ class Flow(Flow):
     def state_squad(self, ctx):
         # Custo REAL do estágio: "♥ N" no próprio botão OK (o do config pode estar errado — 2/12: config 3♥, estágio 12♥,
         # 8 corações -> o jogo barrou com "Não é suficiente LP" e ofereceu "Recupere LP", que é pago).
+        from nxb.vision import find
+        if find(ctx.snap(), "ok_ticket_icon", 0.85, OK_ICON_ROI):
+            return self._squad_ticket(ctx)
         if not ok_costs_hearts(ctx.snap()):
             ctx.control.sleep(1.0)
-            if not ok_costs_hearts(ctx.snap()):
+            if find(ctx.snap(), "ok_ticket_icon", 0.85, OK_ICON_ROI):
+                return self._squad_ticket(ctx)
+            if not ok_costs_hearts(ctx.frame):
                 # Há estágios pagos com OUTRO recurso (ex.: bilhete na "Missão de Aquisição do Item do Conselho de Ligação", 3/12).
                 # Este fluxo só sabe gastar corações: não toca no OK e volta, sem presumir regras do outro recurso.
                 ctx.failure_shot("custo_nao_coracao", "unknown")
@@ -279,7 +321,11 @@ class Flow(Flow):
             log.info("Corações %s < custo %d: volto à lista de estágios.", have, self.cost)
             self._leave_squad(ctx)
             return "no_hearts"
-        ctx.allow = {"hearts"}                                  # único ponto do fluxo que pode gastar corações
+        self.resource = "hearts"
+        return self._press_ok(ctx, have, f"corações antes: {have}")
+
+    def _press_ok(self, ctx, have, what):
+        ctx.allow = {"hearts"}       # único ponto do fluxo que pode gastar o custo do estágio (corações ou bilhete)
         try:
             ok = ctx.click_and_confirm(800, 840, lambda c: c.screen() != "squad_select", timeout=8)
         finally:
@@ -288,8 +334,28 @@ class Flow(Flow):
             raise RuntimeError("OK da seleção de squad não iniciou a batalha.")
         self.stage_ok = self.user_selects_stage
         self._hearts_before = have; self._battle_seen = False
-        log.info("OK tocado (corações antes: %s); aguardando a batalha começar.", have)
+        log.info("OK tocado (%s); aguardando a batalha começar.", what)
         return "wait_battle_start"
+
+    def _squad_ticket(self, ctx):
+        """Estágio pago com BILHETE (ícone de bilhete no OK; ex.: Missão de Aquisição do Item do Conselho de Ligação, 3/12).
+        Só no fluxo que permite (tickets_ok) e com o saldo lido na lista de estágios (canto inferior esquerdo) >= custo."""
+        from nxb.recovery import Unrecoverable
+        if not self.tickets_ok or not config.flow_get(self.name, "gastar_bilhetes", True):
+            self._leave_squad(ctx)
+            raise Unrecoverable("Este estágio custa BILHETE e este fluxo não gasta bilhetes (use 'Repetir o estágio selecionado'). "
+                                "Não toquei no OK.")
+        cost = read_ticket_cost(ctx.frame)
+        have = getattr(self, "_tickets", None)
+        if cost is None or have is None or have < cost:
+            log.warning("Bilhetes: tenho %s, custo %s: não inicio (acabaram ou não consegui ler).", have, cost)
+            self._leave_squad(ctx)
+            self.tickets_out = True
+            return "restore_lp"
+        self.resource = "ticket"
+        r = self._press_ok(ctx, None, f"bilhetes antes: {have}, custo {cost}")
+        self._tickets = have - cost; ctx.stats["bilhetes"] = self._tickets; ctx.stats.inc("bilhetes_gastos", cost)
+        return r
 
     def state_close_verification(self, ctx):
         """"Battle verification pending" (o servidor não confirmou o fim de uma batalha). Receita do usuário:
@@ -828,7 +894,10 @@ class Flow(Flow):
                 return "to_roundup"
 
     def state_restore_lp(self, ctx):
-        if self.cost > 0 and config.flow_get(self.name, "aceitar_lp_armazenado", True):
+        if self.resource == "ticket":     # estágio de bilhete: não há LP a recolher; deixa o jogo na lista da missão
+            log.info("Bilhetes: %s gastos nesta execução, %s restantes%s.", ctx.stats.get("bilhetes_gastos", 0),
+                     ctx.stats.get("bilhetes", "?"), " (acabaram)" if self.tickets_out else "")
+        elif self.cost > 0 and config.flow_get(self.name, "aceitar_lp_armazenado", True):
             self._accept_stored_lp(ctx)
         log.info("Farm encerrado: %d rodadas, %d vitórias, %d derrotas.", self.rounds, self.results.wins, self.results.losses)
         return None

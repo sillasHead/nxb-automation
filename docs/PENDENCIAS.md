@@ -133,7 +133,7 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [ ] Chakra e Ryo estão NO MÁXIMO (1.500.000): recompensas de chakra/Ryo se perdem até o usuário gastar.
 - [x] (3/12) Fase rápida do dash (TARGET visto em ~0,1 s) e fase rápida do canto reativada. [ ] Ver nos battle_events se o dash
       saiu mais cedo após o TARGET.
-- [ ] Estágios pagos com BILHETE: hoje o fluxo para sem tocar no OK. Se o usuário quiser farmar: ver a tela de squad/OK com
-      bilhete e o que aparece quando os bilhetes acabam (pode oferecer compra = proibido).
+- [x] (3/12) Estágios pagos com BILHETE no Repetir (testado: 5 bilhetes). [ ] Ver ao vivo o que o jogo mostra com 0 bilhetes
+      (o fluxo encerra antes; se aparecer oferta de compra = proibido).
 - [ ] Decidir com o usuário: Repetir iniciado FORA da lista vai sozinho para a última missão usada (pode gastar corações onde o
       usuário não esperava). Opções propostas: só voltar pela rota durante a execução, ou escolher a missão na interface.

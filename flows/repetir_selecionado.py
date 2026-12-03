@@ -3,7 +3,7 @@ Usa a mesma lógica de batalha do farm (Auto, destravamento, vitória/derrota, c
 import logging
 from nxb import config
 from nxb.vision import find_any
-from flows.roundup_shura_ex import Flow as FarmBase, read_hearts
+from flows.roundup_shura_ex import Flow as FarmBase, read_hearts, read_tickets
 
 log = logging.getLogger("nxb")
 from nxb.rotas import pow_digits
@@ -45,6 +45,7 @@ STATUS = "em teste"
 class Flow(FarmBase):
     name = "repetir_selecionado"
     user_selects_stage = True
+    tickets_ok = True     # estágios pagos com bilhete (config [fluxo.repetir_selecionado] gastar_bilhetes)
 
     def __init__(self):
         super().__init__()
@@ -122,7 +123,17 @@ class Flow(FarmBase):
             log.warning("O estágio marcado mudou (%s -> %s): o estágio esgotou (limite diário) ou a lista mudou. Encerro sem gastar "
                         "corações em outro estágio.", self._sel, cur)
             return "restore_lp"
-        if self.cost > 0:
+        tickets = read_tickets(ctx.snap())       # missão paga com BILHETE: saldo no canto inferior esquerdo
+        if tickets is not None:
+            exp = getattr(self, "_tickets", None)
+            if exp is not None and tickets > exp:   # bilhete não volta sozinho entre rodadas: leitura errada -> fica o esperado
+                log.warning("Bilhetes lidos %s > esperados %s: uso %s.", tickets, exp, exp); tickets = exp
+            self._tickets = tickets if tickets >= 0 else None; ctx.stats["bilhetes"] = tickets if tickets >= 0 else "?"
+            log.info("bilhetes: %s", tickets if tickets >= 0 else "ilegível")
+            if tickets == 0:
+                log.info("Bilhetes acabaram: encerro."); self.tickets_out = True; self.resource = "ticket"
+                return "restore_lp"
+        elif self.cost > 0:
             have, mx = read_hearts(ctx)
             log.info("corações: %s/%s (custo %d)", have, mx, self.cost)
             if have is None:

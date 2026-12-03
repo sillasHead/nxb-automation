@@ -467,3 +467,7 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   bilhete não vai à Coleta (sem LP a recolher). Outros fluxos param ao ver bilhete no OK. config gastar_bilhetes = true.
 - Teste ao vivo (3/12 12:09-12:19): 5 bilhetes (23 -> 18), 4 vitórias; a 1ª rodada caiu na "verificação pendente" (servidor),
   o fluxo foi à home e APRENDEU a rota da missão (Mission > Melhorar > Link Board...) em ~4 min, voltou e seguiu.
+- (13:35) Tela nova "Fame Level Up!" (`fame_levelup`): pergaminho "Fama Nível N: <efeito> / Efeito adquirido.", SEM botão.
+  Âncoras pt/fama_title + pt/fama_efeito. Um toque na área vazia (800,620) passa ao próximo efeito (o nível 4 teve 2:
+  "Daily Shop refresh limit: 4" e "Insta-Achieve: Ninja Way / Special Missions" — só texto, nada a tocar) e, no fim, vem a tela
+  "fame" normal (OK). Testado ao vivo. Antes: tela desconhecida -> o Repetir ficou em wait_transition.

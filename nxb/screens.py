@@ -66,6 +66,10 @@ SCREENS: dict[str, Screen] = {
     # Fama (após o Level Up/Result): "Nível da Fama N", barra x/500, "Ganhou N pontos de fama." Fecha no OK.
     "fame": Screen("fame", anchors=[("pt/fama_title", (600, 170, 400, 130), 0.8), ("pt/fama_nivel", (520, 300, 400, 130), 0.8)],
                    close="fama_ok"),
+    # "Fame Level Up!" (subiu o nível de fama: "Fama Nível N: <efeito> Efeito adquirido."). SEM botão: fecha com um toque na área
+    # vazia do pergaminho (visto 3/12 depois de uma vitória; antes da tela "fame" normal).
+    "fame_levelup": Screen("fame_levelup", anchors=[("pt/fama_title", (600, 170, 400, 130), 0.8),
+                                                    ("pt/fama_efeito", (500, 380, 600, 180), 0.85)], tap_close=(800, 620)),
     # Erro 503 na tela de título ("The server could not complete the request (503)... Retry connection"): tocar no botão.
     "title_retry": Screen("title_retry", anchors=[("title_retry", (520, 480, 560, 160), 0.85)], tap_close=(800, 572)),
     # Carregamento ("NOW LOADING"): arte e texto variam, só o rótulo é fixo. Transitória: apenas aguardar.
@@ -173,7 +177,7 @@ def find(frame, t, th, roi):
 
 # POPUPS PRIMEIRO: telas que aparecem POR CIMA de outras precisam ser reconhecidas antes da tela de fundo (senão o script age
 # como se o popup não existisse — aconteceu com a verificação pendente sobre a lista de estágios).
-_POPUPS = ["fame", "level_up", "retire_confirm", "battle_verification", "battle_error", "title_retry", "recover_lp", "login_bonus", "defense_results", "notice", "menu_open", "summon_confirm", "mission_no_attempts", "not_enough_lp"]
+_POPUPS = ["fame_levelup", "fame", "level_up", "retire_confirm", "battle_verification", "battle_error", "title_retry", "recover_lp", "login_bonus", "defense_results", "notice", "menu_open", "summon_confirm", "mission_no_attempts", "not_enough_lp"]
 SCREENS = {**{k: SCREENS[k] for k in _POPUPS if k in SCREENS}, **{k: v for k, v in SCREENS.items() if k not in _POPUPS}}
 
 # Tela ESPECÍFICA -> tela genérica que ela especializa (as duas casam; a específica vem antes no registro e vence).

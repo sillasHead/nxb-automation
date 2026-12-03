@@ -664,7 +664,8 @@ class App:
         img = None
         try:
             db = json.loads((ROOT / "assets" / "summon_items" / "items.json").read_text(encoding="utf-8"))
-            arq = next((d["arquivo"] for d in db if d["nome"] == name), None)
+            d = next((d for d in db if d["nome"] == name), None)
+            arq = d and ((d.get("exibir") if (ROOT / "assets" / "summon_items" / d.get("exibir", "-")).exists() else None) or d["arquivo"])
             if arq: img = tk.PhotoImage(file=str(ROOT / "assets" / "summon_items" / arq)).subsample(2, 2)
         except (OSError, ValueError, tk.TclError):
             img = None

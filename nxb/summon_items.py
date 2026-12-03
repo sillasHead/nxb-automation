@@ -33,6 +33,11 @@ def icon(frame, x, y):
     return frame[y - 50:y + 24, x - 50:x + 50]
 
 
+def tile(frame, x, y):
+    """Quadro inteiro do item (moldura + número), igual ao jogo: só para EXIBIR na interface."""
+    return frame[y - 60:y + 60, x - 60:x + 60]
+
+
 def hue(img) -> int | None:
     """Matiz dominante (0-179) dos pixels saturados; None se o ícone é quase sem cor."""
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
@@ -135,7 +140,9 @@ class Library:
             name = f"{base} ({n})"; n += 1
         iid = f"item{len(self.items) + 1:02d}_{int(time.time())}"
         cv2.imwrite(str(DIR / f"{iid}.png"), ic)
-        it = {"id": iid, "nome": name, "qtd": q or 0, "matiz": h, "arquivo": f"{iid}.png", "provisorio": True}
+        cv2.imwrite(str(DIR / f"{iid}_tela.png"), tile(frame, x, y))
+        it = {"id": iid, "nome": name, "qtd": q or 0, "matiz": h, "arquivo": f"{iid}.png", "exibir": f"{iid}_tela.png",
+              "provisorio": True}
         self.items.append(it); self.save()
         log.warning("Item NOVO no summon: '%s' (×%s) — aprendido (aba Arquivos > Itens do summon aprendidos).", name, q or "?")
         log.debug("ícone: %s | nomes: %s", DIR / it["arquivo"], DB)
@@ -149,5 +156,7 @@ class Library:
             it, s = self.match(ic)
             if it is None:
                 it = self.learn(frame, x, y)
+            elif not it.get("exibir"):          # aprendido antes do quadro inteiro existir: guarda agora
+                it["exibir"] = f"{it['id']}_tela.png"; cv2.imwrite(str(DIR / it["exibir"]), tile(frame, x, y)); self.save()
             out.append((it, it["qtd"]))
         return out

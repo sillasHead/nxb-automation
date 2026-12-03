@@ -117,6 +117,10 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [x] Fluxo `summon_ryo` (Summon > Outro > Ryo Summon > 10x > Sim > resultado > Invoque novamente/OK), defesas contra o 10x
       premium no mesmo lugar, itens reconhecidos pelo ícone e somados no painel ("Itens ganhos"). Testado ao vivo: 2 lotes.
 - [x] Cor -> atributo (vermelho Ataque, amarelo Defesa, azul Técnica, verde Suporte, roxo Equilíbrio) e ícones na interface.
-- [ ] Faltam aprender ícones (aprendidos sozinhos quando saírem): nv.1 verde/azul, nv.2 vermelho/roxo, nv.3 amarelo/roxo,
-      nv.4 vermelho/verde/azul, nv.5 amarelo/roxo. Conferir os nomes provisórios na aba Arquivos depois dos próximos lotes.
+- [x] 25 de 27 itens aprendidos (todos com nome certo). Faltam Defesa nv.3 e Técnica nv.4 (aprendidos sozinhos quando saírem).
+- [x] Interface mostra o QUADRO inteiro do item (igual ao jogo, `<id>_tela.png`); itens aprendidos antes ganham o quadro na
+      próxima vez que saírem (até lá, o recorte antigo).
+- [ ] Farm alternado (2/12 22:20): o Estágio 4 NUNCA entrou o dia todo — o estoque fica 66-81 (< estoque_alto 100) porque o Shura EX
+      + aceitar LP consome tudo o que entra; nada se perde. Perguntado ao usuário se quer mais item/HORA (baixar estoque_alto) ou
+      mais item/CORAÇÃO (atual).
 - [ ] Rodar um lote grande e ver: tela de "inventário cheio"/limite de itens (9999?) ou outro popup no meio dos lotes.

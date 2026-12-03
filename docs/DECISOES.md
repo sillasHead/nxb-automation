@@ -373,3 +373,5 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   da quantidade só se o formato for inédito (ele erra: "×1"+"0", "LX", "×500" lido "×5"). Nome = "<Atributo> nv.N".
 - Paradas: lotes pedidos (Rodadas), Ryo − 10.000 < `ryo_minimo`, chakra a < 50.000 de `chakra_maximo` (OCR binarizado do HUD;
   erra ±poucos, o "7" sai "/"). Teste ao vivo: 2 lotes OK (570.845 -> 550.845 Ryo). logs/summon.jsonl = itens por lote.
+- Exibição: o recorte de reconhecimento corta a moldura (feio na interface). Guardado à parte o quadro inteiro (120x120, com o
+  número do jogo). Apagar o número com inpaint deixou fantasmas/borrões: descartado.

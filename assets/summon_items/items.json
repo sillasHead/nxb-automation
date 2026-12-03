@@ -5,7 +5,8 @@
   "qtd": 3,
   "matiz": 5,
   "arquivo": "item01_1796259301.png",
-  "provisorio": false
+  "provisorio": false,
+  "exibir": "item01_1796259301_tela.png"
  },
  {
   "id": "item02_1796259303",
@@ -13,7 +14,8 @@
   "qtd": 10,
   "matiz": 107,
   "arquivo": "item02_1796259303.png",
-  "provisorio": false
+  "provisorio": false,
+  "exibir": "item02_1796259303_tela.png"
  },
  {
   "id": "item03_1796259304",
@@ -21,7 +23,8 @@
   "qtd": 5000,
   "matiz": 97,
   "arquivo": "item03_1796259304.png",
-  "provisorio": false
+  "provisorio": false,
+  "exibir": "item03_1796259304_tela.png"
  },
  {
   "id": "item04_1796259304",
@@ -29,7 +32,8 @@
   "qtd": 5,
   "matiz": 135,
   "arquivo": "item04_1796259304.png",
-  "provisorio": false
+  "provisorio": false,
+  "exibir": "item04_1796259304_tela.png"
  },
  {
   "id": "item05_1796259305",
@@ -37,7 +41,8 @@
   "qtd": 15,
   "matiz": 22,
   "arquivo": "item05_1796259305.png",
-  "provisorio": false
+  "provisorio": false,
+  "exibir": "item05_1796259305_tela.png"
  },
  {
   "id": "item06_1796259305",
@@ -45,7 +50,8 @@
   "qtd": 20,
   "matiz": 178,
   "arquivo": "item06_1796259305.png",
-  "provisorio": false
+  "provisorio": false,
+  "exibir": "item06_1796259305_tela.png"
  },
  {
   "id": "item07_1796259306",
@@ -53,7 +59,8 @@
   "qtd": 20,
   "matiz": 21,
   "arquivo": "item07_1796259306.png",
-  "provisorio": false
+  "provisorio": false,
+  "exibir": "item07_1796259306_tela.png"
  },
  {
   "id": "item08_1796259306",
@@ -61,7 +68,8 @@
   "qtd": 20,
   "matiz": 138,
   "arquivo": "item08_1796259306.png",
-  "provisorio": false
+  "provisorio": false,
+  "exibir": "item08_1796259306_tela.png"
  },
  {
   "id": "item09_1796259476",
@@ -118,5 +126,85 @@
   "matiz": 3,
   "arquivo": "item15_1796259499.png",
   "provisorio": false
+ },
+ {
+  "id": "item16_1796260386",
+  "nome": "Suporte nv.1",
+  "qtd": 20,
+  "matiz": 64,
+  "arquivo": "item16_1796260386.png",
+  "provisorio": true
+ },
+ {
+  "id": "item17_1796260386",
+  "nome": "Suporte nv.4",
+  "qtd": 5,
+  "matiz": 64,
+  "arquivo": "item17_1796260386.png",
+  "provisorio": true
+ },
+ {
+  "id": "item18_1796260397",
+  "nome": "Defesa nv.4",
+  "qtd": 5,
+  "matiz": 21,
+  "arquivo": "item18_1796260397.png",
+  "provisorio": true
+ },
+ {
+  "id": "item19_1796260398",
+  "nome": "Ataque nv.2",
+  "qtd": 15,
+  "matiz": 4,
+  "arquivo": "item19_1796260398.png",
+  "provisorio": true
+ },
+ {
+  "id": "item20_1796260411",
+  "nome": "Equilíbrio nv.3",
+  "qtd": 10,
+  "matiz": 141,
+  "arquivo": "item20_1796260411.png",
+  "provisorio": true
+ },
+ {
+  "id": "item21_1796260425",
+  "nome": "Equilíbrio nv.2",
+  "qtd": 15,
+  "matiz": 141,
+  "arquivo": "item21_1796260425.png",
+  "provisorio": true
+ },
+ {
+  "id": "item22_1796260440",
+  "nome": "Técnica nv.1",
+  "qtd": 20,
+  "matiz": 105,
+  "arquivo": "item22_1796260440.png",
+  "provisorio": true
+ },
+ {
+  "id": "item23_1796260452",
+  "nome": "Defesa nv.5",
+  "qtd": 3,
+  "matiz": 22,
+  "arquivo": "item23_1796260452.png",
+  "provisorio": true
+ },
+ {
+  "id": "item24_1796260463",
+  "nome": "Equilíbrio nv.5",
+  "qtd": 3,
+  "matiz": 139,
+  "arquivo": "item24_1796260463.png",
+  "provisorio": true
+ },
+ {
+  "id": "item25_1796260484",
+  "nome": "Ataque nv.4",
+  "qtd": 5,
+  "matiz": 3,
+  "arquivo": "item25_1796260484.png",
+  "provisorio": true
  }
 ]

@@ -393,16 +393,23 @@ class Flow(Flow):
             base = (6.0 if getattr(self, "_buff_now", False) else 7.0) if self._repos_dir() else config.get("farm", "dash_atraso_padrao_s")
         return max(0.0, base - lead), len(gaps)
 
+    def _dcfg(self, key, default=None):
+        """Opções do canto/dash valem POR ESTÁGIO (o mapa muda): [fluxo.<estágio>] (ex.: roundup_shura_ex, também quando o farm
+        alternado está no Shura EX); senão [fluxo.<este fluxo>]/[farm]."""
+        from nxb.config import CFG
+        v = CFG.get("fluxo", {}).get(self.stage_key or "", {}).get(key)
+        return v if v is not None else config.flow_get(self.name, key, default)
+
     def _repos_dir(self):
         """Canto = lista de direções percorridas EM SEQUÊNCIA. O direcional segue a visão do jogo (mapa em diagonal): "cima" anda
         na diagonal do mapa; diagonais do direcional andam ao longo dos eixos do mapa (explicação do usuário)."""
-        d = config.flow_get(self.name, "dash_reposicionar", None)
+        d = self._dcfg("dash_reposicionar", None)
         return [d] if isinstance(d, str) else d
 
     def _reposition(self, ctx):
         """Ao chegar a 0/N: Manual -> corre até o canto (direções em sequência) -> Auto de novo. NÃO usa o dash aqui: o caminho até
         o andar final passa a começar sempre do mesmo lugar, e o tempo "canto -> chefe" é medido (battle_events.jsonl)."""
-        secs = config.flow_get(self.name, "dash_reposicionar_s", 1.5)
+        secs = self._dcfg("dash_reposicionar_s", 1.5)
         t_ini = time.monotonic()
         ok = False; seen = []
         for i in range(6):                       # passa para MANUAL e confere por imagem (no Auto o direcional é ignorado)
@@ -424,17 +431,17 @@ class Flow(Flow):
             self._ensure_auto(ctx); return
         jx, jy = JOYSTICK
         import math
-        tilt = math.radians(config.flow_get(self.name, "dash_reposicionar_inclinacao_graus", 0.0))
+        tilt = math.radians(self._dcfg("dash_reposicionar_inclinacao_graus", 0.0))
         for name in self._repos_dir():
             dx, dy = DIRECOES[name]
             if tilt:   # mapa com inclinação dominante: gira a direção (negativo = mais para a esquerda)
                 dx, dy = dx * math.cos(tilt) - dy * math.sin(tilt), dx * math.sin(tilt) + dy * math.cos(tilt)
-            if config.flow_get(self.name, "dash_reposicionar_balanco", True):
+            if self._dcfg("dash_reposicionar_balanco", True):
                 ctx.ptr.hold_wiggle(jx, jy, dx, dy, hold=secs,         # zigue-zague para não grudar na parede
-                                    sway=math.radians(config.flow_get(self.name, "dash_reposicionar_balanco_graus", 45)))
+                                    sway=math.radians(self._dcfg("dash_reposicionar_balanco_graus", 45)))
             else:
                 ctx.ptr.hold_drag(jx, jy, jx + 110 * dx, jy + 110 * dy, hold=secs)
-        veloc = bool(config.flow_get(self.name, "skill_velocidade_no_canto", True) and config.get("farm", "usar_skill_inicio"))
+        veloc = bool(self._dcfg("skill_velocidade_no_canto", True) and config.get("farm", "usar_skill_inicio"))
         if veloc:   # trecho canto -> chefe SEMPRE com o buff de velocidade: o tempo até o chefe fica previsível
             ctx.click(*config.get("farm", "skill_inicio_botao")); ctx.stats.inc("skill_canto")
             ctx.control.sleep(0.4)
@@ -458,18 +465,18 @@ class Flow(Flow):
             self._boss_seen = True
         if (self._repos_dir() and getattr(self, "_repos_done", False) and not getattr(self, "_boss_seen", False)
                 and not getattr(self, "_repos_canceled", False) and not getattr(self, "_post_corner_unstuck", False)
-                and now - self._zero_t > config.flow_get(self.name, "chefe_apos_canto_max_s", 12)):
+                and now - self._zero_t > self._dcfg("chefe_apos_canto_max_s", 12)):
             # o chefe costuma aparecer 5-9 s após o canto; passou disso = preso no caminho -> destrava já (não espera os 30 s)
             self._post_corner_unstuck = True
             self._event(ctx, "preso_apos_canto", segundos=round(now - self._zero_t, 1))
             self._unstick(ctx)
             # depois de destravar: velocidade de novo e dash REARMADO para a hora em que o chefe aparecer (reserva)
-            if config.flow_get(self.name, "skill_velocidade_no_canto", True) and config.get("farm", "usar_skill_inicio"):
+            if self._dcfg("skill_velocidade_no_canto", True) and config.get("farm", "usar_skill_inicio"):
                 ctx.click(*config.get("farm", "skill_inicio_botao")); ctx.stats.inc("buff_renovado")
             self._dash_done = False; self._dash_reserve_only = True
         if not config.get("farm", "usar_dash_final") or self._dash_done:
             return
-        if self._repos_dir() and getattr(self, "_repos_done", False) and getattr(self, "_buff_now", False)                 and config.flow_get(self.name, "skill_velocidade_no_canto", True):
+        if self._repos_dir() and getattr(self, "_repos_done", False) and getattr(self, "_buff_now", False)                 and self._dcfg("skill_velocidade_no_canto", True):
             # do canto ao dash o trecho deve ser TODO com o buff de velocidade (tempo previsível): se o buff acabar, reativa
             if not self._speed_buff(ctx.frame) and now - getattr(self, "_buff_retap_t", 0) > 1.5:
                 self._buff_retap_t = now

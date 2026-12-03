@@ -38,6 +38,11 @@ SETTINGS = [
     ("Batalha", None, None, "header", None),
     ("Usar a skill de velocidade no início da batalha", "perfil", "usar_skill_inicio", bool, None),
     ("Botão dessa skill", "perfil", "skill_inicio_botao", "choice", ("alta", "meio", "baixa")),
+    ("Dash (experimental)", None, None, "header", None),
+    ("Correr para o canto ao limpar os inimigos (Shura EX)", "fluxo.roundup_shura_ex", "dash_reposicionar", "dir", ("desligado", "cima", "baixo", "esquerda", "direita", "cima-direita", "cima-esquerda", "baixo-direita", "baixo-esquerda")),
+    ("Usar o dash antes do andar final", "perfil", "usar_dash_final", bool, None),
+    ("Botão do dash", "perfil", "dash_botao", "choice", ("alta", "meio", "baixa")),
+    ("Antecedência do dash (s antes do chefe)", "perfil", "dash_antecedencia_s", float, (0.5, 10.0)),
     ("Segurança", None, None, "header", None),
     ("Parar depois de N derrotas seguidas", "derrotas", "max_derrotas_seguidas", int, (1, 20)),
     ("Pausar sozinho quando eu mexer no BlueStacks", "uso_humano", "pausar_se_eu_mexer", bool, None),
@@ -349,11 +354,19 @@ class App:
         self.prefs["flow"] = f["id"]; self._save_prefs()
 
     def _toggle_steps(self):
-        self.steps_open = not self.steps_open
-        if self.steps_open:
-            self.steps.grid(row=2, column=0, sticky="w", padx=14, pady=(0, 12)); self.steps_btn.config(text="▾ Esconder o caminho")
-        else:
-            self.steps.grid_remove(); self.steps_btn.config(text="▸ Ver o caminho de telas")
+        """Caminho de telas numa janelinha própria (expandido no painel, empurrava os botões para fora da tela)."""
+        f = self.selected()
+        if not f or not f["steps"]: return
+        w = tk.Toplevel(self.root); w.title(f"Caminho de telas — {f['title'].partition(' — ')[0]}"); w.configure(bg=CARD)
+        w.transient(self.root); w.resizable(False, False)
+        for i, st in enumerate(f["steps"], start=1):
+            row = tk.Frame(w, bg=CARD); row.pack(fill="x", padx=16, pady=(12 if i == 1 else 2, 2))
+            lbl(row, f"{i:>2}.", 10, True, fg=MUTED).pack(side="left")
+            lbl(row, st, 10, wraplength=420).pack(side="left", padx=(6, 0))
+        flat_button(w, "Fechar", w.destroy, "#e9ecef", fg=TEXT).pack(pady=12)
+        w.update_idletasks()
+        x = self.root.winfo_rootx() + 60; y = self.root.winfo_rooty() + 80
+        w.geometry(f"+{x}+{y}"); w.focus_set(); w.bind("<Escape>", lambda e: w.destroy())
 
     # ------------------------------------------------------------ aba Log
     def _build_log(self):
@@ -780,8 +793,10 @@ class App:
                 else:
                     lbl(c, label, 10).grid(row=ri, column=0, sticky="w", padx=14, pady=3)
                     v = tk.StringVar()
-                    w = (ttk.Combobox(c, textvariable=v, values=extra, state="readonly", width=8) if typ == "choice"
-                         else ttk.Spinbox(c, from_=extra[0], to=extra[1], textvariable=v, width=7))
+                    w = (ttk.Combobox(c, textvariable=v, values=extra, state="readonly", width=13 if typ == "dir" else 8)
+                         if typ in ("choice", "dir")
+                         else ttk.Spinbox(c, from_=extra[0], to=extra[1], increment=0.5 if typ is float else 1,
+                                          textvariable=v, width=7))
                     w.grid(row=ri, column=1, sticky="e", padx=14)
                 self.cfg_vars.append((label, sec, key, typ, extra, v))
             tk.Frame(c, bg=CARD, height=8).grid(row=len(items) + 1, column=0)
@@ -802,8 +817,12 @@ class App:
             elif typ == "choice":
                 inv = {tuple(p): n for n, p in {**config.BOTOES_PADRAO, **cfg.get("botoes", {})}.items()}
                 v.set(val if isinstance(val, str) else inv.get(tuple(val or ()), ""))
+            elif typ == "dir":   # lista de direções do canto: a interface mostra a 1ª ([] = desligado)
+                lst = [val] if isinstance(val, str) else (val or [])
+                v.set(lst[0] if lst else "desligado")
             else: v.set("" if val is None else str(val))
             self.cfg_loaded[(sec, key)] = v.get() if typ is not bool else bool(val)
+            if typ is float and val is not None: self.cfg_loaded[(sec, key)] = float(val)
             if typ is int and val is not None: self.cfg_loaded[(sec, key)] = val
         self.cfg_msg.config(text="")
 
@@ -814,8 +833,12 @@ class App:
             elif typ == "choice":
                 val = v.get()
                 if val not in extra: continue
+            elif typ == "dir":
+                if v.get() == self.cfg_loaded.get((sec, key)) or v.get() not in extra: continue
+                val = [] if v.get() == "desligado" else [v.get()]
+                changes.append((sec, key, val)); vals[key] = val; continue
             else:
-                try: val = int(v.get())
+                try: val = float(v.get().replace(",", ".")) if typ is float else int(v.get())
                 except ValueError:
                     messagebox.showerror("NxB", f"'{label}' precisa ser um número."); return
                 if not extra[0] <= val <= extra[1]:

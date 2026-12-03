@@ -375,3 +375,13 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   erra ±poucos, o "7" sai "/"). Teste ao vivo: 2 lotes OK (570.845 -> 550.845 Ryo). logs/summon.jsonl = itens por lote.
 - Exibição: o recorte de reconhecimento corta a moldura (feio na interface). Guardado à parte o quadro inteiro (120x120, com o
   número do jogo). Apagar o número com inpaint deixou fantasmas/borrões: descartado.
+
+## Sessão 22 — dash na interface
+- Aba Configurações: grupo "Dash (experimental)": correr para o canto (Shura EX; lista de direções -> a interface mostra/grava a
+  1ª, "desligado" = []), usar dash antes do andar final, botão do dash, antecedência (float, passo 0,5). Tipos novos em SETTINGS:
+  float e "dir".
+- Opções do canto/dash agora valem POR ESTÁGIO (`Flow._dcfg`): [fluxo.<stage_key>] primeiro (ex.: roundup_shura_ex), depois
+  [fluxo.<fluxo>]/[farm]. Antes, o farm alternado lia [fluxo.farm_alternado] e o canto ficava sempre desligado nele; no Estágio 4
+  (outro mapa) continua desligado.
+- "Ver o caminho de telas" abre uma janelinha (expandido no painel, empurrava Iniciar/Pausar/Parar para fora da tela).
+- Farm alternado com estoque_alto = 70 (usuário, 2/12 22:35): entrou no Estágio 4 com estoque 79; 2 derrotas em 4 rodadas de 20♥.

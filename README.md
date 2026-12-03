@@ -17,7 +17,7 @@ un.bat` (ou dê dois cliques nos arquivos pelo Explorer).
   rodadas, vitórias/derrotas, corações, estoque de LP, item obtido (total e por hora) e o log. Botões **Pausar** e **Parar**.
   Abas: **Farm** (controle + painel + atividade recente), **Log** (log completo), **Arquivos** (prints de falhas/derrotas,
   telas a ensinar com o texto lido, level up, drops, execuções — com prévia) e **Configurações**.
-  A aba **Configurações** muda as opções principais (grava no `config.local.toml`, vale a partir da próxima rodada).
+  A aba **Configurações** muda as opções principais (inclusive o **dash/canto**, experimental) (grava no `config.local.toml`, vale a partir da próxima rodada).
   Pode fechar a interface: o farm continua rodando; ao abrir de novo, ela mostra o farm em andamento. Barra vermelha
   "PRECISA DE VOCÊ" = o script parou por algo que exige você (o motivo aparece nela e no log).
 - Fluxo **Ryo Summon 10x**: faz Summon > Outro > Ryo Summon > 10x (10.000 Ryo por lote) quantas vezes você pedir em

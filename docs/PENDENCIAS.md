@@ -124,3 +124,6 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
       + aceitar LP consome tudo o que entra; nada se perde. Perguntado ao usuário se quer mais item/HORA (baixar estoque_alto) ou
       mais item/CORAÇÃO (atual).
 - [ ] Rodar um lote grande e ver: tela de "inventário cheio"/limite de itens (9999?) ou outro popup no meio dos lotes.
+- [x] Dash/canto na aba Configurações (2/12 22:55). Canto vale por estágio (Shura EX, também dentro do alternado).
+- [ ] Estágio 4 perdeu 2 de 4 (2/12 ~22:40, depois do usuário baixar estoque_alto para 70). Ver prints em logs/derrotas antes de
+      confiar no 20♥ (cada derrota = 20♥ sem item).

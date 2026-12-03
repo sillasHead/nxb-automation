@@ -557,12 +557,14 @@ class App:
             stage = ((f"Stage {st[0]} " if st and st[0] else "") + (f"(POW {st[1]})" if len(st) > 1 and st[1] else "")) or "estágio ?"
             card_txt = r.get("card", "")
             card_txt = card_txt[:60] + ("…" if len(card_txt) > 60 else "")
-            when = str(r.get("aprendida", ""))[:16].replace("T", " ")
+            when = str(r.get("aprendida") or "")[:16].replace("T", " ")
             top = r.get("titulo", "?") + ("   (último usado)" if d.get("ultima") == key else "")
             lbl(box, top, 10, True, bg="#fafbfc").grid(row=0, column=0, sticky="w", padx=12, pady=(8, 0))
-            lbl(box, f"Mission  ›  aba {r.get('aba', '?')}  ›  card \"{card_txt}\"  ›  {stage}", 9, bg="#fafbfc",
+            path_txt = (f"Mission  ›  aba {r.get('aba')}  ›  card \"{card_txt}\"  ›  {stage}" if r.get("aba")
+                        else f"{stage}  ·  caminho ainda não aprendido (aprende sozinho quando precisar)")
+            lbl(box, path_txt, 9, bg="#fafbfc",
                 wraplength=600).grid(row=1, column=0, sticky="w", padx=12)
-            lbl(box, f"aprendido em {when}", 8, fg=MUTED, bg="#fafbfc").grid(row=2, column=0, sticky="w", padx=12, pady=(0, 8))
+            lbl(box, f"aprendido em {when}" if when else "registrado ao iniciar", 8, fg=MUTED, bg="#fafbfc").grid(row=2, column=0, sticky="w", padx=12, pady=(0, 8))
             flat_button(box, "Esquecer", lambda k=key, t=r.get("titulo", "?"): self._forget_route(k, t), "#e9ecef",
                         fg=RED).grid(row=0, column=1, rowspan=3, padx=12)
 

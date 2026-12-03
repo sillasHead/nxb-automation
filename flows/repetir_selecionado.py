@@ -60,12 +60,26 @@ class Flow(FarmBase):
             raise RuntimeError("Este fluxo repete o estágio selecionado: deixe a LISTA DE ESTÁGIOS da missão aberta e rode de novo.")
         return self._go_back(ctx, route)
 
+    def _remember(self, stage):
+        """Esta missão/estágio vira a ÚLTIMA na hora (a interface mostra para onde o fluxo vai). O caminho até ela (aba/card) fica
+        "a aprender" e é aprendido quando precisar sair da missão."""
+        from nxb import rotas
+        if not self._title or not stage:
+            self._route = None; return
+        route = rotas.get(self._title) or {"titulo": self._title, "aba": None, "card": None,
+                                           "aprendida": None}
+        route["estagio"] = list(stage); rotas.put(route); self._route = route
+
     def _go_back(self, ctx, route):
         from nxb import rotas
         from nxb.recovery import Unrecoverable
-        log.info("Voltando à missão '%s' (rota: Mission > %s).", route["titulo"], route["aba"])
         try:
-            rotas.go(ctx, route)
+            if route.get("aba"):
+                log.info("Voltando à missão '%s' (rota: Mission > %s).", route["titulo"], route["aba"])
+                rotas.go(ctx, route)
+            else:                                   # caminho ainda não aprendido: aprende agora (termina na lista da missão)
+                log.info("Voltando à missão '%s' (caminho ainda não aprendido: procurando no hub).", route["titulo"])
+                route = rotas.learn(ctx, route["titulo"], route.get("estagio"))
         except rotas.RotaError as e:
             raise Unrecoverable(f"{e} Abra a missão e rode de novo.")
         self._route = route
@@ -99,9 +113,7 @@ class Flow(FarmBase):
             from nxb import rotas
             self._title = rotas.mission_title(ctx.frame)
             ctx.stats["modo"] = f"{self._title} · Stage {cur[0]}" if cur and cur[0] else (self._title or "—")   # painel
-            self._route = rotas.get(self._title) if self._title else None
-            if self._route and cur:
-                self._route["estagio"] = list(cur); rotas.put(self._route)
+            self._remember(cur)
         elif cur != self._sel and getattr(self, "_route", None):
             from nxb import rotas            # a marcação mudou: tenta marcar de novo o estágio pela linha (nº + POW)
             if rotas.select_stage(ctx, self._sel, selected_stage):
@@ -133,14 +145,12 @@ class Flow(FarmBase):
             # começou sem passar pela lista (ex.: aberto em cima do aviso "Não é suficiente LP"): lê missão e estágio agora
             from nxb import rotas
             self._sel = selected_stage(ctx.frame); self._title = rotas.mission_title(ctx.frame)
-            self._route = rotas.get(self._title) if self._title else None
-            if self._route and self._sel:
-                self._route["estagio"] = list(self._sel); rotas.put(self._route)
+            self._remember(self._sel)
             log.info("Estágio marcado: %s (POW %s) na missão '%s'.", *(self._sel or ("?", "?")), self._title)
         if config.flow_get(self.name, "aceitar_lp_armazenado", True) and getattr(self, "_title", None) and getattr(self, "_sel", None):
             from nxb import rotas
             route = getattr(self, "_route", None)
-            if not route:
+            if not route or not route.get("aba"):
                 try:
                     route = rotas.learn(ctx, self._title, self._sel)   # termina na lista desta missão
                     self._route = route

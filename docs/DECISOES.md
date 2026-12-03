@@ -428,3 +428,5 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   rola a área embaixo do cursor (App._wheel).
 - Destravamento mais rápido (3/12, pedido do usuário: ~15 s): Auto parado medido a cada 1,5 s (era 3) com limite 6 s (era 10);
   sem progresso 20 s (era 30). Os dois na aba Configurações > Batalha. Se aparecer destravamento à toa, subir esses valores.
+- Repetir (3/12): a missão/estágio em que ele é iniciado vira a ÚLTIMA na hora (rota parcial: aba/card = None, 'a aprender');
+  o caminho é aprendido quando precisar (Coleta ou início fora da lista). Não é preciso Esquecer para trocar de missão.

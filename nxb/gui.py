@@ -913,9 +913,35 @@ class App:
         self.cfg_msg.config(text=f"Salvo às {datetime.now():%H:%M:%S} ({len(changes)} alteração(ões)).", fg=GREEN)
 
 
+def _show_existing() -> bool:
+    """Interface já aberta? Traz a janela dela para frente (restaura se minimizada) e devolve True."""
+    import win32con, win32gui
+    found = []
+    def cb(h, _):
+        if win32gui.IsWindowVisible(h) and win32gui.GetWindowText(h).endswith("NxB Automation") \
+                and win32gui.GetClassName(h) == "TkTopLevel":
+            found.append(h)
+    win32gui.EnumWindows(cb, None)
+    for h in found:
+        try:
+            if win32gui.IsIconic(h): win32gui.ShowWindow(h, win32con.SW_RESTORE)
+            win32gui.SetForegroundWindow(h)
+        except Exception: pass
+        return True
+    return False
+
+
 def main():
     try: __import__("ctypes").windll.shcore.SetProcessDpiAwareness(1)   # texto nítido em telas com escala
     except Exception: pass
+    # UMA interface só: duas janelas mostrariam/comandariam o mesmo farm. Mutex do Windows (some sozinho se a janela fechar/travar).
+    import win32event, win32api, winerror
+    _mutex = win32event.CreateMutex(None, False, "Local\\NxB_Automation_GUI")
+    if win32api.GetLastError() == winerror.ERROR_ALREADY_EXISTS:
+        for _ in range(20):            # a outra pode estar abrindo agora (dois cliques seguidos): espera a janela dela aparecer
+            if _show_existing(): return 0
+            time.sleep(0.25)
+        return 0
     root = tk.Tk()
     try:
         App(root)

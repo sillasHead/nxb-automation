@@ -411,3 +411,4 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - Summon mais rápido (3/12): resultado -> Invoque novamente levava ~5-6 s por OCR repetido (Ryo 1,1 s; chakra 4x 0,8 s;
   identify 0,5 s por espera). Agora: Ryo vem da confirmação (conferido), chakra 1 leitura por lote (2 só perto do máximo),
   esperas por tela via screens.is_screen (~20 ms); identify completo continua antes de cada toque que gasta.
+- Interface com instância única (3/12): mutex Local\NxB_Automation_GUI; abrir de novo só traz a janela existente para frente.

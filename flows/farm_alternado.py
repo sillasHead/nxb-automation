@@ -90,6 +90,18 @@ class Flow(ShuraFlow):
         ctx.stats["estoque_ultimo"] = stored
         go_home(ctx)
 
+    def _after_accept(self, ctx):
+        """Aceitar o LP TIRA do estoque (3/12: 60 -> 20 e o fluxo seguiu no Estágio 4 até a próxima conferência): relê e decide."""
+        stored, cap = read_stored_lp(ctx)
+        log.info("Estoque depois de aceitar: %s/%s.", stored, cap)
+        if stored is None:
+            return
+        ctx.stats["estoque_ultimo"] = stored
+        if stored >= self.alto:
+            self._set_mode("e4")
+        elif stored <= self.baixo:
+            self._set_mode("shura")
+
     def state_to_roundup(self, ctx):
         if config.reload_if_changed():
             self.max_rounds = config.flow_get(self.name, "rodadas", 0); self._load_limits()

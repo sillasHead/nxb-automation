@@ -969,6 +969,9 @@ class Flow(Flow):
         log.info("Farm encerrado: %d rodadas, %d vitórias, %d derrotas.", self.rounds, self.results.wins, self.results.losses)
         return None
 
+    def _after_accept(self, ctx):
+        """Ainda na Coleta, depois de aceitar o LP (o farm alternado relê o estoque e decide o modo)."""
+
     def _accept_stored_lp(self, ctx) -> bool:
         """Coleta de recursos -> Aceite da linha de LP (grátis). Só toca se houver LP armazenado (+N > 0) e se o coração não estiver cheio."""
         go_home(ctx)
@@ -996,5 +999,6 @@ class Flow(Flow):
             ok = after is not None and after > before
             log.info("Aceitei LP: corações %s -> %s.", before, after)
             ctx.failure_shot("coleta_lp_depois", sub="learn")
+            self._after_accept(ctx)
         go_home(ctx)
         return ok

@@ -496,3 +496,7 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - (18:16) O jogo voltou sozinho à tela de TÍTULO durante o farm alternado (indo à missão) e go_home não sabia sair dela
   ("Não sei voltar à tela inicial a partir de 'title'", 3 erros -> falha). Agora go_home, em title/title_retry/notice/
   login_bonus/defense_results, roda o fluxo start (Touch Start + popups; Log out segue proibido) e continua. Testado ao vivo.
+- (18:34) Alternado: no modo Estágio 4, sem corações, aceitava o LP da Coleta (estoque 60 -> 20) e seguia no Estágio 4 até a
+  próxima conferência (5 rodadas), gastando o estoque abaixo do estoque_baixo. Agora `_after_accept` (gancho do
+  _accept_stored_lp, ainda na Coleta) relê o estoque e decide o modo na hora. A Coleta ganhou a linha "Azul LP Cristal" e o
+  teto foi a 180: read_stored_lp continua certo (20/180 no print).

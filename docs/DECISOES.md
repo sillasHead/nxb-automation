@@ -365,9 +365,11 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - Itens (nxb/summon_items.py): grade 2x5 fixa (x 250/525/800/1075/1350; y 268/543). Materiais (usuário, tela Materials): 6
   NÍVEIS por FORMATO (frasco nv.1 ×20, pepitas nv.2 ×15, pedra nv.3 ×10, cristais com base nv.4 ×5, cristal nv.5 ×3, cristal
   grande nv.6 — fora do Ryo Summon) e 5 CORES = famílias (amarelo, azul, verde, vermelho, roxo; Taxas de obtenção: OFE/DEF/BAL/
-  TEC/SPT — qual cor é qual família ainda não confirmado). Mais Chakra ×5000 (25%) e Pontos de habilidade ×500 (kunai, 15%).
+  TEC/SPT). Cor -> atributo pelo filtro "Atributos" do jogo (print do usuário): 攻 vermelho = Ataque, 防 amarelo = Defesa,
+  技 azul = Técnica, 支 verde = Suporte, 万(能) roxo = Equilíbrio. Nomes: "Técnica nv.3". A interface mostra o ícone aprendido de
+  cada item no quadro "Itens ganhos" (PNG de assets/summon_items reduzido à metade). Mais Chakra ×5000 (25%) e Pontos de habilidade ×500 (kunai, 15%).
   Reconhecimento: ícone colorido (TM ≥ 0,9) + matiz média circular (±7): frascos de cores diferentes casam 0,96 pelo formato, só
   a cor os separa. Ícone novo: nível pelo FORMATO de um item conhecido (cinza ≥ 0,8; mesmo nível 0,95-0,99, outro < 0,5); OCR
-  da quantidade só se o formato for inédito (ele erra: "×1"+"0", "LX", "×500" lido "×5"). Nome = "Material nv.N <cor>".
+  da quantidade só se o formato for inédito (ele erra: "×1"+"0", "LX", "×500" lido "×5"). Nome = "<Atributo> nv.N".
 - Paradas: lotes pedidos (Rodadas), Ryo − 10.000 < `ryo_minimo`, chakra a < 50.000 de `chakra_maximo` (OCR binarizado do HUD;
   erra ±poucos, o "7" sai "/"). Teste ao vivo: 2 lotes OK (570.845 -> 550.845 Ryo). logs/summon.jsonl = itens por lote.

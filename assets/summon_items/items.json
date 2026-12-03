@@ -1,7 +1,7 @@
 [
  {
   "id": "item01_1796259301",
-  "nome": "Material nv.5 vermelho",
+  "nome": "Ataque nv.5",
   "qtd": 3,
   "matiz": 5,
   "arquivo": "item01_1796259301.png",
@@ -9,7 +9,7 @@
  },
  {
   "id": "item02_1796259303",
-  "nome": "Material nv.3 azul",
+  "nome": "Técnica nv.3",
   "qtd": 10,
   "matiz": 107,
   "arquivo": "item02_1796259303.png",
@@ -25,7 +25,7 @@
  },
  {
   "id": "item04_1796259304",
-  "nome": "Material nv.4 roxo",
+  "nome": "Equilíbrio nv.4",
   "qtd": 5,
   "matiz": 135,
   "arquivo": "item04_1796259304.png",
@@ -33,7 +33,7 @@
  },
  {
   "id": "item05_1796259305",
-  "nome": "Material nv.2 amarelo",
+  "nome": "Defesa nv.2",
   "qtd": 15,
   "matiz": 22,
   "arquivo": "item05_1796259305.png",
@@ -41,7 +41,7 @@
  },
  {
   "id": "item06_1796259305",
-  "nome": "Material nv.1 vermelho",
+  "nome": "Ataque nv.1",
   "qtd": 20,
   "matiz": 178,
   "arquivo": "item06_1796259305.png",
@@ -49,7 +49,7 @@
  },
  {
   "id": "item07_1796259306",
-  "nome": "Material nv.1 amarelo",
+  "nome": "Defesa nv.1",
   "qtd": 20,
   "matiz": 21,
   "arquivo": "item07_1796259306.png",
@@ -57,7 +57,7 @@
  },
  {
   "id": "item08_1796259306",
-  "nome": "Material nv.1 roxo",
+  "nome": "Equilíbrio nv.1",
   "qtd": 20,
   "matiz": 138,
   "arquivo": "item08_1796259306.png",
@@ -65,7 +65,7 @@
  },
  {
   "id": "item09_1796259476",
-  "nome": "Material nv.5 verde",
+  "nome": "Suporte nv.5",
   "qtd": 3,
   "matiz": 71,
   "arquivo": "item09_1796259476.png",
@@ -73,7 +73,7 @@
  },
  {
   "id": "item10_1796259476",
-  "nome": "Material nv.5 azul",
+  "nome": "Técnica nv.5",
   "qtd": 3,
   "matiz": 105,
   "arquivo": "item10_1796259476.png",
@@ -81,7 +81,7 @@
  },
  {
   "id": "item11_1796259477",
-  "nome": "Material nv.2 azul",
+  "nome": "Técnica nv.2",
   "qtd": 15,
   "matiz": 106,
   "arquivo": "item11_1796259477.png",
@@ -97,7 +97,7 @@
  },
  {
   "id": "item13_1796259478",
-  "nome": "Material nv.2 verde",
+  "nome": "Suporte nv.2",
   "qtd": 15,
   "matiz": 59,
   "arquivo": "item13_1796259478.png",
@@ -105,7 +105,7 @@
  },
  {
   "id": "item14_1796259498",
-  "nome": "Material nv.3 verde",
+  "nome": "Suporte nv.3",
   "qtd": 10,
   "matiz": 66,
   "arquivo": "item14_1796259498.png",
@@ -113,7 +113,7 @@
  },
  {
   "id": "item15_1796259499",
-  "nome": "Material nv.3 vermelho",
+  "nome": "Ataque nv.3",
   "qtd": 10,
   "matiz": 3,
   "arquivo": "item15_1796259499.png",

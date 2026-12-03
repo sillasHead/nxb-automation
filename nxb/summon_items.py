@@ -22,7 +22,7 @@ SLOTS = [(x, y) for y in SLOTS_Y for x in SLOTS_X]
 QTYS = (5000, 500, 20, 15, 10, 5, 3)
 # Formato = NÍVEL (frasco nv.1, pepitas nv.2, pedra nv.3, cristais com base nv.4, cristal nv.5; nv.6 = cristal grande, fora do
 # Ryo Summon); COR = família (5 cores: amarelo, azul, verde, vermelho, roxo — confirmado pelo usuário na tela Materials).
-KIND = {20: "Material nv.1", 15: "Material nv.2", 10: "Material nv.3", 5: "Material nv.4", 3: "Material nv.5",
+KIND = {20: "nv.1", 15: "nv.2", 10: "nv.3", 5: "nv.4", 3: "nv.5",
         5000: "Chakra", 500: "Pontos de habilidade"}
 MATCH_TH = 0.90
 SHAPE_TH = 0.80   # mesmo formato em outra cor (medido: gemas 0,96; formatos diferentes < 0,5)
@@ -50,6 +50,16 @@ def color_name(h) -> str:
     if h < 85: return "verde"
     if h < 120: return "azul"
     return "roxo"
+
+
+# Cor -> atributo (ícones do filtro "Atributos" do jogo: 攻 vermelho, 防 amarelo, 技 azul, 支 verde, 万(能) roxo).
+FAMILY = {"vermelho": "Ataque", "amarelo": "Defesa", "azul": "Técnica", "verde": "Suporte", "roxo": "Equilíbrio"}
+
+
+def item_name(kind, h):
+    if kind in ("Chakra", "Pontos de habilidade"): return kind
+    c = color_name(h)
+    return f"{FAMILY.get(c, 'Material ' + c)} {kind}"
 
 
 def _hue_close(a, b):
@@ -118,8 +128,8 @@ class Library:
         q = twin["qtd"] if twin else q_ocr
         if twin and q_ocr and q_ocr != q:
             log.warning("Item novo: o formato indica ×%s (igual a '%s', %.2f), o OCR leu ×%s: fico com o formato.", q, twin["nome"], ts, q_ocr)
-        kind = KIND.get(q, "Item")
-        name = kind if q in (5000, 500) else f"{kind} {color_name(h)}"
+        kind = KIND.get(q, "nv.?")
+        name = item_name(kind, h)
         base, n = name, 2
         while any(it["nome"] == name for it in self.items):
             name = f"{base} ({n})"; n += 1

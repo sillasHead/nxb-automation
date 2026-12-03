@@ -23,7 +23,7 @@ un.bat` (ou dê dois cliques nos arquivos pelo Explorer).
 - Fluxo **Ryo Summon 10x**: faz Summon > Outro > Ryo Summon > 10x (10.000 Ryo por lote) quantas vezes você pedir em
   **Rodadas** (= lotes) e mostra quanto ganhou de cada item. Gasta só Ryo, nunca gemas vermelhas. Para sozinho se o Ryo não der
   (ou ficar abaixo do mínimo que você escolher) e se o chakra for passar do máximo. Itens que ele nunca viu são aprendidos na
-  hora com um nome provisório ("Material nv.3 vermelho"); dá para renomear em `assets/summon_items/items.json`.
+  hora (nome pelo atributo e nível, ex.: "Técnica nv.3", com o ícone na interface); dá para renomear em `assets/summon_items/items.json`.
 - **`run.bat`** (dois cliques) — **menu no terminal** (alternativa): escolha o fluxo com as setas ↑/↓ e Enter.
 - `run.bat doctor` — confere se tudo está ok.
 - `run.bat start` — leva o jogo até a tela inicial.

@@ -315,7 +315,7 @@ class App:
         self.items_card = card(right)
         lbl(self.items_card, "Itens ganhos nesta execução", 9, fg=MUTED).pack(anchor="w", padx=12, pady=(8, 2))
         self.items_grid = tk.Frame(self.items_card, bg=CARD); self.items_grid.pack(fill="x", padx=12, pady=(0, 10))
-        self._items_shown = None
+        self._items_shown = None; self._icons = {}
         lbl(right, "Atividade recente", 11, True, bg=BG).grid(row=3, column=0, sticky="w", pady=(14, 4))
         fc = card(right); fc.grid(row=4, column=0, sticky="nsew")
         self.feed = tk.Text(fc, font=(F, 10), bg=CARD, fg=TEXT, relief="flat", wrap="word", state="disabled", padx=12, pady=8,
@@ -652,17 +652,41 @@ class App:
             f["rate"].config(text="—")
         it = s.get("itens") or {}
         if it:
-            if self._items_shown != it:      # 3 colunas, ordenadas por nível e cor
-                self._items_shown = dict(it)
-                for w in self.items_grid.winfo_children(): w.destroy()
-                for i, (n, q) in enumerate(sorted(it.items(), key=lambda kv: (not kv[0].startswith("Material"), kv[0]))):
-                    r_, c_ = divmod(i, 3)
-                    cell = tk.Frame(self.items_grid, bg=CARD); cell.grid(row=r_, column=c_, sticky="w", padx=(0, 18), pady=1)
-                    lbl(cell, n, 10).pack(side="left"); lbl(cell, f"  ×{fmt_int(q)}", 10, True).pack(side="left")
-                for c in range(3): self.items_grid.columnconfigure(c, weight=1, uniform="it")
+            if self._items_shown != it:
+                self._items_shown = dict(it); self._show_items(it)
             if not self.items_card.grid_info(): self.items_card.grid(row=2, column=0, sticky="ew", pady=(10, 0))
         elif self.items_card.grid_info():
             self.items_card.grid_remove()
+
+    def _item_icon(self, name):
+        """Ícone aprendido do item (assets/summon_items), reduzido à metade; None se não houver."""
+        if self._icons.get(name): return self._icons[name]
+        img = None
+        try:
+            db = json.loads((ROOT / "assets" / "summon_items" / "items.json").read_text(encoding="utf-8"))
+            arq = next((d["arquivo"] for d in db if d["nome"] == name), None)
+            if arq: img = tk.PhotoImage(file=str(ROOT / "assets" / "summon_items" / arq)).subsample(2, 2)
+        except (OSError, ValueError, tk.TclError):
+            img = None
+        if img: self._icons[name] = img   # item novo sem ícone ainda: tenta de novo na próxima
+        return img
+
+    def _show_items(self, it):
+        """Itens ganhos em blocos (ícone + quantidade + nome), por atributo e nível."""
+        for w in self.items_grid.winfo_children(): w.destroy()
+        order = ["Ataque", "Defesa", "Técnica", "Suporte", "Equilíbrio"]
+        def key(kv):
+            n = kv[0]; fam = n.split(" ")[0]
+            return (order.index(fam) if fam in order else 9, n)
+        cols = 7
+        for i, (n, q) in enumerate(sorted(it.items(), key=key)):
+            r_, c_ = divmod(i, cols)
+            cell = tk.Frame(self.items_grid, bg=CARD); cell.grid(row=r_, column=c_, sticky="n", padx=4, pady=4)
+            img = self._item_icon(n)
+            if img: tk.Label(cell, image=img, bg=CARD).pack()
+            lbl(cell, f"×{fmt_int(q)}", 10, True).pack()
+            nl = lbl(cell, n, 8, fg=MUTED, wraplength=90); nl.config(justify="center"); nl.pack()
+        for c in range(cols): self.items_grid.columnconfigure(c, weight=1, uniform="it")
 
     def _ran_since_start(self, st):
         try: return bool(st) and datetime.fromisoformat(st["started"]).timestamp() >= self.started_at - 2

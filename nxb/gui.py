@@ -321,7 +321,18 @@ class App:
         # Itens ganhos (Ryo Summon): aparece só quando o fluxo grava ctx.stats["itens"]
         self.items_card = card(right)
         lbl(self.items_card, "Itens ganhos nesta execução", 9, fg=MUTED).pack(anchor="w", padx=12, pady=(8, 2))
-        self.items_grid = tk.Frame(self.items_card, bg=CARD); self.items_grid.pack(fill="x", padx=12, pady=(0, 10))
+        # área ROLÁVEL (27+ tipos de item não cabem): canvas + barra + roda do mouse
+        box = tk.Frame(self.items_card, bg=CARD); box.pack(fill="both", expand=True, padx=(12, 4), pady=(0, 8))
+        self.items_canvas = cv = tk.Canvas(box, bg=CARD, highlightthickness=0, height=150)
+        isb = ttk.Scrollbar(box, orient="vertical", command=cv.yview); cv.configure(yscrollcommand=isb.set)
+        isb.pack(side="right", fill="y"); cv.pack(side="left", fill="both", expand=True)
+        self.items_grid = tk.Frame(cv, bg=CARD)
+        win = cv.create_window((0, 0), window=self.items_grid, anchor="nw")
+        self.items_grid.bind("<Configure>", lambda e: cv.configure(scrollregion=cv.bbox("all")))
+        cv.bind("<Configure>", lambda e: cv.itemconfigure(win, width=e.width))
+        wheel = lambda e: cv.yview_scroll(-1 * (e.delta // 120), "units")
+        self.items_card.bind("<Enter>", lambda e: cv.bind_all("<MouseWheel>", wheel))
+        self.items_card.bind("<Leave>", lambda e: cv.unbind_all("<MouseWheel>"))
         self._items_shown = None; self._icons = {}
         lbl(right, "Atividade recente", 11, True, bg=BG).grid(row=3, column=0, sticky="w", pady=(14, 4))
         fc = card(right); fc.grid(row=4, column=0, sticky="nsew")
@@ -710,9 +721,10 @@ class App:
         if it:
             if self._items_shown != it:
                 self._items_shown = dict(it); self._show_items(it)
-            if not self.items_card.grid_info(): self.items_card.grid(row=2, column=0, sticky="ew", pady=(10, 0))
+            if not self.items_card.grid_info():    # itens ganham 2/3 da altura livre; a Atividade recente fica com 1/3
+                self.items_card.grid(row=2, column=0, sticky="nsew", pady=(10, 0)); self.items_card.master.rowconfigure(2, weight=2)
         elif self.items_card.grid_info():
-            self.items_card.grid_remove()
+            self.items_card.grid_remove(); self.items_card.master.rowconfigure(2, weight=0)
 
     def _item_icon(self, name):
         """Ícone aprendido do item (assets/summon_items), reduzido à metade; None se não houver."""

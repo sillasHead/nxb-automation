@@ -407,3 +407,4 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   E chakra >= 90% do máximo; diferença negativa/absurda = leitura incerta (segue).
 - Interface: aba Arquivos > "Caminhos aprendidos" mostra as rotas (rotas.local.json) por escrito; cartões da lista compactados.
 - Caminhos aprendidos: geridos na própria interface (um bloco por caminho + botão Esquecer com confirmação).
+- Itens ganhos: área com barra de rolagem (e roda do mouse); ocupa 2/3 da altura livre, a Atividade recente 1/3.

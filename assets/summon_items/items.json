@@ -122,7 +122,8 @@
   "qtd": 10,
   "matiz": 66,
   "arquivo": "item14_1796259498.png",
-  "provisorio": false
+  "provisorio": false,
+  "exibir": "item14_1796259498_tela.png"
  },
  {
   "id": "item15_1796259499",
@@ -157,7 +158,8 @@
   "qtd": 5,
   "matiz": 21,
   "arquivo": "item18_1796260397.png",
-  "provisorio": true
+  "provisorio": true,
+  "exibir": "item18_1796260397_tela.png"
  },
  {
   "id": "item19_1796260398",
@@ -210,7 +212,8 @@
   "qtd": 3,
   "matiz": 139,
   "arquivo": "item24_1796260463.png",
-  "provisorio": true
+  "provisorio": true,
+  "exibir": "item24_1796260463_tela.png"
  },
  {
   "id": "item25_1796260484",

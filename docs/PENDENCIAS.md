@@ -135,5 +135,7 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
       saiu mais cedo após o TARGET.
 - [x] (3/12) Estágios pagos com BILHETE no Repetir (testado: 5 bilhetes). [ ] Ver ao vivo o que o jogo mostra com 0 bilhetes
       (o fluxo encerra antes; se aparecer oferta de compra = proibido).
+- [ ] (3/12) Desistência do chefe que se cura (pausa -> Aposentadoria): ver AO VIVO a 1ª vez (tela depois da Aposentadoria,
+      se conta como derrota no Result) e ajustar after_battle se aparecer tela desconhecida.
 - [ ] Decidir com o usuário: Repetir iniciado FORA da lista vai sozinho para a última missão usada (pode gastar corações onde o
       usuário não esperava). Opções propostas: só voltar pela rota durante a execução, ou escolher a missão na interface.

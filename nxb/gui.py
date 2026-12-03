@@ -41,6 +41,8 @@ SETTINGS = [
     ("Destravar se o personagem ficar parado por (s)", "farm", "auto_parado_segundos", int, (3, 60)),
     ("Destravar se nada progredir na batalha por (s)", "farm", "sem_progresso_segundos", int, (10, 120)),
     ("Dash (experimental)", None, None, "header", None),
+    ("Desistir se o chefe final passar de N s vivo (Shura EX; 0 = nunca)", "fluxo.roundup_shura_ex", "desistir_chefe_segundos", int, (0, 300)),
+    ("Desistir se o chefe final passar de N s vivo (Estágio 4; 0 = nunca)", "fluxo.roundup_estagio4", "desistir_chefe_segundos", int, (0, 300)),
     ("Correr para o canto ao limpar os inimigos (Shura EX)", "fluxo.roundup_shura_ex", "dash_reposicionar", "dir", ("desligado", "cima", "baixo", "esquerda", "direita", "cima-direita", "cima-esquerda", "baixo-direita", "baixo-esquerda")),
     ("   Shura EX: inclinação do zigue-zague (°; negativo = mais à esquerda)", "fluxo.roundup_shura_ex", "dash_reposicionar_inclinacao_graus", int, (-90, 90)),
     ("   Shura EX: abertura do zigue-zague para cada lado (°)", "fluxo.roundup_shura_ex", "dash_reposicionar_balanco_graus", int, (0, 90)),

@@ -477,3 +477,14 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   da última missão. Corrigido: ROI larga para "Informação" e variante Próximo + rótulo "Objetivo" (pt/stage_objetivo), que
   existe em toda lista. Frames stage_list__pt_insta_aceso / __pt_cultivacao_insta_aceso no corpus. O Insta-Achieve aceso
   continua PROIBIDO (região da stage_list) — reconhecer a lista é o que garante essa proibição.
+
+## Sessão 27 — desistir do chefe que se cura sem parar (3/12, pedido do usuário)
+- Quando o chefe do Shura EX ativa o buff antes do selamento (skill do personagem do usuário), ele se cura para sempre e a batalha
+  acaba no tempo (300 s) = derrota. Medido em battle_events (189 batalhas): do 1º TARGET no andar final até o fim, normal = mediana
+  13 s, máx ~62 s; os presos ficam ~241-255 s (16 casos) e um de 134 s. Agora: chefe na tela em 0/N há mais que
+  `desistir_chefe_segundos` (Shura EX 90 s; Estágio 4 desligado, o chefe dele pode levar ~100 s numa vitória; config/interface) e
+  vida > 15% -> botão de pausa (quadrado, template battle_pause_btn em (1525,250)) -> diálogo "Pausa." (OCR) -> "Aposentadoria"
+  (OCR; se não houver, toca "Retomar") -> "Retire battle?" se aparecer -> after_battle. Máx. 2 tentativas por batalha. Evento
+  "desistiu", stats "desistencias", prints em logs/derrotas e logs/learn (o que aparece DEPOIS ainda não foi visto ao vivo).
+- Validado em prints do usuário (diálogo de pausa e botão) convertidos para 1600x900; NÃO testado ao vivo ainda.
+- Dash nas últimas batalhas: ~1,5 s antes do TARGET, consistente; as derrotas por tempo não vinham do dash.

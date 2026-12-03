@@ -646,6 +646,48 @@ class Flow(Flow):
             ctx.stats.inc("dash")
             self._event(ctx, "dash", atraso=round(now - self._zero_t, 1), motivo="chefe_apareceu" if boss_here and now - self._zero_t < self._dash_wait else "tempo")
 
+    def _give_up(self, ctx, secs) -> bool:
+        """Chefe do andar final há tempo demais (ele se bufa e se cura sem parar; acabaria no tempo esgotado = derrota de qualquer
+        jeito, ~4 min depois): botão de pausa (quadrado) -> "Aposentadoria" -> confirma. Ensinado pelo usuário em 3/12.
+        Cada toque é conferido por OCR; se o diálogo não for o esperado, toca "Retomar" e segue a batalha."""
+        from nxb.vision import find
+        self._giveups = getattr(self, "_giveups", 0) + 1
+        f = ctx.snap()
+        p = find(f, "battle_pause_btn", 0.8, (1440, 170, 170, 160))
+        if not p:
+            log.warning("Desistir: botão de pausa não encontrado; sigo a batalha."); return False
+        log.warning("Chefe há %.0f s no andar final sem morrer (curando-se?): desistindo da batalha (pausa -> Aposentadoria).", secs)
+        self._event(ctx, "desistiu", segundos=round(secs), alvo=round(self._target_hp(f), 2))
+        ctx.failure_shot("desistencia", sub="derrotas")
+        ctx.click(*p.center)
+        dlg = None
+        for _ in range(10):
+            ctx.control.sleep(0.5)
+            ws = ocr.read(ctx.snap(), (250, 40, 1100, 820))
+            if any("pausa" in w.norm or "pause" in w.norm for w in ws):
+                dlg = ws; break
+        if not dlg:
+            log.warning("Desistir: o diálogo 'Pausa' não abriu; sigo a batalha."); return False
+        ret = next((w for w in dlg if "aposent" in w.norm or "retire" in w.norm), None)
+        if not ret:
+            back = next((w for w in dlg if "retomar" in w.norm or "resume" in w.norm), None)
+            log.warning("Desistir: 'Aposentadoria' não encontrada na pausa; retomando a batalha.")
+            if back: ctx.ptr.click(*back.center)
+            return False
+        ctx.ptr.click(*ret.center)                       # toque explícito (decisão do usuário), conferido acima por OCR
+        ctx.stats.inc("desistencias")
+        for _ in range(8):                               # confirmação "Retire battle?" (se aparecer) -> botão verde
+            ctx.control.sleep(0.6)
+            scr = ctx.screen()
+            if scr == "retire_confirm":
+                c = next((w for w in ocr.read(ctx.frame, (820, 600, 420, 160)) if "aposent" in w.norm or "retire" in w.norm), None)
+                if c: ctx.ptr.click(*c.center)
+                break
+            if scr != "battle" and scr is not None:
+                break
+        ctx.failure_shot("desistencia_depois", sub="learn")
+        return True
+
     def _maybe_ultimate(self, ctx, e=None, tg=False):
         """Usa a ultimate quando ela está PRONTA e estamos no andar final (contador de inimigos-personagem em 0/N).
         Mapas sem contador: não usa (não sabemos qual é o andar final). config [farm] usar_ultimate."""
@@ -721,6 +763,7 @@ class Flow(Flow):
         self._sig, progress_t = None, time.monotonic()
         if not resume:
             self._zero_t = None; self._dash_done = False; self._repos_done = False; self._buff_broken = False
+            self._boss_t0 = None; self._giveups = 0
         self._post_corner_unstuck = False; self._dash_reserve_only = False
         self._repos_canceled = False; self._boss_seen = False
         self._event(ctx, "retomada" if resume else "inicio")
@@ -813,6 +856,15 @@ class Flow(Flow):
                 prev_c = c.copy(); last_center = now
             if now - last_auto > 30:
                 self._ensure_auto(ctx); last_auto = now
+            if tg and enemies and enemies.startswith("0/"):     # chefe do andar final na tela
+                if getattr(self, "_boss_t0", None) is None:
+                    self._boss_t0 = now
+                lim = self._dcfg("desistir_chefe_segundos", 0)
+                if (lim and now - self._boss_t0 >= lim and getattr(self, "_giveups", 0) < 2
+                        and (boss is None or boss > 0.15)):     # quase morto: não desiste
+                    if self._give_up(ctx, now - self._boss_t0):
+                        return "after_battle"
+                    self._boss_t0 = time.monotonic() - lim + 20  # não deu: tenta de novo em 20 s (máx. 2x)
             self._maybe_ultimate(ctx, enemies, tg)
             self._tg_now = tg
             self._maybe_dash(ctx, enemies, now)

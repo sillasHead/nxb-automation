@@ -64,6 +64,8 @@ travado_segundos = 60            # imagem IDÊNTICA por N s (na batalha, ou apó
 [fluxo.roundup_shura_ex]
 custo_coracoes = 3               # corações por rodada (0 = fluxo que não gasta corações: sem checagem nem coleta de LP)
 rodadas = 10
+desistir_chefe_segundos = 90     # chefe do andar final vivo há mais que isto -> pausa + "Aposentadoria" (ele se cura sem parar e
+                                 # acabaria no tempo esgotado). Medido 3/12: normal <= 62 s após aparecer; presos ~250 s. 0 = nunca
 dash_reposicionar = []                          # DESLIGADO por padrão (experimental). Ex.: ["cima"] = corre para cima # ao chegar a 0/4: corre nestas direções, EM SEQUÊNCIA, até o canto; depois Auto e o dash no tempo aprendido
 # O direcional segue a VISÃO do jogo (mapa em diagonal): "cima" anda na diagonal do mapa. Use o canto do andar SEM saídas.
 # Direções: "cima" "baixo" "esquerda" "direita" "cima-direita" "cima-esquerda" "baixo-direita" "baixo-esquerda"
@@ -84,6 +86,7 @@ checar_coleta_a_cada = 5         # confere a Coleta a cada N rodadas (o estoque 
 
 # Farm da Roundup Mission no Estágio 4 (20♥, alvo POW 8900): o script navega até ele sozinho.
 [fluxo.roundup_estagio4]
+desistir_chefe_segundos = 0      # idem para o Estágio 4 (desligado: o chefe dele pode levar ~100 s numa vitória)
 custo_coracoes = 20
 rodadas = 4
 # Canto/dash NESTE mapa (vale também quando o farm alternado está no Estágio 4). Direção própria: o mapa é outro.

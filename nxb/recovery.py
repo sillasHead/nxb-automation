@@ -25,7 +25,7 @@ NEVER_CLICK = ("aposentadoria", "retire", "desistir", "surrender", "cancelconnec
 
 # Palavras que indicam GASTO/compra/confirmação de troca. Se qualquer uma aparecer no texto do popup, NENHUM botão é tocado
 # automaticamente (nem "OK"): o popup precisa ser ensinado. Na dúvida, parar é melhor que gastar.
-SPEND_HINTS = ("shinobite", "buy", "purchase", "price", "spend", "consume", "use", "exchange", "confirm", "pay", "cost",
+SPEND_HINTS = ("shinobite", "recupere", "recover", "recuperar", "buy", "purchase", "price", "spend", "consume", "use", "exchange", "confirm", "pay", "cost",
                "comprar", "compra", "gastar", "usar", "consumir", "trocar", "confirmar", "pagar", "custo", "r$", "us$")
 UPDATE_HINTS = ("updaterequired", "newversionisavailable", "newversion", "atualizacaoobrigatoria", "novaversao")
 MAINTENANCE_HINTS = ("undergoingmaintenance", "maintenance", "manutencao", "emmanutencao")

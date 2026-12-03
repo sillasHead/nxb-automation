@@ -412,3 +412,14 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   identify 0,5 s por espera). Agora: Ryo vem da confirmação (conferido), chakra 1 leitura por lote (2 só perto do máximo),
   esperas por tela via screens.is_screen (~20 ms); identify completo continua antes de cada toque que gasta.
 - Interface com instância única (3/12): mutex Local\NxB_Automation_GUI; abrir de novo só traz a janela existente para frente.
+
+## Sessão 24 — custo real do estágio e "Não é suficiente LP"
+- Bug (3/12 01:28): Repetir com custo_coracoes = 3 num estágio de 12♥ e 8 corações -> tocou OK -> o jogo mostrou "Não é suficiente
+  LP. This mission needs 12 LP. Current LP: 8" [Recupere LP][X] (nada gasto). "Recupere LP" leva à recuperação PAGA.
+- Correções: (1) todos os fluxos de farm leem o custo REAL no botão OK do squad ("♥ 12", OCR) antes de tocar e usam o real;
+  corações insuficientes -> voltam à lista e tratam a falta. (2) Tela `not_enough_lp`: fecha só no X ("Recupere LP" proibido
+  sempre), aprende o custo pelo texto ("needs N LP"). (3) SPEND_HINTS ganhou recupere/recover/recuperar.
+- Repetir: começando fora da lista (ex.: sobre o aviso), lê missão/estágio quando volta à lista; POW com a letra do rank grudada
+  ("D9500") agora reconhecido (rotas.pow_digits).
+- Teste ao vivo do caminho completo: custo 12 lido -> não tocou OK -> Coleta (9 -> 41♥) -> rota de volta (16 s) -> Stage 3
+  remarcado. Estoque de LP da Coleta agora vai até 170.

@@ -128,7 +128,8 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [x] Dash/canto na aba Configurações (2/12 22:55). Canto vale por estágio (Shura EX, também dentro do alternado).
 - [ ] Estágio 4 perdeu 2 de 4 (2/12 ~22:40, depois do usuário baixar estoque_alto para 70). Ver prints em logs/derrotas antes de
       confiar no 20♥ (cada derrota = 20♥ sem item).
-- [x] Rotas (nxb/rotas.py) + Repetir volta à missão depois da Coleta. [ ] Testar o caminho completo ao vivo (sem corações -> Coleta
-      -> rota -> estágio -> batalha); hoje testado por partes. [ ] Usar rotas também para "abrir a missão X" no início (menu de rotas
+- [x] Rotas (nxb/rotas.py) + Repetir volta à missão depois da Coleta. [x] Caminho completo testado ao vivo (3/12; parou antes da batalha). [ ] Usar rotas também para "abrir a missão X" no início (menu de rotas
       salvas na interface?).
 - [ ] Chakra e Ryo estão NO MÁXIMO (1.500.000): recompensas de chakra/Ryo se perdem até o usuário gastar.
+- [ ] Decidir com o usuário: Repetir iniciado FORA da lista vai sozinho para a última missão usada (pode gastar corações onde o
+      usuário não esperava). Opções propostas: só voltar pela rota durante a execução, ou escolher a missão na interface.

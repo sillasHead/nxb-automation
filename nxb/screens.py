@@ -101,6 +101,12 @@ SCREENS: dict[str, Screen] = {
                                                                   ("no_attempts_text", (480, 380, 640, 100), 0.85),
                                                                   ("no_attempts_ok", (620, 660, 360, 100), 0.85)],
                                   close="no_attempts_ok"),
+    # "Não é suficiente LP. This mission needs N LP. Current LP: M" [Recupere LP] [X] — sobre a seleção de squad, quando o OK é
+    # tocado sem corações. "Recupere LP" leva à recuperação PAGA (gemas): SEMPRE proibido. Fechar só no X.
+    "not_enough_lp": Screen("not_enough_lp", anchors=[("pt/lp_short_title", (540, 110, 520, 100), 0.85),
+                                                      ("lp_short_text", (560, 360, 480, 90), 0.85),
+                                                      ("lp_short_close", (1300, 40, 200, 160), 0.85)],
+                            close="lp_short_close", forbidden=[(480, 660, 640, 100)]),
     # ---------- SUMMON (cuidado: abre num banner PREMIUM cujo "10x" custa 500 gemas vermelhas, no MESMO lugar do 10x de Ryo)
     # Confirmação "Ryo Invoque." / "Usar Ryo para chamar?" (Ryo antes -> depois, ícones de moeda): [Não] [Sim]. Sim GASTA Ryo.
     "summon_confirm": Screen("summon_confirm", anchors=[("pt/summon_confirm_title", (560, 110, 480, 100), 0.85),
@@ -138,7 +144,7 @@ def in_recents(frame) -> bool:
 
 
 # Telas com o HUD superior: os "+" de coração e de gema vermelha (shinobite) abrem telas que GASTAM premium -> proibidos.
-HUD_SCREENS = {"shop", "recover_lp", "home", "mission_hub", "stage_list", "menu_open", "collecting",
+HUD_SCREENS = {"not_enough_lp", "shop", "recover_lp", "home", "mission_hub", "stage_list", "menu_open", "collecting",
                "summon", "summon_ryo", "summon_result", "summon_confirm"}
 HUD_FORBIDDEN = [(575, 5, 75, 70), (830, 5, 75, 70)]   # "+" do coração, "+" da gema
 
@@ -167,7 +173,7 @@ def find(frame, t, th, roi):
 
 # POPUPS PRIMEIRO: telas que aparecem POR CIMA de outras precisam ser reconhecidas antes da tela de fundo (senão o script age
 # como se o popup não existisse — aconteceu com a verificação pendente sobre a lista de estágios).
-_POPUPS = ["fame", "level_up", "retire_confirm", "battle_verification", "battle_error", "title_retry", "recover_lp", "login_bonus", "defense_results", "notice", "menu_open", "summon_confirm", "mission_no_attempts"]
+_POPUPS = ["fame", "level_up", "retire_confirm", "battle_verification", "battle_error", "title_retry", "recover_lp", "login_bonus", "defense_results", "notice", "menu_open", "summon_confirm", "mission_no_attempts", "not_enough_lp"]
 SCREENS = {**{k: SCREENS[k] for k in _POPUPS if k in SCREENS}, **{k: v for k, v in SCREENS.items() if k not in _POPUPS}}
 
 # Tela ESPECÍFICA -> tela genérica que ela especializa (as duas casam; a específica vem antes no registro e vence).

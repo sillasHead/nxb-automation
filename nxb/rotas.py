@@ -22,6 +22,12 @@ HOME_MISSION = (1245, 350)
 NO_ATTEMPTS = "(sem tentativas hoje)"
 
 
+def pow_digits(norm):
+    """POW alvo de uma palavra do OCR: "9500", ou com a letra do rank grudada ("d9500", medido). None se não for POW."""
+    m = re.fullmatch(r"[a-z]?(\d{3,6})", norm)
+    return m.group(1) if m else None
+
+
 class RotaError(RuntimeError):
     pass
 
@@ -194,7 +200,7 @@ def select_stage(ctx, stage, selected_fn) -> bool:
     for i in range(6):
         f = ctx.snap()
         for w in ocr.read(f, LIST_ROI):
-            if w.norm != pow_:
+            if pow_digits(w.norm) != pow_:
                 continue
             y = w.center[1]
             row = " ".join(x.text for x in ocr.read(f, (80, max(180, y - 80), 680, 100)))

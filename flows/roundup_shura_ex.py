@@ -43,6 +43,13 @@ def _hearts_binarized(frame):
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
+def read_ok_cost(frame):
+    """Custo em corações escrito no botão OK da seleção de squad ("♥ 12"); None se ilegível."""
+    ws = sorted(ocr.read(frame, (720, 830, 180, 50), scale=2.0), key=lambda w: w.x)
+    nums = [int(re.sub(r"\D", "", w.text)) for w in ws if re.sub(r"\D", "", w.text)]
+    return nums[-1] if nums and 0 < nums[-1] <= 99 else None
+
+
 def read_hearts(ctx):
     r = _read_hearts(ctx)
     if r[0] is not None:
@@ -68,7 +75,7 @@ class Flow(Flow):
     name = "roundup_shura_ex"
     start = "identify"
     interrupts = {"battle_verification": "close_verification", "battle_error": "server_error",
-                  "mission_no_attempts": "no_attempts"}
+                  "mission_no_attempts": "no_attempts", "not_enough_lp": "lp_short"}
     user_selects_stage = False
     stage_key = "roundup_shura_ex"   # chave do aprendizado (tempo até o andar final) — um por estágio   # True em fluxos onde o USUÁRIO escolhe o estágio (a seleção de squad aberta é confiável)
 
@@ -94,6 +101,8 @@ class Flow(Flow):
             return "boot"
         if scr == "mission_no_attempts":
             return "no_attempts"
+        if scr == "not_enough_lp":
+            return "lp_short"
         if scr == "level_up":
             return "level_up"
         if scr == "fame":
@@ -211,6 +220,28 @@ class Flow(Flow):
         self.stage_ok = True
         return "squad"
 
+    def _leave_squad(self, ctx):
+        b = ctx.find("hud_back", 0.9, (0, 0, 180, 110))
+        if b: ctx.click_and_confirm(*b.center, lambda c: c.screen() != "squad_select", timeout=5)
+        ctx.control.sleep(1.0)
+
+    def state_lp_short(self, ctx):
+        """"Não é suficiente LP" (o OK foi tocado sem corações; nada foi gasto). Fecha SÓ no X ("Recupere LP" é pago e proibido),
+        aprende o custo real pelo texto ("needs N LP"), volta à lista e trata a falta de corações."""
+        f = ctx.snap()
+        txt = " ".join(w.text for w in ocr.read(f, (560, 360, 480, 130)))
+        m = re.search(r"needs\s*(\d+)", txt) or re.search(r"(\d+)\s*LP", txt)
+        if m and int(m.group(1)) != self.cost:
+            log.warning("O jogo diz que este estágio custa %s♥ (o config diz %d♥). Uso o real.", m.group(1), self.cost)
+            self.cost = int(m.group(1))
+        x = ctx.find("lp_short_close", 0.85, (1300, 40, 200, 160))
+        if not x or not ctx.click_and_confirm(*x.center, lambda c: c.screen() != "not_enough_lp", timeout=5):
+            raise RuntimeError("Não consegui fechar o aviso 'Não é suficiente LP' pelo X.")
+        ctx.control.sleep(1.0)
+        if ctx.screen() == "squad_select":
+            self._leave_squad(ctx)
+        return "no_hearts"
+
     def state_squad_back(self, ctx):
         b = ctx.find("hud_back", 0.9, (0, 0, 180, 110))
         if not b or not ctx.click_and_confirm(*b.center, lambda c: c.screen() != "squad_select", timeout=5):
@@ -219,8 +250,16 @@ class Flow(Flow):
 
     # ---------- seleção de squad -> OK (gasta corações)
     def state_squad(self, ctx):
+        # Custo REAL do estágio: "♥ N" no próprio botão OK (o do config pode estar errado — 2/12: config 3♥, estágio 12♥,
+        # 8 corações -> o jogo barrou com "Não é suficiente LP" e ofereceu "Recupere LP", que é pago).
+        real = read_ok_cost(ctx.snap())
+        if real and real != self.cost:
+            log.warning("Custo real deste estágio: %d♥ (o config diz %d♥). Uso o real.", real, self.cost)
+            self.cost = real
         have, _ = read_hearts(ctx) if self.cost > 0 else (None, None)
         if self.cost > 0 and (have is None or have < self.cost):
+            log.info("Corações %s < custo %d: volto à lista de estágios.", have, self.cost)
+            self._leave_squad(ctx)
             return "no_hearts"
         ctx.allow = {"hearts"}                                  # único ponto do fluxo que pode gastar corações
         try:

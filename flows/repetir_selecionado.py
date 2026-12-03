@@ -6,6 +6,7 @@ from nxb.vision import find_any
 from flows.roundup_shura_ex import Flow as FarmBase, read_hearts
 
 log = logging.getLogger("nxb")
+from nxb.rotas import pow_digits
 
 
 def selected_stage(frame):
@@ -27,7 +28,7 @@ def selected_stage(frame):
     raw = " ".join(w.text for w in ws)
     txt = ocr.norm(raw)
     st = re.search(r"(?:stage|est[aá]gio)\s*(\d+)", raw, re.I)   # texto CRU: normalizado, "Stage 2 (1/1)" vira "stage211"
-    pw = [w.norm for w in ws if w.norm.isdigit() and len(w.norm) >= 3]
+    pw = [pow_digits(w.norm) for w in ws if pow_digits(w.norm)]
     if pw:
         return (st.group(1) if st else "", pw[0])          # chave estável: nº do estágio (se houver) + POW alvo
     return (st.group(1) if st else txt[-20:], None)
@@ -129,7 +130,15 @@ class Flow(FarmBase):
     def state_no_hearts(self, ctx):
         """Sem corações: com a ROTA da missão (aprende na hora se preciso), vai à Coleta aceitar o LP armazenado e volta à
         missão/estágio. Sem rota possível: espera os corações no lugar (como antes)."""
-        if config.flow_get(self.name, "aceitar_lp_armazenado", True) and getattr(self, "_title", None) and self._sel:
+        if getattr(self, "_sel", None) is None and ctx.screen() == "stage_list":
+            # começou sem passar pela lista (ex.: aberto em cima do aviso "Não é suficiente LP"): lê missão e estágio agora
+            from nxb import rotas
+            self._sel = selected_stage(ctx.frame); self._title = rotas.mission_title(ctx.frame)
+            self._route = rotas.get(self._title) if self._title else None
+            if self._route and self._sel:
+                self._route["estagio"] = list(self._sel); rotas.put(self._route)
+            log.info("Estágio marcado: %s (POW %s) na missão '%s'.", *(self._sel or ("?", "?")), self._title)
+        if config.flow_get(self.name, "aceitar_lp_armazenado", True) and getattr(self, "_title", None) and getattr(self, "_sel", None):
             from nxb import rotas
             route = getattr(self, "_route", None)
             if not route:

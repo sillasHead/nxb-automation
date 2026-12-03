@@ -486,7 +486,7 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   vida > 15% -> botão de pausa (quadrado, template battle_pause_btn em (1525,250)) -> diálogo "Pausa." (OCR) -> "Aposentadoria"
   (OCR; se não houver, toca "Retomar") -> "Retire battle?" se aparecer -> after_battle. Máx. 2 tentativas por batalha. Evento
   "desistiu", stats "desistencias", prints em logs/derrotas e logs/learn (o que aparece DEPOIS ainda não foi visto ao vivo).
-- Validado em prints do usuário (diálogo de pausa e botão) convertidos para 1600x900; NÃO testado ao vivo ainda.
+- Testado AO VIVO 16:39: 91 s, chefe com 92% de vida -> pausa -> Aposentadoria -> Result normal (contado como DERROTA) em 9 s.
 - Dash nas últimas batalhas: ~1,5 s antes do TARGET, consistente; as derrotas por tempo não vinham do dash.
 - (16:28) Servidor instável: depois da "verificação pendente" o OK levava de volta à home e o fluxo ficava em wait_battle_start
   repetindo o erro (3 erros = fluxo encerrado). Agora: esperando a batalha e a tela é home/stage_list/hub há > 10 s -> identify.

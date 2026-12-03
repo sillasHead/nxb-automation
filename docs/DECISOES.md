@@ -471,3 +471,9 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   Âncoras pt/fama_title + pt/fama_efeito. Um toque na área vazia (800,620) passa ao próximo efeito (o nível 4 teve 2:
   "Daily Shop refresh limit: 4" e "Insta-Achieve: Ninja Way / Special Missions" — só texto, nada a tocar) e, no fim, vem a tela
   "fame" normal (OK). Testado ao vivo. Antes: tela desconhecida -> o Repetir ficou em wait_transition.
+- (13:56) Repetir iniciado na lista do Conselho de Ligação foi para a Cultivação (última missão) e parou: as duas listas não eram
+  reconhecidas porque o Insta-Achieve estava ACESO (amarelo; a variante exigia o cinza) e o botão "Informação do Estágio" fica
+  mais à direita (Conselho) ou nem existe (Cultivação). Tela desconhecida -> o preflight voltou à home -> o fluxo seguiu a rota
+  da última missão. Corrigido: ROI larga para "Informação" e variante Próximo + rótulo "Objetivo" (pt/stage_objetivo), que
+  existe em toda lista. Frames stage_list__pt_insta_aceso / __pt_cultivacao_insta_aceso no corpus. O Insta-Achieve aceso
+  continua PROIBIDO (região da stage_list) — reconhecer a lista é o que garante essa proibição.

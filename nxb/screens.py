@@ -35,9 +35,13 @@ SCREENS: dict[str, Screen] = {
         ("tab_event", (0, 120, 1600, 110), 0.9), ("tab_special", (0, 120, 1600, 110), 0.9),
         ("tab_enhance", (0, 120, 1600, 110), 0.9)]),
     # Lista de estágios de uma missão (genérica: Roundup e afins). Título/lista variam; botões inferiores são fixos.
-    "stage_list": Screen("stage_list", min_match=2, alt=[[("pt/stage_next", (900, 740, 500, 160), 0.85), ("pt/stage_info", (760, 620, 300, 120), 0.85)],
+    "stage_list": Screen("stage_list", min_match=2, alt=[[("pt/stage_next", (900, 740, 500, 160), 0.85), ("pt/stage_info", (760, 620, 560, 120), 0.85)],
+                                                         # (ROI larga: sem "Bônus de queda"/"Restrictions" o botão Informação fica mais à direita;
+                                                         #  3/12: lista de bilhete com Insta-Achieve ACESO/amarelo não casava a variante abaixo)
                                                          # layout sem "Bônus de queda" (ex.: Ninja Card Evolution): Próximo + Insta-Achieve
-                                                         [("pt/stage_next", (900, 740, 500, 160), 0.85), ("stage_insta", (580, 740, 450, 160), 0.85)]], anchors=[
+                                                         [("pt/stage_next", (900, 740, 500, 160), 0.85), ("stage_insta", (580, 740, 450, 160), 0.85)],
+                                                         # sem botão Informação e Insta-Achieve aceso (Cultivação, 3/12): Próximo + rótulo "Objetivo"
+                                                         [("pt/stage_next", (900, 740, 500, 160), 0.85), ("pt/stage_objetivo", (760, 220, 320, 100), 0.85)]], anchors=[
         ("stage_next", (900, 740, 500, 160), 0.85), ("stage_info", (760, 620, 300, 120), 0.85),
         ("stage_insta", (580, 740, 450, 160), 0.85)],
         forbidden=[(285, 775, 335, 100), (635, 775, 335, 100)]),   # Ticket Achieve, Insta-Achieve: proibidos até o usuário liberar

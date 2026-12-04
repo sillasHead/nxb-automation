@@ -527,3 +527,10 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   - learn: lê TODAS as abas sem entrar (~1 min), entra 1x em cada card disponível do mais parecido ao menos; sem tentativas
     no 1º com folga >= 0,15, ou nenhum card levou à missão e algum estava sem tentativas -> `RotaEsgotada` (o Repetir encerra
     "missão sem tentativas hoje", aceitando o LP). Ao vivo: Ninjutsu esgotada concluída em 155 s; go() da Cultivação em 18 s.
+
+## Sessão 4/12 — estoque de LP lido errado no farm alternado
+- `read_stored_lp` conferia o OCR pela FRAÇÃO de colunas laranja da barra, mas o número branco ("188/220") cobre o fim da barra:
+  a fração saía ~0,57 da real, a leitura certa era descartada e o fallback (barra x teto) dava ~98 com 188 armazenados
+  (e 16 com o estoque CHEIO). Resultado: o Estágio 4 nunca entrava. Agora a barra = ÚLTIMA coluna laranja em qualquer linha
+  (a borda de cima fica livre do texto). Teto ilegível no binarizado ("2?0") -> OCR normal (maior número de 3 dígitos).
+  Conferido em 25 prints de Coleta (logs/learn) + o print do usuário (188/220).

@@ -31,13 +31,21 @@ def read_stored_lp(ctx):
     _, b = cv2.threshold(g, 200, 255, cv2.THRESH_BINARY_INV)
     b = cv2.copyMakeBorder(cv2.resize(b, None, fx=2.5, fy=2.5), 20, 20, 20, 20, cv2.BORDER_CONSTANT, value=255)
     t = "".join(w.text for w in ocr.read(cv2.cvtColor(b, cv2.COLOR_GRAY2BGR)))
-    band = f[685:700, 462:712].astype(int)
-    orange = ((band[:, :, 2] > 200) & (band[:, :, 1] > 90) & (band[:, :, 1] < 200) & (band[:, :, 0] < 90)).mean(axis=0)
-    bar = float((orange > 0.5).mean())
+    # 4/12: o número branco ("188/220") cobre o FIM da barra; a fração de colunas laranja dava 58% com a barra em 85% -> a
+    # leitura certa era descartada e o estoque virava ~98 (o Estágio 4 nunca entrava). Agora: ÚLTIMA coluna laranja em qualquer
+    # linha da barra (a borda de cima fica livre do texto).
+    band = f[683:710, 462:712].astype(int)
+    orange = ((band[:, :, 2] > 180) & (band[:, :, 1] > 70) & (band[:, :, 0] < 120)).any(axis=0)
+    cols = orange.nonzero()[0]
+    bar = float((cols.max() + 1) / band.shape[1]) if len(cols) else 0.0
     global _CAP
     c = re.search(r"/\s*(\d{3})", t)                   # o TETO ("/170") sai legível mesmo quando o número da frente embaralha
     if c and 100 <= int(c.group(1)) <= 999:
         _CAP = int(c.group(1))                          # o teto sobe com o nível da conta (130 -> 140 -> 170, medido)
+    else:                                               # binarizado embaralhou o teto ("2?0"): OCR normal lê "220" bem
+        nums = [int(w.norm) for w in ocr.read(f, (x, y, w, h), scale=2.0) if w.norm.isdigit() and len(w.norm) == 3]
+        if nums and 100 <= max(nums) <= 999 and max(nums) >= _CAP:
+            _CAP = max(nums)
     m = re.search(r"(\d+)\s*/\s*(\d{3})", t)
     if m:
         val, cap = int(m.group(1)), int(m.group(2))

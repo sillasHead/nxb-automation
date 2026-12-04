@@ -514,3 +514,16 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   (45 -> 42), a batalha não abriu e o jogo mostrou "Retire battle?" sobre o squad. wait_battle_start não conhecia -> 3 erros de 60 s.
   Agora `state_retire_prompt`: toca CANCELAR (nunca Aposentadoria), recomeça pela tela; 3ª vez seguida -> para e avisa. Cancelar
   testado ao vivo: volta ao squad. Visto ao vivo (10:59): depois do Cancelar, o OK RETOMA a batalha já paga (corações 43 antes e 43 depois da vitória) = Cancelar é o certo.
+- (4/12 11:10) ROTAS reescritas (pedido do usuário: o aprendizado tocava em aba vazia, em card indisponível e "num 4º card" que
+  não existia). Antes: cards por grupos de texto do OCR + 3 arrastes cegos por aba + o mesmo card relido com OCR diferente
+  depois de rolar (entrava de novo). Agora (`nxb/rotas.py`):
+  - `card_boxes`: cards por IMAGEM — o fundo laranja liso (H<=22, S>110, V>90) ocupa >=90% das colunas só ENTRE os cards
+    (limite 50% perdia o card vermelho-alaranjado da Ninjutsu). Card < 340 px = cortado na borda; `more_right` = rolar só então.
+  - selo do topo por OCR: "Atualmente não está disponível" = indisponível (pula). "COMPLETE!" NÃO é limite diário (a
+    Cultivação tem o selo e abre); o limite segue vindo do aviso "sem tentativas" ao entrar.
+  - impressão da arte (cinza 16x24, correlação >= 0,9) identifica o card entre abas e rolagens; guardada na rota ("fp").
+  - `title_score`: palavras do título PT contra o texto do card (inglês), por trecho ('Ninjutsu' ~ 'Ninfutsu Enhancement').
+    Nas 5 missões conhecidas o card certo ficou em 1º.
+  - learn: lê TODAS as abas sem entrar (~1 min), entra 1x em cada card disponível do mais parecido ao menos; sem tentativas
+    no 1º com folga >= 0,15, ou nenhum card levou à missão e algum estava sem tentativas -> `RotaEsgotada` (o Repetir encerra
+    "missão sem tentativas hoje", aceitando o LP). Ao vivo: Ninjutsu esgotada concluída em 155 s; go() da Cultivação em 18 s.

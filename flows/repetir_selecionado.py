@@ -81,6 +81,11 @@ class Flow(FarmBase):
             else:                                   # caminho ainda não aprendido: aprende agora (termina na lista da missão)
                 log.info("Voltando à missão '%s' (caminho ainda não aprendido: procurando no hub).", route["titulo"])
                 route = rotas.learn(ctx, route["titulo"], route.get("estagio"))
+        except rotas.RotaEsgotada as e:          # limite diário da missão: encerra normalmente (aceitando o LP, se configurado)
+            log.warning("Parei: %s %d rodadas feitas.", e, self.rounds)
+            ctx.stats["fim"] = "missão sem tentativas hoje"
+            self.max_rounds = self.rounds or 1
+            return "restore_lp"
         except rotas.RotaError as e:
             raise Unrecoverable(f"{e} Abra a missão e rode de novo.")
         self._route = route
@@ -171,6 +176,10 @@ class Flow(FarmBase):
                 try:
                     route = rotas.learn(ctx, self._title, self._sel)   # termina na lista desta missão
                     self._route = route
+                except rotas.RotaEsgotada as e:
+                    log.warning("Parei: %s", e); ctx.stats["fim"] = "missão sem tentativas hoje"
+                    self.max_rounds = self.rounds or 1
+                    return "restore_lp"
                 except rotas.RotaError as e:        # já saiu da lista: não dá para esperar "no lugar"
                     from nxb.recovery import Unrecoverable
                     raise Unrecoverable(f"{e} Não sei voltar à missão: abra a lista de estágios e rode de novo.")

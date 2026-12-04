@@ -84,22 +84,91 @@ def click_tab(ctx, name) -> bool:
     return True
 
 
-def cards(frame) -> list:
-    """[(texto, x do centro)] dos cards visíveis: palavras agrupadas por coluna."""
-    ws = sorted(ocr.read(frame, CARD_TEXT_ROI), key=lambda w: w.center[0])
-    groups = []
-    for w in ws:
-        cx = w.center[0]
-        if groups and abs(cx - groups[-1][1] / groups[-1][2]) < 190:
-            g = groups[-1]; g[0].append(w); groups[-1] = (g[0], g[1] + cx, g[2] + 1)
+CARD_Y = (300, 800)          # faixa onde só há cards ou o fundo laranja do hub
+FULL_W = 340                 # card inteiro tem ~384 px de largura; menos que isso = cortado na borda
+
+
+class RotaEsgotada(RotaError):
+    """A missão procurada está sem tentativas hoje (o card mais provável abriu o aviso "sem tentativas")."""
+
+
+def card_boxes(frame) -> list:
+    """[(x0, x1)] dos cards visíveis, por IMAGEM: o fundo laranja liso só aparece ENTRE os cards (≥90% da coluna). Medido
+    4/12 em todas as abas (inclusive arte vermelho-alaranjada, onde um limite menor perdia o card)."""
+    import cv2
+    y0, y1 = CARD_Y
+    hsv = cv2.cvtColor(frame[y0:y1], cv2.COLOR_BGR2HSV)
+    bg = ((hsv[..., 0] <= 22) & (hsv[..., 1] > 110) & (hsv[..., 2] > 90)).mean(axis=0)
+    card = bg < 0.9
+    out, x = [], 0
+    while x < len(card):
+        if card[x]:
+            x0 = x
+            while x < len(card) and card[x]: x += 1
+            if x - x0 > 150: out.append((x0, x))
         else:
-            groups.append(([w], cx, 1))
-    out = []
-    for g, sx, n in groups:
-        txt = " ".join(x.text for x in sorted(g, key=lambda x: (x.y // 25, x.x)))
-        if len(ocr.norm(txt)) >= 8:
-            out.append((txt, sx // n))
+            x += 1
     return out
+
+
+def _fp(frame, x0, x1):
+    """Impressão da ARTE do card (cinza 16x24): identifica o mesmo card entre abas/rolagens sem depender do OCR."""
+    import cv2
+    g = cv2.cvtColor(frame[260:600, x0 + 12:x1 - 12], cv2.COLOR_BGR2GRAY)
+    return cv2.resize(g, (16, 24), interpolation=cv2.INTER_AREA).astype(float).ravel()
+
+
+def same_card(a, b) -> bool:
+    import numpy as np
+    if a is None or b is None or len(a) != len(b):
+        return False
+    return float(np.corrcoef(a, b)[0, 1]) >= 0.9
+
+
+def cards(frame) -> list:
+    """Cards INTEIROS visíveis: [{x, text, top, fp, ok}]. text = nome/frase embaixo; top = selo do topo (COMPLETE!/CLEAR/
+    "Atualmente não está disponível"); ok = False se indisponível (cinza). Cards cortados na borda ficam de fora (rolar)."""
+    out = []
+    for x0, x1 in card_boxes(frame):
+        if x1 - x0 < FULL_W:
+            continue
+        top = " ".join(w.norm for w in ocr.read(frame, (max(0, x0 - 15), 220, min(1600, x1 + 15) - max(0, x0 - 15), 75)))
+        ws = ocr.read(frame, (x0, CARD_TEXT_ROI[1], x1 - x0, CARD_TEXT_ROI[3]))
+        text = " ".join(w.text for w in sorted(ws, key=lambda w: (w.y // 25, w.x)))
+        out.append({"x": (x0 + x1) // 2, "text": text, "top": top, "fp": _fp(frame, x0, x1),
+                    "ok": not any(k in top for k in ("dispon", "available"))})
+    return out
+
+
+def more_right(frame) -> bool:
+    """Há cards além da borda direita? (o último card está cortado)."""
+    b = card_boxes(frame)
+    return bool(b) and b[-1][1] >= 1500 and b[-1][1] - b[-1][0] < FULL_W
+
+
+def _scroll(ctx, pages):
+    for _ in range(pages):
+        ctx.ptr.drag(1300, 600, 300, 600, duration=0.5); ctx.control.sleep(1.2)
+
+
+def title_score(title, card_text) -> float:
+    """Quanto as palavras do TÍTULO (PT) aparecem no texto do card (arte/frase em inglês): 'Ninjutsu Missão de reforço' ~
+    'Ninjutsu Enhancement Mission'. Por palavra, o melhor trecho do texto do card; ignora palavras genéricas."""
+    stop = {"missao", "mission", "missoes", "estagio", "stage"}
+    toks = [t for t in re.findall(r"[a-z0-9]+", _ascii(title).lower()) if len(t) >= 4 and t not in stop]
+    c = ocr.norm(card_text)
+    if not toks or not c:
+        return 0.0
+    best = []
+    for t in toks:
+        n = len(t)
+        best.append(max(difflib.SequenceMatcher(None, t, c[i:i + n]).ratio() for i in range(max(1, len(c) - n + 1))))
+    return sum(best) / len(best)
+
+
+def _ascii(s):
+    import unicodedata
+    return "".join(ch for ch in unicodedata.normalize("NFKD", s) if not unicodedata.combining(ch))
 
 
 def _enter_card(ctx, x) -> str | None:
@@ -128,69 +197,96 @@ def _back_to_hub(ctx):
         open_hub(ctx)
 
 
+def scan(ctx) -> list:
+    """Lê TODAS as abas sem entrar em nada: [{tab, page, x, text, top, fp, ok}], um por card (o mesmo card em 2 abas fica 1x).
+    Aba vazia ("não há missões") não tem cards: nada é tocado. Só rola se o último card estiver cortado."""
+    found = []
+    for tab in list(tabs(ctx.snap())):
+        if not click_tab(ctx, tab):
+            continue
+        for page in range(4):
+            f = ctx.snap()
+            for c in cards(f):
+                if not any(same_card(c["fp"], o["fp"]) for o in found):
+                    found.append({**c, "tab": tab, "page": page})
+            if not more_right(f):
+                break
+            _scroll(ctx, 1)
+    return found
+
+
+def _open(ctx, card) -> str | None:
+    """Vai até o card (aba + rolagem) e entra; localiza pela impressão da arte (a posição muda com a rolagem)."""
+    if ctx.screen() != "mission_hub":
+        _back_to_hub(ctx)
+    if not click_tab(ctx, card["tab"]):
+        return None
+    _scroll(ctx, card["page"])
+    hit = next((c for c in cards(ctx.snap()) if same_card(c["fp"], card["fp"])), None)
+    return _enter_card(ctx, hit["x"]) if hit else None
+
+
+def _route(got, card, stage):
+    r = {"titulo": got, "aba": card["tab"], "card": card["text"], "fp": [round(v) for v in card["fp"]],
+         "estagio": list(stage) if stage else None, "aprendida": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    put(r); log.info("Rota aprendida: Mission > %s > '%s' > %s", card["tab"], card["text"][:50], got)
+    return r
+
+
 def learn(ctx, title, stage) -> dict:
-    """Procura, em todas as abas, o card cuja missão tem este título. Termina NA lista de estágios dessa missão."""
+    """Procura o card cuja missão tem este título e termina NA lista de estágios dela. 1) lê todas as abas (sem entrar);
+    2) entra nos cards DISPONÍVEIS do mais parecido com o título para o menos, cada card uma vez só. Se o card mais parecido
+    abrir "sem tentativas hoje", a missão esgotou: RotaEsgotada (não vasculha o resto)."""
     log.info("Aprendendo a rota até '%s'...", title)
     open_hub(ctx)
-    all_tabs = list(tabs(ctx.snap()))
-    # 1ª passada (rápida): lê os cards de todas as abas e tenta primeiro os 3 de texto mais parecido com o título (o nome do card
-    # em arte costuma ser lido: "Ninja Card Evolution Mission" ~ "Missão Ninja Card Evolution")
-    cand = []
-    for tab in all_tabs:
-        if click_tab(ctx, tab):
-            cand += [(_sim(txt, title), tab, txt) for txt, _ in cards(ctx.snap())
-                     if not any(k in ocr.norm(txt) for k in SKIP_CARDS)]
-    for sc, tab, txt in sorted(cand, reverse=True)[:3]:
-        if not click_tab(ctx, tab):
-            continue
-        hit = next(((t, x) for t, x in cards(ctx.snap()) if _sim(t, txt) >= 0.9), None)
-        got = _enter_card(ctx, hit[1]) if hit else None
-        log.info("  aba '%s', card '%s' (%.2f) -> %s", tab, txt[:50], sc, got or "(não é lista de estágios)")
-        if got and _sim(got, title) >= 0.8:
-            route = {"titulo": got, "aba": tab, "card": txt, "estagio": list(stage) if stage else None,
-                     "aprendida": time.strftime("%Y-%m-%dT%H:%M:%S")}
-            put(route); log.info("Rota aprendida: Mission > %s > '%s' > %s", tab, txt[:50], got)
-            return route
+    all_cards = scan(ctx)
+    cand = [c for c in all_cards if c["ok"] and not any(k in ocr.norm(c["text"]) for k in SKIP_CARDS)]
+    cand.sort(key=lambda c: title_score(title, c["text"]), reverse=True)
+    log.info("  %d cards no hub (%d disponíveis): %s", len(all_cards), len(cand),
+             "; ".join(f"{c['text'][:28]} {title_score(title, c['text']):.2f}" for c in cand))
+    scores = [title_score(title, c["text"]) for c in cand]
+    exhausted = []
+    for i, c in enumerate(cand):
+        sc = scores[i]
+        got = _open(ctx, c)
+        log.info("  aba '%s', card '%s' (%.2f) -> %s", c["tab"], c["text"][:50], sc, got or "(não é lista de estágios)")
+        if got == NO_ATTEMPTS:
+            exhausted.append(c)
+            # o MAIS parecido, com folga clara sobre o 2º, está sem tentativas: é ele (não vasculha o resto)
+            if i == 0 and sc >= 0.6 and sc - (scores[1] if len(scores) > 1 else 0) >= 0.15:
+                raise RotaEsgotada(f"A missão '{title}' está sem tentativas hoje (o card '{c['text'][:40]}' avisou).")
+        elif got and _sim(got, title) >= 0.8:
+            return _route(got, c, stage)
         _back_to_hub(ctx)
-    # 2ª passada: entra em todos os cards de todas as abas
-    for tab in all_tabs:
-        if not click_tab(ctx, tab):
-            continue
-        seen = set()
-        for page in range(3):
-            for txt, x in cards(ctx.snap()):
-                key = ocr.norm(txt)
-                if key in seen or any(s in key for s in SKIP_CARDS):
-                    continue
-                seen.add(key)
-                got = _enter_card(ctx, x)
-                log.info("  aba '%s', card '%s' -> %s", tab, txt[:50], got or "(não é lista de estágios)")
-                if got and _sim(got, title) >= 0.8:
-                    route = {"titulo": got, "aba": tab, "card": txt, "estagio": list(stage) if stage else None,
-                             "aprendida": time.strftime("%Y-%m-%dT%H:%M:%S")}
-                    put(route); log.info("Rota aprendida: Mission > %s > '%s' > %s", tab, txt[:50], got)
-                    return route
-                _back_to_hub(ctx); click_tab(ctx, tab)
-                for _ in range(page): ctx.ptr.drag(1300, 600, 300, 600, duration=0.5); ctx.control.sleep(1.0)
-            ctx.ptr.drag(1300, 600, 300, 600, duration=0.5); ctx.control.sleep(1.2)   # mais cards à direita?
+    if exhausted:      # nenhum card disponível levou à missão e algum estava sem tentativas: é (quase certamente) um deles
+        raise RotaEsgotada(f"A missão '{title}' não abriu em nenhum card e {len(exhausted)} card(s) estão sem tentativas "
+                           f"hoje (o mais parecido: '{exhausted[0]['text'][:40]}'): considero esgotada.")
     raise RotaError(f"Não achei a missão '{title}' em nenhuma aba do hub (evento acabou?).")
 
 
 def go(ctx, route) -> None:
-    """Segue a rota até a lista de estágios da missão (conferindo o título)."""
+    """Segue a rota até a lista de estágios da missão (conferindo o título). Acha o card pela impressão da arte (se houver)
+    ou pelo texto; rola só enquanto houver card cortado à direita."""
     open_hub(ctx)
     if not click_tab(ctx, route["aba"]):
         raise RotaError(f"Aba '{route['aba']}' não encontrada no hub.")
-    for page in range(3):
-        best = max(cards(ctx.snap()), key=lambda c: _sim(c[0], route["card"]), default=None)
-        if best and _sim(best[0], route["card"]) >= 0.75:
-            got = _enter_card(ctx, best[1])
+    fp = route.get("fp")
+    for page in range(4):
+        f = ctx.snap(); cs = cards(f)
+        best = next((c for c in cs if fp and same_card(c["fp"], fp)), None) or \
+            max(cs, key=lambda c: _sim(c["text"], route["card"]), default=None)
+        if best and (fp and same_card(best["fp"], fp) or _sim(best["text"], route["card"]) >= 0.75):
+            got = _enter_card(ctx, best["x"])
             if got == NO_ATTEMPTS:
-                raise RotaError(f"A missão '{route['titulo']}' não tem mais tentativas hoje (limite diário).")
+                raise RotaEsgotada(f"A missão '{route['titulo']}' não tem mais tentativas hoje (limite diário).")
             if got and _sim(got, route["titulo"]) >= 0.8:
+                if not fp:                     # rota antiga: guarda a impressão da arte para as próximas vezes
+                    route["fp"] = [round(v) for v in best["fp"]]; put(route)
                 return
             raise RotaError(f"O card '{route['card'][:40]}' levou a '{got}', não a '{route['titulo']}'.")
-        ctx.ptr.drag(1300, 600, 300, 600, duration=0.5); ctx.control.sleep(1.2)
+        if not more_right(f):
+            break
+        _scroll(ctx, 1)
     raise RotaError(f"Card da missão '{route['titulo']}' não encontrado na aba '{route['aba']}' (evento acabou?).")
 
 

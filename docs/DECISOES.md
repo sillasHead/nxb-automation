@@ -504,3 +504,7 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   by the server." + OK (texto em inglês mesmo com o jogo em PT). Sequência vista: desistência -> verificação pendente -> "Tentar
   novamente" -> popup sumiu 15 s -> ESTE aviso sobre a home. Só informa: fecha no OK (âncoras recovered_title + recovered_ok; o X é
   o mesmo da verificação). Antes: tela desconhecida -> recuperação -> o alternado PAROU. Testado ao vivo (fechou e voltou à home).
+- (3/12 23:05) Ryo Summon parou em 79/200 lotes: "chakra quase no máximo (1.454.792/1.500.000)", mas o máximo REAL já era
+  11.500.000 (o MAX do HUD sobe com a conta: 1,1 mi -> 1,5 -> 3,3 -> 4,2 -> 11,5 mi nos frames de 2-3/12). Agora o fluxo LÊ o
+  máximo no topo (`chakra_max_hud`: recorte (960,0,180,30) em cinza ampliado 2x e 3x, as 2 leituras precisam concordar; o
+  binarizado duplicava dígitos). Testado em todos os frames do corpus com HUD e ao vivo. config chakra_maximo virou só reserva.

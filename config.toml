@@ -110,7 +110,8 @@ gastar_bilhetes = true           # estágios pagos com BILHETE (ícone no OK): g
 rodadas = 1                      # lotes de 10x (10.000 Ryo cada). 0 = até o Ryo/chakra mandarem parar
 ryo_minimo = 0                   # nunca deixar o Ryo abaixo disto (ex.: 100000 para guardar Ryo para evoluções)
 parar_com_chakra_cheio = true    # para quando o chakra estiver a menos de 50.000 do máximo (o chakra do lote se perderia)
-chakra_maximo = 1500000          # máximo de chakra da conta ("MAX" no topo da tela; SOBE com o nível). Se o chakra de um lote
+chakra_maximo = 1500000          # RESERVA: o fluxo lê o máximo no topo da tela ("MAX ..."; sobe com a conta) e só usa este
+                                 # valor se não conseguir ler. Se o chakra de um lote
                                  # não entrar (chegou ao máximo), o fluxo também para
 
 # =====================================================================================================

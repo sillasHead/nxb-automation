@@ -45,6 +45,20 @@ def _chakra_num(frame):
     return int(d) if d else None
 
 
+def chakra_max_hud(frame):
+    """Máximo de chakra do HUD ("MAX 11500000" acima do saldo). O máximo SOBE com a conta (1,1 mi -> 1,5 -> 3,3 -> 4,2 -> 11,5 mi
+    vistos em 2-3/12), por isso não pode ficar fixo no config. Cinza ampliado (o binarizado duplicava dígitos); 2 escalas que
+    precisam concordar, senão None (o fluxo cai no chakra_maximo do config)."""
+    reads = []
+    for fx in (2, 3):
+        g = cv2.cvtColor(frame[0:30, 960:1140], cv2.COLOR_BGR2GRAY)
+        g = cv2.copyMakeBorder(cv2.resize(g, None, fx=fx, fy=fx, interpolation=cv2.INTER_CUBIC), 20, 20, 20, 20, cv2.BORDER_REPLICATE)
+        t = "".join(w.text for w in ocr.read(cv2.cvtColor(g, cv2.COLOR_GRAY2BGR)))
+        m = re.search(r"M\w{0,2}X\D*(\d{6,9})", t, re.I)
+        reads.append(int(m.group(1)) if m else None)
+    return reads[0] if reads[0] and reads[0] == reads[1] else None
+
+
 def _num(frame, roi, scale=2.5):
     d = re.sub(r"\D", "", "".join(w.text for w in sorted(ocr.read(frame, roi, scale=scale), key=lambda w: w.x)))
     return int(d) if d else None
@@ -67,9 +81,18 @@ class Flow(Flow):
         if v is not None: ctx.stats["ryo"] = v
         return v
 
+    def _max_chakra(self, ctx):
+        """Máximo lido no HUD (guardado; relido a cada lote, é barato); sem leitura, o do config."""
+        v = chakra_max_hud(ctx.snap())
+        if v:
+            if v != getattr(self, "_mx_hud", None):
+                log.info("Máximo de chakra (topo da tela): %s.", f"{v:,}".replace(",", "."))
+            self._mx_hud = v
+        return getattr(self, "_mx_hud", None) or config.flow_get(self.name, "chakra_maximo", 1500000)
+
     def _chakra(self, ctx):
         """Chakra do HUD (OCR ~0,8 s). Longe do máximo, 1 leitura basta; perto dele (onde a decisão importa), exige 2 iguais."""
-        mx = config.flow_get(self.name, "chakra_maximo", 1500000)
+        mx = self._max_chakra(ctx)
         a = _chakra_num(ctx.snap())
         if a is not None and a >= mx * 0.9:
             ctx.control.sleep(0.3); b = _chakra_num(ctx.snap())
@@ -92,13 +115,13 @@ class Flow(Flow):
             self.stop_reason = f"Ryo insuficiente ({ryo:,} − {COST:,} < mínimo {minimo:,})".replace(",", "."); return False
         if config.flow_get(self.name, "parar_com_chakra_cheio", True):
             fresh = getattr(self, "_ch_fresh", None)           # leitura feita agora há pouco na tela de resultado
-            ch, mx = (fresh, config.flow_get(self.name, "chakra_maximo", 1500000)) if fresh is not None else self._chakra(ctx)
+            ch, mx = (fresh, self._max_chakra(ctx)) if fresh is not None else self._chakra(ctx)
             self._ch_fresh = None
             if ch is not None: ctx.stats["chakra"] = ch
             self._ch_before = ch
             if ch is not None and mx and ch > mx * 1.01 and not getattr(self, "_warned_max", False):
                 self._warned_max = True    # o máximo sobe com o nível da conta (já foi 1.100.000, depois 1.500.000)
-                log.warning("Chakra %s acima do máximo configurado (%s): atualize chakra_maximo no config.toml. "
+                log.warning("Chakra %s acima do máximo (%s; topo da tela ilegível -> config chakra_maximo). "
                             "Sigo conferindo se o chakra de cada lote entra de verdade.", ch, mx)
             if ch is not None and mx and mx >= 100000 and ch <= mx and mx - ch < 10 * 5000:
                 self.stop_reason = (f"chakra quase no máximo ({ch:,}/{mx:,}): o chakra do próximo lote se perderia").replace(",", ".")

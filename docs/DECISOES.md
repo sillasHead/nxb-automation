@@ -508,3 +508,5 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   11.500.000 (o MAX do HUD sobe com a conta: 1,1 mi -> 1,5 -> 3,3 -> 4,2 -> 11,5 mi nos frames de 2-3/12). Agora o fluxo LÊ o
   máximo no topo (`chakra_max_hud`: recorte (960,0,180,30) em cinza ampliado 2x e 3x, as 2 leituras precisam concordar; o
   binarizado duplicava dígitos). Testado em todos os frames do corpus com HUD e ao vivo. config chakra_maximo virou só reserva.
+- (4/12 10:08) Repetir iniciado na HOME (volta pela rota) ficou ESPERANDO corações em vez de ir à Coleta: `_go_back` guardava o
+  estágio mas não o título da missão, e o no_hearts exige os dois. Agora `_go_back` grava `_title` (e o card "Missão" do painel).

@@ -85,6 +85,9 @@ class Flow(FarmBase):
             raise Unrecoverable(f"{e} Abra a missão e rode de novo.")
         self._route = route
         self._sel = tuple(route["estagio"])
+        # 4/12: começando FORA da lista (home), _title ficava vazio -> sem corações ele ESPERAVA em vez de ir à Coleta
+        self._title = route.get("titulo") or getattr(self, "_title", None)
+        ctx.stats["modo"] = f"{self._title} · Stage {self._sel[0]}" if self._sel[0] else (self._title or "—")
         if not rotas.select_stage(ctx, self._sel, selected_stage):
             log.warning("Estágio %s (POW %s) não está mais na lista: esgotou (limite diário)?", *self._sel)
             self.max_rounds = self.rounds or 1        # encerra (restore_lp) sem tocar em outro estágio
@@ -158,6 +161,9 @@ class Flow(FarmBase):
             self._sel = selected_stage(ctx.frame); self._title = rotas.mission_title(ctx.frame)
             self._remember(self._sel)
             log.info("Estágio marcado: %s (POW %s) na missão '%s'.", *(self._sel or ("?", "?")), self._title)
+        route0 = getattr(self, "_route", None)
+        if route0 and not getattr(self, "_title", None):
+            self._title = route0.get("titulo")
         if config.flow_get(self.name, "aceitar_lp_armazenado", True) and getattr(self, "_title", None) and getattr(self, "_sel", None):
             from nxb import rotas
             route = getattr(self, "_route", None)

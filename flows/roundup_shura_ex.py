@@ -156,6 +156,8 @@ class Flow(Flow):
             return "fame_levelup"
         if scr == "battle_recovered":
             return "battle_recovered"
+        if scr == "retire_confirm":
+            return "retire_prompt"
         return {"battle_error": "server_error", "battle": "battle", "result": "result", "squad_select": "squad", "stage_list": "stage",
                 "loading": "wait_transition", None: "wait_transition"}.get(scr, "to_roundup")
 
@@ -175,6 +177,22 @@ class Flow(Flow):
         ctx.stats.inc("level_ups"); ctx.failure_shot("level_up", sub="resultados")
         log.info("LEVEL UP! (corações restaurados e máximo aumentado)")
         ctx.click_and_confirm(800, 860, lambda c: c.screen() != "level_up", timeout=4)
+        ctx.control.sleep(1.5)
+        return "identify"
+
+    def state_retire_prompt(self, ctx):
+        """"Retire battle?" aberto SEM o script ter pedido (4/12: depois de 3x 503 "Battle could not start", a 3ª tentativa gastou
+        os corações, a batalha não abriu e o jogo mostrou isto sobre a seleção de squad). Aposentadoria = perde a batalha pendente
+        (sem reembolso) -> NÃO toca. Toca "Cancelar" (volta ao squad, nada gasto) e recomeça pela tela. Repetindo: para e avisa."""
+        n = getattr(self, "_retire_prompts", 0) + 1; self._retire_prompts = n
+        ctx.failure_shot("retire_inesperado", sub="learn")
+        if n > 2:
+            from nxb.recovery import Unrecoverable
+            raise Unrecoverable("O jogo insiste em perguntar 'Retire battle?' (batalha pendente no servidor). Não desisto sozinho: "
+                                "escolha no jogo (Cancelar/Aposentadoria) e rode de novo.")
+        b = next((w for w in ocr.read(ctx.snap(), (380, 600, 380, 160)) if "cancel" in w.norm), None)
+        log.warning("'Retire battle?' apareceu sem eu pedir (%d/2): toco 'Cancelar' (nunca Aposentadoria) e recomeço pela tela.", n)
+        ctx.click_and_confirm(*(b.center if b else (568, 688)), lambda c: c.screen() != "retire_confirm", timeout=5)
         ctx.control.sleep(1.5)
         return "identify"
 
@@ -450,13 +468,15 @@ class Flow(Flow):
                 return "server_error"
             if scr == "battle_verification":
                 return "close_verification"
+            if scr == "retire_confirm":
+                return "retire_prompt"
             if scr in ("home", "stage_list", "mission_hub") and time.monotonic() > end - 50:
                 # 3/12: verificação pendente/servidor devolveu o jogo à home -> esperar batalha aqui seria inútil (e o erro
                 # repetido encerrava o fluxo). Volta a decidir pela tela (a batalha não começou: nada foi gasto).
                 log.warning("Esperando a batalha, mas a tela é '%s': a batalha não começou. Recomeço pela tela atual.", scr)
                 return "identify"
             if scr == "battle":
-                self._err503 = 0; self._verif_cycles = 0
+                self._err503 = 0; self._verif_cycles = 0; self._retire_prompts = 0
                 self.rounds += 1; ctx.stats.inc("rounds_started")     # só conta quando a batalha começa de verdade
                 log.info("Rodada %d iniciada (corações antes: %s).", self.rounds, getattr(self, "_hearts_before", None))
                 return "battle"

@@ -510,3 +510,7 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   binarizado duplicava dígitos). Testado em todos os frames do corpus com HUD e ao vivo. config chakra_maximo virou só reserva.
 - (4/12 10:08) Repetir iniciado na HOME (volta pela rota) ficou ESPERANDO corações em vez de ir à Coleta: `_go_back` guardava o
   estágio mas não o título da missão, e o no_hearts exige os dois. Agora `_go_back` grava `_title` (e o card "Missão" do painel).
+- (4/12 10:55) "Retire battle?" SEM o script pedir: 3x 503 "Battle could not start" no Repetir; a 3ª "Tentar novamente" gastou 3♥
+  (45 -> 42), a batalha não abriu e o jogo mostrou "Retire battle?" sobre o squad. wait_battle_start não conhecia -> 3 erros de 60 s.
+  Agora `state_retire_prompt`: toca CANCELAR (nunca Aposentadoria), recomeça pela tela; 3ª vez seguida -> para e avisa. Cancelar
+  testado ao vivo: volta ao squad. Falta ver ao vivo o que o OK faz depois (retoma a batalha paga? pergunta de novo?).

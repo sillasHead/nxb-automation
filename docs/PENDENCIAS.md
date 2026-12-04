@@ -138,6 +138,6 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [x] (3/12 16:39) Desistência testada AO VIVO: chefe 91 s com 92% de vida -> pausa -> Aposentadoria -> Result (DERROTA) em 9 s
       -> próxima rodada. Sem tela nova.
 - [x] (3/12 20:20) Popup "Battle recovery complete" (depois da verificação pendente) aprendido: fecha no OK e segue.
-- [ ] (4/12) "Retire battle?" após 503 em série: o fluxo toca Cancelar. Ver ao vivo o que o OK faz depois (batalha paga retomada?).
+- [x] (4/12) "Retire battle?" após 503 em série: o fluxo toca Cancelar; o OK seguinte retoma a batalha já paga (sem cobrar de novo).
 - [ ] Decidir com o usuário: Repetir iniciado FORA da lista vai sozinho para a última missão usada (pode gastar corações onde o
       usuário não esperava). Opções propostas: só voltar pela rota durante a execução, ou escolher a missão na interface.

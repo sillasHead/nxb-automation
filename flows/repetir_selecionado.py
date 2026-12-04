@@ -11,7 +11,7 @@ from nxb.rotas import pow_digits
 
 def selected_stage(frame):
     """(nº do estágio, POW alvo) da linha com BORDA VERDE na lista; None se não houver linha marcada.
-    Estágio "Once-a-Day" (n/m = restantes/total) SOME da lista ao esgotar e a marcação pula para outro estágio (medido 2/12):
+    Estágio "Once-a-Day" ("(n/m)" ou, desde 3/12, "N foram embora hoje" = restam N; o fluxo NÃO lê esse texto) SOME da lista ao esgotar e a marcação pula para outro estágio (medido 2/12):
     por isso o fluxo confere a linha marcada antes de CADA rodada."""
     import re
     import cv2

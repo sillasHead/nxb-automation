@@ -55,6 +55,8 @@ destravar_max_por_batalha = 3    # se após N destravamentos o personagem contin
 erro_servidor_tentativas = 3      # "Battle could not start (503)": quantas vezes tocar "Tentar novamente" antes de parar
 erro_servidor_espera_s = [5, 15]  # espera aleatória antes de cada nova tentativa (o servidor está ocupado)
 travado_segundos = 60            # imagem IDÊNTICA por N s (na batalha, ou após toques sem efeito em qualquer tela) -> travado: para
+reconhecer_itens = false         # reconhece os ITENS da tela de recompensa (ícone + quantidade, rola a grade) e soma no painel.
+                                 # Ligado: alguns segundos a mais por rodada (espera a animação e rola). Itens novos são aprendidos em assets/drop_items/.
 
 # =====================================================================================================
 # FLUXOS — cada fluxo tem sua seção; o que não estiver aqui usa os padrões de [farm] acima.

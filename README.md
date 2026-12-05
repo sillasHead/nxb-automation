@@ -25,6 +25,10 @@ un.bat` (ou dê dois cliques nos arquivos pelo Explorer).
   (ou ficar abaixo do mínimo que você escolher) e se o chakra for passar do máximo. Itens que ele nunca viu são aprendidos na
   hora (nome pelo atributo e nível, ex.: "Técnica nv.3", com o ícone na interface); dá para renomear em `assets/summon_items/items.json`.
 - **Repetir o estágio selecionado**: abra a lista de estágios de qualquer missão, marque o estágio e rode. Ele confere a linha marcada antes de cada rodada (estágio esgotado = para). Sem corações, aprende sozinho o caminho até a missão, busca o LP na Coleta e volta (caminhos em `rotas.local.json`). Estágios pagos com bilhete (ex.: Missão de Aquisição do Item do Conselho de Ligação) também: gasta 1 bilhete por rodada e para quando acabarem.
+- **Itens ganhos nas missões** (opcional, desligado): em Configurações > Resultado, ligue "Reconhecer os itens ganhos". Depois de
+  cada rodada ele lê a tela de recompensa (rolando a lista, se houver mais itens), soma a quantidade de cada item no painel e
+  grava em `logs/itens.jsonl`. Itens novos são aprendidos na hora com nome provisório (ex.: "Item 7 (azul)", "Carta 12 (moldura
+  verde)"); dá para renomear em `assets/drop_items/items.json`. Custa alguns segundos por rodada.
 - **`run.bat`** (dois cliques) — **menu no terminal** (alternativa): escolha o fluxo com as setas ↑/↓ e Enter.
 - `run.bat doctor` — confere se tudo está ok.
 - `run.bat start` — leva o jogo até a tela inicial.

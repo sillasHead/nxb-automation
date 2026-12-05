@@ -547,3 +547,20 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - `select_stage`: só rola se há linha cortada na 1ª olhada; desce até as linhas pararem de mudar, depois sobe. Testado ao vivo na
   Roundup (Super dif. 2, Estágio 1/1300, Estágio 4, Estágio 1/1400, inexistente -> False em 19 s) e na Ninjutsu pela rota (1,3 s).
   O Estágio 4 (roundup_estagio4/alternado) usa a mesma função (antes arrastava às cegas e não conferia a marcação).
+
+## Sessão 5/12 — itens da tela de recompensa (nxb/drop_items.py)
+- Tela de recompensa = grade de 4 colunas (x 762/965/1167/1370), linhas a cada ~197 px, janela visível y ~245-700, barra de rolagem
+  (polegar ciano, x ~1497) quando há mais itens. Quadro detectado pela LINHA DUPLA escura (2 linhas a 6 px) no topo OU na base +
+  bordas verticais escuras; na mesma coluna, quadros a >= 180 px (evita "quadros" dentro da arte de cristais). Cartas de personagem
+  têm moldura 8 px maior (agrupamento por linha tolera 14 px). A 1ª tela (EXP/Objetivo) é descartada por OCR ("objetivo", "exp").
+- A grade aparece com ANIMAÇÃO (baús abrindo, fumaça): só lê quando 2 capturas seguidas da grade forem iguais (até 8 s).
+- Mesmo item = forma (miniatura cinza desfocada, corr >= 0,97) + cor (diferença média < 7) + CLASSE da moldura (faixa entre as
+  linhas do topo: cinza nos itens comuns; verde/laranja/azul nas cartas = itens diferentes). Medido em 45 prints: duplicatas
+  0,99/<=1,4; itens diferentes mais parecidos (frascos verde x vermelho) 0,996/14,4. Comparar a COR MÉDIA da moldura falhava
+  (varia ~60 entre prints: fundo semitransparente).
+- Quantidade: recorte largo (x cx-48..cx+68, y t+100..t+142) com margem; 3 leituras (escalas 2/3/4), maioria; sem maioria, a mais
+  longa (o OCR mais perde dígito do que inventa: "×10" -> "×1").
+- Rolagem: arrasto lento (0,9 s) dentro da grade, ~1 linha; cada tela nova é ENCAIXADA pelo conteúdo (as k últimas linhas lidas ==
+  as k primeiras novas). Se a tela sair do Result (arrasto virou toque), para e fica com o lido. AINDA NÃO TESTADO AO VIVO.
+- Opcional e DESLIGADO por padrão ([farm] reconhecer_itens; aba Configurações > Resultado). Falha no reconhecimento nunca derruba o
+  farm (só registra). Soma por nome em ctx.stats["itens"] (painel "Itens ganhos") e logs/itens.jsonl (por rodada, com modo/custo).

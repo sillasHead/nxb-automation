@@ -52,6 +52,8 @@ SETTINGS = [
     ("Usar o dash antes do andar final", "perfil", "usar_dash_final", bool, None),
     ("Botão do dash", "perfil", "dash_botao", "choice", ("alta", "meio", "baixa")),
     ("Antecedência do dash (s antes do chefe)", "perfil", "dash_antecedencia_s", float, (0.5, 10.0)),
+    ("Resultado", None, None, "header", None),
+    ("Reconhecer os itens ganhos em cada rodada (rola a grade de recompensas; mostra o total no painel)", "farm", "reconhecer_itens", bool, None),
     ("Segurança", None, None, "header", None),
     ("Parar depois de N derrotas seguidas", "derrotas", "max_derrotas_seguidas", int, (1, 20)),
     ("Pausar sozinho quando eu mexer no BlueStacks", "uso_humano", "pausar_se_eu_mexer", bool, None),
@@ -179,10 +181,13 @@ FILES = [   # aba Arquivos: (título, caminho, descrição)
     ("Prints de falhas", LOGS / "failures", "A tela no momento de cada erro."),
     ("Prints de derrotas", LOGS / "derrotas", "A tela de cada derrota."),
     ("Telas a ensinar", LOGS / "unknown", "Telas que o script não reconheceu, com o texto lido nelas. Mostre-as para ensinar o script."),
-    ("Level up e fama", LOGS / "resultados", "Telas de subida de nível e de fama vistas depois das batalhas."),
+    ("Telas de resultado", LOGS / "resultados", "Telas de recompensa de cada rodada (itens ganhos), subida de nível e fama."),
     ("Mudanças de tela", LOGS / "drift", "Telas que mudaram um pouco (atualização do jogo?). Se crescer muito, avise."),
     ("Drops", LOGS / "drops.jsonl", "Quantidade do item obtida em cada vitória."),
+    ("Itens por rodada", LOGS / "itens.jsonl", "Itens reconhecidos na tela de recompensa de cada rodada (se a opção estiver ligada)."),
     ("Summons (itens por lote)", LOGS / "summon.jsonl", "Itens recebidos em cada lote de Ryo Summon 10x."),
+    ("Itens de missão aprendidos", ROOT / "assets" / "drop_items", "Ícones dos itens da tela de recompensa que o script já "
+     "reconhece (nomes provisórios em items.json: pode renomear)."),
     ("Itens do summon aprendidos", ROOT / "assets" / "summon_items", "Ícones que o script já reconhece no resultado do summon "
      "(nomes em items.json; os novos ganham nome provisório pela quantidade e cor)."),
     ("Caminhos aprendidos", ROOT / "rotas.local.json", "Caminhos até as missões que o script aprendeu sozinho (usados pelo "
@@ -781,13 +786,15 @@ class App:
         """Ícone aprendido do item (assets/summon_items), reduzido à metade; None se não houver."""
         if self._icons.get(name): return self._icons[name]
         img = None
-        try:
-            db = json.loads((ROOT / "assets" / "summon_items" / "items.json").read_text(encoding="utf-8"))
-            d = next((d for d in db if d["nome"] == name), None)
-            arq = d and ((d.get("exibir") if (ROOT / "assets" / "summon_items" / d.get("exibir", "-")).exists() else None) or d["arquivo"])
-            if arq: img = tk.PhotoImage(file=str(ROOT / "assets" / "summon_items" / arq)).subsample(2, 2)
-        except (OSError, ValueError, tk.TclError):
-            img = None
+        for sub in ("summon_items", "drop_items"):          # Ryo Summon e itens de missão (tela de recompensa)
+            try:
+                base = ROOT / "assets" / sub
+                db = json.loads((base / "items.json").read_text(encoding="utf-8"))
+                d = next((d for d in db if d["nome"] == name), None)
+                arq = d and ((d.get("exibir") if (base / d.get("exibir", "-")).exists() else None) or d["arquivo"])
+                if arq: img = tk.PhotoImage(file=str(base / arq)).subsample(2, 2); break
+            except (OSError, ValueError, tk.TclError):
+                img = None
         if img: self._icons[name] = img   # item novo sem ícone ainda: tenta de novo na próxima
         return img
 

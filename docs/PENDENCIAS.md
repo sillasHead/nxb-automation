@@ -142,6 +142,10 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [x] (4/12) "Retire battle?" após 503 em série: o fluxo toca Cancelar; o OK seguinte retoma a batalha já paga (sem cobrar de novo).
 - [x] (4/12) Rotas por imagem (cards, indisponíveis, aba vazia, rolagem só se há card cortado, impressão da arte) + missão esgotada encerra.
 - [x] (5/12) Estágio identificado por (rótulo, POW) ancorado no POW; rola a lista só se precisar (o "Estágio 1" lido como "7" fazia o Repetir arrastar à toa e encerrar).
+- [x] (5/12) Itens da tela de recompensa (nxb/drop_items.py), opção "Reconhecer os itens ganhos" (DESLIGADA por padrão, pedido do
+      usuário: rolar a grade custa tempo). Testado offline em 1.050 prints (detecção, quantidades, 34 itens sem duplicata, cartas por moldura).
+      [ ] Validar AO VIVO a rolagem da grade (arrasto lento dentro dela: pode virar toque e pular a tela -> o código para e fica com o lido).
+      [ ] Itens da tela de Objetivos (GET) ainda não são lidos. [ ] Renomear itens provisórios ("Item 7 (azul)") pela interface.
 - [ ] Acelerar a leitura das abas do hub (~1 min de OCR por busca); rotas antigas ganham a impressão da arte no próximo uso.
 - [ ] Decidir com o usuário: Repetir iniciado FORA da lista vai sozinho para a última missão usada (pode gastar corações onde o
       usuário não esperava). Opções propostas: só voltar pela rota durante a execução, ou escolher a missão na interface.

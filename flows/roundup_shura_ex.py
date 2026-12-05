@@ -953,6 +953,45 @@ class Flow(Flow):
                                  "qtd": qty, "custo": self.cost}) + "\n")
         log.info("Drop: x%d (total nesta execução: x%d).", qty, ctx.stats["drop_total"])
 
+    def _read_items(self, ctx):
+        """Itens da tela de recompensa (opção [farm] reconhecer_itens): soma por nome em ctx.stats["itens"] (painel) e grava
+        logs/itens.jsonl. Uma vez por rodada; qualquer falha aqui só é registrada (nunca atrapalha o farm)."""
+        if getattr(self, "_items_done", None) == self.rounds:
+            return
+        from nxb import drop_items as D
+        try:
+            prev, end = None, time.monotonic() + 8
+            while time.monotonic() < end:                  # a grade aparece com animação (baús abrindo, fumaça)
+                f = ctx.snap()
+                if D.is_exp_screen(f):
+                    return
+                g = cv2.cvtColor(f[240:700, 640:1520], cv2.COLOR_BGR2GRAY).astype(int)
+                if prev is not None and abs(g - prev).mean() < 2.0 and D.tile_tops(f):
+                    break
+                prev = g; ctx.control.sleep(0.5)
+            else:
+                return
+            if ctx.screen() != "result" or not D.has_grid(ctx.frame):
+                return
+            self._items_done = self.rounds
+            got = D.scan(ctx)
+            tot = ctx.stats.setdefault("itens", {}); lote = {}
+            for it, q in got:
+                if q:
+                    lote[it["nome"]] = lote.get(it["nome"], 0) + q
+                    tot[it["nome"]] = tot.get(it["nome"], 0) + q
+            ctx.stats["itens"] = tot
+            import json
+            with open(ctx_root() / "logs" / "itens.jsonl", "a", encoding="utf-8") as fh:
+                fh.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "fluxo": self.name, "rodada": self.rounds,
+                                     "modo": ctx.stats.get("modo"), "custo": self.cost, "itens": lote}, ensure_ascii=False) + "\n")
+            log.info("Itens: %s", ", ".join(f"{n} ×{q}" for n, q in lote.items()) or "nenhum lido")
+        except Exception as e:                             # reconhecimento é extra: nunca derruba o farm
+            from nxb.control import Stopped, Resumed
+            if isinstance(e, (Stopped, Resumed)):
+                raise                                      # parar/retomar pedido pelo usuário segue normalmente
+            log.warning("Itens do resultado: falha ao ler (%s).", e)
+
     def state_result(self, ctx):
         if not self.counted and not getattr(self, "_battle_seen", False):
             self.counted = True   # resultado de uma batalha que este fluxo não acompanhou (ex.: começou no meio): não conta
@@ -969,6 +1008,8 @@ class Flow(Flow):
         for i in range(4):
             if ctx.screen() != "result":
                 break
+            if config.get("farm", "reconhecer_itens"):
+                self._read_items(ctx)          # espera a animação parar e lê a grade (antes do print, que sai mais nítido)
             ctx.failure_shot(f"{self.name}_r{self.rounds}_tela{i + 1}", sub="resultados")   # recompensas, para comparar missões
             self._read_drop(ctx)
             ctx.click(*TOUCH); ctx.control.sleep(2.5)

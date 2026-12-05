@@ -409,8 +409,7 @@ class App:
         from . import rotas
         r = rotas.last()
         if r and r.get("estagio"):
-            st = r["estagio"]
-            stage = (f"Stage {st[0]} " if st[0] else "") + (f"(POW {st[1]})" if len(st) > 1 and st[1] else "")
+            stage = rotas.stage_name(r["estagio"])
             txt = "Se o jogo não estiver numa lista de estágios, vai para:\n" + f"{r['titulo']} — {stage.strip()}"
         else:
             txt = "Abra a lista de estágios da missão e marque o estágio antes de iniciar (ainda não há caminho aprendido)."
@@ -560,8 +559,7 @@ class App:
         for i, (key, r) in enumerate(d["rotas"].items()):
             box = tk.Frame(fr, bg="#fafbfc", highlightthickness=1, highlightbackground=BORDER)
             box.grid(row=i, column=0, sticky="ew", pady=(0, 8)); box.columnconfigure(0, weight=1)
-            st = r.get("estagio") or []
-            stage = ((f"Stage {st[0]} " if st and st[0] else "") + (f"(POW {st[1]})" if len(st) > 1 and st[1] else "")) or "estágio ?"
+            stage = rotas.stage_name(r.get("estagio")) if r.get("estagio") else "estágio ?"
             card_txt = r.get("card", "")
             card_txt = card_txt[:60] + ("…" if len(card_txt) > 60 else "")
             when = str(r.get("aprendida") or "")[:16].replace("T", " ")

@@ -290,20 +290,117 @@ def go(ctx, route) -> None:
     raise RotaError(f"Card da missão '{route['titulo']}' não encontrado na aba '{route['aba']}' (evento acabou?).")
 
 
-def select_stage(ctx, stage, selected_fn) -> bool:
-    """Marca a linha do estágio (nº + POW) na lista e confere a borda verde. False = não está na lista (esgotado?)."""
-    num, pow_ = stage
-    for i in range(6):
-        f = ctx.snap()
-        for w in ocr.read(f, LIST_ROI):
-            if pow_digits(w.norm) != pow_:
-                continue
-            y = w.center[1]
-            row = " ".join(x.text for x in ocr.read(f, (80, max(180, y - 80), 680, 100)))
-            if num and not re.search(rf"(?:stage|est[aá]gio)\s*{num}\b", row, re.I):
-                continue
-            ctx.click(300, y - 45); ctx.control.sleep(1.0)
-            if selected_fn(ctx.snap()) == tuple(stage):
+# ---------------------------------------------------------------- lista de estágios
+# 5/12 (todas as missões percorridas): o nº do estágio NÃO identifica a linha — "Estágio 1" aparece 2x na Roundup (POW 1300 e
+# 1400), há linhas sem número ("SP Stage", "Bonus Stage", "Super dificuldade 1]") e o OCR do número sozinho erra ("1" -> "7",
+# recorte cortado). A linha é ancorada no número do Alvo POW (coluna fixa, sempre legível) e identificada por
+# (rótulo inteiro, POW). POW tem de bater; o rótulo desempata. (O custo ♥ da pílula sai ilegível em ~metade das linhas.)
+LIST_Y = (185, 725)          # área visível da lista (linhas fora disso estão cortadas)
+BANNER = ("complete", "clear", "foram", "embora", "hoje", "left", "today", "onceaday")
+
+
+def _row_green(frame, y) -> int:
+    import cv2
+    y0, y1 = max(0, y - 100), min(900, y + 35)
+    hsv = cv2.cvtColor(frame[y0:y1, 70:760], cv2.COLOR_BGR2HSV)
+    return int(((hsv[..., 0] > 35) & (hsv[..., 0] < 80) & (hsv[..., 1] > 150) & (hsv[..., 2] > 150)).sum())
+
+
+def stage_rows(frame) -> list:
+    """Linhas visíveis: [{y (do POW), label, pow, full, sel}]. full = a linha inteira está na área visível."""
+    ws = ocr.read(frame, LIST_ROI)
+    rows = []
+    for w in ws:
+        p = pow_digits(w.norm)
+        if not p or not (250 <= w.center[0] <= 470):
+            continue
+        y = w.center[1]
+        band = [x for x in ws if y - 70 <= x.center[1] <= y - 25]
+        lab = [x for x in band if x.center[0] < 560 and not any(b in x.norm for b in BANNER)]
+        rows.append({"y": y, "label": " ".join(x.text for x in sorted(lab, key=lambda x: x.x)).strip(), "pow": p,
+                     "full": y - 95 >= LIST_Y[0] and y + 30 <= LIST_Y[1], "sel": _row_green(frame, y) > 1500})
+    return rows
+
+
+def stage_key(row):
+    return (row["label"], row["pow"]) if row else None
+
+
+def stage_name(st) -> str:
+    """Texto do estágio para log/interface. Aceita o formato antigo [nº, POW]."""
+    if not st:
+        return "?"
+    lab = st[0] or ""
+    if lab.isdigit():
+        lab = f"Estágio {lab}"
+    return f"{lab} (POW {st[1]})".strip() if len(st) > 1 and st[1] else lab or "?"
+
+
+def _stage_score(row, st) -> float:
+    """0 = não é; >0 = quanto parece. POW obrigatório; o rótulo (similaridade) desempata. Formato antigo [nº, POW]."""
+    if not st or row["pow"] != st[1]:
+        return 0.0
+    lab = st[0] or ""
+    if lab.isdigit():
+        lab = f"estagio{lab}"
+    return 1.0 + (_sim(row["label"], lab) if lab and row["label"] else 0.5)
+
+
+def same_stage(a, b) -> bool:
+    """Mesmo estágio? POW igual e rótulo parecido (o OCR pode trocar "1" por "7": o POW decide; "Bonus Stage" != "Estágio 2")."""
+    if a is None and b is None:
+        return True                    # nenhuma linha marcada nos dois (como o "==" de antes)
+    if not a or not b or len(a) < 2 or len(b) < 2 or a[1] != b[1]:
+        return False
+    la, lb = (f"estagio{x}" if (x or "").isdigit() else (x or "") for x in (a[0], b[0]))
+    return not la or not lb or _sim(la, lb) >= 0.75
+
+
+def selected_row(frame):
+    rs = [r for r in stage_rows(frame) if r["sel"]]
+    return max(rs, key=lambda r: _row_green(frame, r["y"]), default=None)
+
+
+def _scrollable(frame) -> bool:
+    """Há linha cortada na borda de cima/baixo da lista (painel branco encostado na borda)?"""
+    import cv2
+    hsv = cv2.cvtColor(frame[LIST_Y[0]:LIST_Y[1], 300:560], cv2.COLOR_BGR2HSV)
+    white = ((hsv[..., 1] < 50) & (hsv[..., 2] > 200)).mean(axis=1) > 0.6
+    return bool(white[:12].any() or white[-25:].any())
+
+
+def select_stage(ctx, stage, selected_fn=None) -> bool:
+    """Marca a linha do estágio na lista e confere a borda verde. Rola SÓ se a lista tiver linha cortada; desce até o fim
+    (as linhas param de mudar) e depois sobe até o topo. False = não está na lista (esgotou?)."""
+    if selected_fn is None:
+        selected_fn = lambda f: stage_key(selected_row(f))
+    first = True
+    for direction in ("down", "up"):
+        last = None                            # assinatura das linhas da tela anterior NESTA direção
+        for _ in range(8):
+            f = ctx.snap()
+            cur = selected_fn(f)
+            if cur and same_stage(cur, stage):
                 return True
-        ctx.ptr.drag(400, 250 if i < 2 else 650, 400, 700 if i < 2 else 500, duration=0.4); ctx.control.sleep(1.2)
+            rows = stage_rows(f)
+            rs = [r for r in rows if r["full"]]
+            hit = max(rs, key=lambda r: _stage_score(r, stage), default=None)
+            if hit and _stage_score(hit, stage) > 0:
+                for _ in range(2):
+                    ctx.click(300, hit["y"] - 45); ctx.control.sleep(1.0)
+                    if same_stage(selected_fn(ctx.snap()), stage):
+                        return True
+            if first and not _scrollable(f):
+                return False                   # 1ª olhada: lista inteira visível e o estágio não está nela
+            first = False
+            # (depois de rolar, a ponta da lista pode ficar sem linha cortada: aí só para quando as linhas param de mudar)
+            sig = tuple((r["pow"], r["label"]) for r in rows)
+            if sig == last:
+                break                          # chegou ao fim nesta direção
+            last = sig
+            if direction == "down":
+                ctx.ptr.drag(400, 650, 400, 380, duration=0.5)
+            else:
+                ctx.ptr.drag(400, 330, 400, 600, duration=0.5)
+            ctx.control.sleep(1.2)
     return False

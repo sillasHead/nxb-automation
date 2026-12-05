@@ -534,3 +534,16 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   (e 16 com o estoque CHEIO). Resultado: o Estágio 4 nunca entrava. Agora a barra = ÚLTIMA coluna laranja em qualquer linha
   (a borda de cima fica livre do texto). Teto ilegível no binarizado ("2?0") -> OCR normal (maior número de 3 dígitos).
   Conferido em 25 prints de Coleta (logs/learn) + o print do usuário (188/220).
+
+## Sessão 5/12 — lista de estágios: linha identificada por (rótulo, POW), não pelo nº
+- Percorri todas as missões do hub (listas salvas): o nº do estágio NÃO identifica a linha — Roundup tem "Estágio 1" duas vezes
+  (POW 1300 e 1400) e "Super dificuldade 1]/2]/EX]"; Joia tem "SP Stage"; Material tem "Bonus Stage" com o mesmo POW do
+  Estágio 2 (5000). E o OCR do recorte da linha marcada leu "Estágio 1" como "7" -> o Repetir procurava um Estágio 7 que não existe,
+  arrastava a lista à toa e encerrava ("esgotou?").
+- Agora (`rotas.stage_rows`): cada linha é ancorada no número do Alvo POW (coluna x 250-470, sempre legível); rótulo = texto
+  40-70 px acima (sem "COMPLETE!/CLEAR/N foram embora hoje"); marcada = borda verde em volta; inteira = dentro de y 185-725.
+  Chave do estágio = (rótulo, POW). `same_stage`: POW igual + rótulo parecido (>= 0,75; "7"/"1" passa, "Bonus Stage" != "Estágio 2").
+  Custo ♥ da pílula fica fora (ilegível em ~metade das linhas). Formato antigo das rotas ([nº, POW]) continua aceito.
+- `select_stage`: só rola se há linha cortada na 1ª olhada; desce até as linhas pararem de mudar, depois sobe. Testado ao vivo na
+  Roundup (Super dif. 2, Estágio 1/1300, Estágio 4, Estágio 1/1400, inexistente -> False em 19 s) e na Ninjutsu pela rota (1,3 s).
+  O Estágio 4 (roundup_estagio4/alternado) usa a mesma função (antes arrastava às cegas e não conferia a marcação).

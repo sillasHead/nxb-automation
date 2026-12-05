@@ -24,19 +24,9 @@ class Flow(ShuraFlow):
         self.cost = config.flow_get(self.name, "custo_coracoes", 20)
 
     def _select_stage(self, ctx) -> bool:
-        """Rola a lista até achar a linha com alvo POW 8900 e toca nela."""
-        for i in range(8):
-            ws = [w for w in ocr.read(ctx.snap(), (80, 180, 680, 560)) if w.norm == POW_ALVO]
-            if ws and 260 < ws[0].center[1] < 700:
-                ctx.click(300, ws[0].center[1] - 45); ctx.control.sleep(1.2)
-                return True
-            # 8900 fica no meio da lista: primeiro sobe até o topo, depois desce aos poucos
-            if i < 2:
-                ctx.ptr.drag(400, 250, 400, 700, duration=0.4)
-            else:
-                ctx.ptr.drag(400, 650, 400, 500, duration=0.4)
-            ctx.control.sleep(1.2)
-        return False
+        """Marca a linha "Estágio 4" (alvo POW 8900) e confere a borda verde (rotas.select_stage: rola só se precisar)."""
+        from nxb import rotas
+        return rotas.select_stage(ctx, ("Estagio 4", POW_ALVO))
 
     def state_stage(self, ctx):
         if config.reload_if_changed():

@@ -10,28 +10,12 @@ from nxb.rotas import pow_digits
 
 
 def selected_stage(frame):
-    """(nº do estágio, POW alvo) da linha com BORDA VERDE na lista; None se não houver linha marcada.
-    Estágio "Once-a-Day" ("(n/m)" ou, desde 3/12, "N foram embora hoje" = restam N; o fluxo NÃO lê esse texto) SOME da lista ao esgotar e a marcação pula para outro estágio (medido 2/12):
-    por isso o fluxo confere a linha marcada antes de CADA rodada."""
-    import re
-    import cv2
-    import numpy as np
-    from nxb import ocr
-    x0, y0, x1, y1 = 70, 180, 760, 760
-    hsv = cv2.cvtColor(frame[y0:y1, x0:x1], cv2.COLOR_BGR2HSV)
-    m = (hsv[..., 0] > 35) & (hsv[..., 0] < 80) & (hsv[..., 1] > 150) & (hsv[..., 2] > 150)
-    if m.sum() < 1500:
-        return None
-    ys, _ = np.nonzero(m)
-    top, bot = int(np.percentile(ys, 2)), int(np.percentile(ys, 98))
-    ws = ocr.read(frame, (x0 + 20, y0 + top, x1 - x0 - 40, max(20, bot - top)))
-    raw = " ".join(w.text for w in ws)
-    txt = ocr.norm(raw)
-    st = re.search(r"(?:stage|est[aá]gio)\s*(\d+)", raw, re.I)   # texto CRU: normalizado, "Stage 2 (1/1)" vira "stage211"
-    pw = [pow_digits(w.norm) for w in ws if pow_digits(w.norm)]
-    if pw:
-        return (st.group(1) if st else "", pw[0])          # chave estável: nº do estágio (se houver) + POW alvo
-    return (st.group(1) if st else txt[-20:], None)
+    """(rótulo, POW alvo) da linha com BORDA VERDE na lista; None se não houver linha marcada. Ver rotas.stage_rows (5/12): a
+    linha é ancorada no POW; o nº do estágio sozinho não identifica (repete, falta ou o OCR erra).
+    Estágio "Once-a-Day" ("N foram embora hoje" = restam N; o fluxo NÃO lê esse texto) SOME da lista ao esgotar e a marcação
+    pula para outro estágio (medido 2/12): por isso o fluxo confere a linha marcada antes de CADA rodada."""
+    from nxb import rotas
+    return rotas.stage_key(rotas.selected_row(frame))
 
 TITLE = "Repetir o estágio selecionado (qualquer missão)"
 DESCRIPTION = ("Repete o estágio marcado (borda verde) na lista de estágios de qualquer missão. Lê o custo real no botão OK. "
@@ -92,9 +76,9 @@ class Flow(FarmBase):
         self._sel = tuple(route["estagio"])
         # 4/12: começando FORA da lista (home), _title ficava vazio -> sem corações ele ESPERAVA em vez de ir à Coleta
         self._title = route.get("titulo") or getattr(self, "_title", None)
-        ctx.stats["modo"] = f"{self._title} · Stage {self._sel[0]}" if self._sel[0] else (self._title or "—")
+        ctx.stats["modo"] = f"{self._title} · {rotas.stage_name(self._sel)}"
         if not rotas.select_stage(ctx, self._sel, selected_stage):
-            log.warning("Estágio %s (POW %s) não está mais na lista: esgotou (limite diário)?", *self._sel)
+            log.warning("%s não está mais na lista: esgotou (limite diário)?", rotas.stage_name(self._sel))
             self.max_rounds = self.rounds or 1        # encerra (restore_lp) sem tocar em outro estágio
             return "restore_lp"
         return "stage"
@@ -113,21 +97,21 @@ class Flow(FarmBase):
             pow_ = [w.norm for w in ocr.read(f, (80, 190, 680, 530)) if w.norm.isdigit() and len(w.norm) >= 3]
             self.stage_key = f"{title}|{'-'.join(pow_[:6])}" or "repetir_selecionado"
             log.info("Estágio (chave do aprendizado): %s", self.stage_key)
+        from nxb import rotas
         cur = selected_stage(ctx.snap())
-        if getattr(self, "_sel", None) is not None and cur != self._sel:
+        if getattr(self, "_sel", None) is not None and not rotas.same_stage(cur, self._sel):
             ctx.control.sleep(1.5); cur = selected_stage(ctx.snap())    # releitura: OCR/animação
         if getattr(self, "_sel", None) is None:
             self._sel = cur
-            log.info("Estágio marcado: %s (POW %s).", *(cur or ("?", "?")))
-            from nxb import rotas
+            log.info("Estágio marcado: %s.", rotas.stage_name(cur))
             self._title = rotas.mission_title(ctx.frame)
-            ctx.stats["modo"] = f"{self._title} · Stage {cur[0]}" if cur and cur[0] else (self._title or "—")   # painel
+            ctx.stats["modo"] = f"{self._title} · {rotas.stage_name(cur)}"   # painel
             self._remember(cur)
-        elif cur != self._sel and getattr(self, "_route", None):
-            from nxb import rotas            # a marcação mudou: tenta marcar de novo o estágio pela linha (nº + POW)
+        elif not rotas.same_stage(cur, self._sel) and getattr(self, "_route", None):
+            # a marcação mudou: tenta marcar de novo o estágio pela linha (nº + POW)
             if rotas.select_stage(ctx, self._sel, selected_stage):
                 cur = self._sel
-        if cur != self._sel:
+        if not rotas.same_stage(cur, self._sel):
             log.warning("O estágio marcado mudou (%s -> %s): o estágio esgotou (limite diário) ou a lista mudou. Encerro sem gastar "
                         "corações em outro estágio.", self._sel, cur)
             return "restore_lp"
@@ -165,7 +149,7 @@ class Flow(FarmBase):
             from nxb import rotas
             self._sel = selected_stage(ctx.frame); self._title = rotas.mission_title(ctx.frame)
             self._remember(self._sel)
-            log.info("Estágio marcado: %s (POW %s) na missão '%s'.", *(self._sel or ("?", "?")), self._title)
+            log.info("Estágio marcado: %s na missão '%s'.", rotas.stage_name(self._sel), self._title)
         route0 = getattr(self, "_route", None)
         if route0 and not getattr(self, "_title", None):
             self._title = route0.get("titulo")

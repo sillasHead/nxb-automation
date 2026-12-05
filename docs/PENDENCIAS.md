@@ -141,6 +141,7 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [x] (3/12 20:20) Popup "Battle recovery complete" (depois da verificação pendente) aprendido: fecha no OK e segue.
 - [x] (4/12) "Retire battle?" após 503 em série: o fluxo toca Cancelar; o OK seguinte retoma a batalha já paga (sem cobrar de novo).
 - [x] (4/12) Rotas por imagem (cards, indisponíveis, aba vazia, rolagem só se há card cortado, impressão da arte) + missão esgotada encerra.
+- [x] (5/12) Estágio identificado por (rótulo, POW) ancorado no POW; rola a lista só se precisar (o "Estágio 1" lido como "7" fazia o Repetir arrastar à toa e encerrar).
 - [ ] Acelerar a leitura das abas do hub (~1 min de OCR por busca); rotas antigas ganham a impressão da arte no próximo uso.
 - [ ] Decidir com o usuário: Repetir iniciado FORA da lista vai sozinho para a última missão usada (pode gastar corações onde o
       usuário não esperava). Opções propostas: só voltar pela rota durante a execução, ou escolher a missão na interface.

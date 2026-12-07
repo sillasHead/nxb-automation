@@ -68,10 +68,18 @@ class Flow(ShuraFlow):
         self._load_limits()
 
     def _load_limits(self):
-        self.alto = config.flow_get(self.name, "estoque_alto", 100)
+        self.alto_manual = config.flow_get(self.name, "estoque_alto", 0)       # 0 = automático (teto - margem)
+        self.margem = config.flow_get(self.name, "margem_teto", 40)
         self.baixo = config.flow_get(self.name, "estoque_baixo", 40)
         self.check_every = config.flow_get(self.name, "checar_coleta_a_cada", 5)
         self._set_mode(self.mode)
+
+    def _alto(self, cap=None):
+        """LP armazenado a partir do qual passa ao Estágio 4: AUTOMÁTICO = teto da Coleta (sobe com o nível) menos a margem
+        (`margem_teto`); `estoque_alto` > 0 no config força um valor fixo."""
+        if self.alto_manual > 0:
+            return self.alto_manual
+        return max((cap or _CAP) - self.margem, self.baixo + 10)
 
     def _set_mode(self, mode):
         if mode != self.mode:
@@ -88,10 +96,10 @@ class Flow(ShuraFlow):
             log.warning("Não abri a Coleta de recursos: mantenho o modo %s.", self.mode); return
         stored, cap = read_stored_lp(ctx)
         have, mx = read_hearts(ctx)
-        log.info("Coleta: LP armazenado %s/%s, corações %s/%s.", stored, cap, have, mx)
+        log.info("Coleta: LP armazenado %s/%s (Estágio 4 a partir de %s), corações %s/%s.", stored, cap, self._alto(cap), have, mx)
         if stored is None:
             log.warning("Não consegui ler o estoque: mantenho o modo %s.", self.mode)
-        elif stored >= self.alto:
+        elif stored >= self._alto(cap):
             self._set_mode("e4")
         elif stored <= self.baixo:
             self._set_mode("shura")
@@ -105,7 +113,7 @@ class Flow(ShuraFlow):
         if stored is None:
             return
         ctx.stats["estoque_ultimo"] = stored
-        if stored >= self.alto:
+        if stored >= self._alto(cap):
             self._set_mode("e4")
         elif stored <= self.baixo:
             self._set_mode("shura")

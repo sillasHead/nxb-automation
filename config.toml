@@ -82,7 +82,9 @@ dash_reposicionar_s = 3.5                     # segundos correndo em CADA direç
 # Farm ALTERNADO (máximo do item): Estágio 4 para gastar o estoque de LP antes que ele encha; Shura EX no resto do tempo.
 [fluxo.farm_alternado]
 rodadas = 0                      # 0 = sem limite (para por Ctrl+Alt+S, derrotas seguidas ou erro)
-estoque_alto = 100               # LP armazenado >= isto -> passa a rodar o Estágio 4 (o teto é 130: acima disso se perde LP)
+margem_teto = 40                 # AUTOMÁTICO: passa ao Estágio 4 quando o estoque chegar a (teto da Coleta - margem). O teto sobe com o
+                                 # nível (130 -> 170 -> 220...), então o limite acompanha sozinho. Margem maior = entra mais cedo.
+estoque_alto = 0                 # 0 = usar o automático acima; > 0 força um valor fixo de LP armazenado
 estoque_baixo = 40               # LP armazenado <= isto -> volta ao Shura EX
 checar_coleta_a_cada = 5         # confere a Coleta a cada N rodadas (o estoque sobe no máximo 1 por minuto)
 

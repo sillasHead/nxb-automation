@@ -61,7 +61,6 @@ SETTINGS = [
     ("Pode fechar e reabrir o jogo para se recuperar de erros", "erros", "permitir_reiniciar_jogo", bool, None),
     ("Bipe quando parar por algo que precisa de mim", "aviso", "bipe_ao_parar", bool, None),
     ("Farm alternado (Shura EX + Estágio 4)", None, None, "header", None),
-    ("Estoque de LP para passar ao Estágio 4 (teto do estoque: veja na Coleta)", "fluxo.farm_alternado", "estoque_alto", int, (20, 300)),
     ("Estoque de LP para voltar ao Shura EX", "fluxo.farm_alternado", "estoque_baixo", int, (0, 295)),
     ("Conferir a Coleta a cada N rodadas", "fluxo.farm_alternado", "checar_coleta_a_cada", int, (1, 50)),
     ("Ryo Summon 10x", None, None, "header", None),

@@ -147,6 +147,7 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
       [ ] Validar AO VIVO a rolagem da grade (arrasto lento dentro dela: pode virar toque e pular a tela -> o código para e fica com o lido).
       [ ] Itens da tela de Objetivos (GET) ainda não são lidos. [ ] Renomear itens provisórios ("Item 7 (azul)") pela interface.
 - [x] (6/12) Paradas por derrota desligáveis (0 = nunca) para rodar de madrugada.
+- [x] (6/12) Limite do Estágio 4 automático (teto da Coleta - margem_teto=40).
 - [ ] Acelerar a leitura das abas do hub (~1 min de OCR por busca); rotas antigas ganham a impressão da arte no próximo uso.
 - [ ] Decidir com o usuário: Repetir iniciado FORA da lista vai sozinho para a última missão usada (pode gastar corações onde o
       usuário não esperava). Opções propostas: só voltar pela rota durante a execução, ou escolher a missão na interface.

@@ -569,3 +569,8 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - `[derrotas] max_derrotas_seguidas = 0` e `max_taxa_derrota = 0` (ou 1) DESLIGAM as paradas por derrota (nxb/results.py); na aba
   Configurações > Segurança. Padrão do GitHub continua 3 / 60% (protege quem não está olhando e gasta corações à toa).
   Outras paradas continuam valendo (erro repetido, estágio/missão esgotada, tela desconhecida, jogo fechado, mesmo erro N vezes).
+
+## Sessão 6/12 — limite do Estágio 4 automático
+- O teto do estoque de LP sobe com o nível (130 -> 170 -> 220), então um `estoque_alto` fixo envelhecia. Agora o limite é
+  AUTOMÁTICO: teto lido na Coleta - `margem_teto` (40; com teto 220 = 180, igual ao valor que o usuário usava). `estoque_alto` > 0
+  no config ainda força um valor fixo. Removido da aba Configurações; ficam "voltar ao Shura EX" e "conferir a cada N rodadas".

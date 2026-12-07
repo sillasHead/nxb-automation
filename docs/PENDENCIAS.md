@@ -151,3 +151,4 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [ ] Acelerar a leitura das abas do hub (~1 min de OCR por busca); rotas antigas ganham a impressão da arte no próximo uso.
 - [ ] Decidir com o usuário: Repetir iniciado FORA da lista vai sozinho para a última missão usada (pode gastar corações onde o
       usuário não esperava). Opções propostas: só voltar pela rota durante a execução, ou escolher a missão na interface.
+- [x] (7/12) `nunca_parar` (config [erros] + interface): erros não encerram o farm; reabre o jogo e continua. [ ] Validar ao vivo.

@@ -574,3 +574,6 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 - O teto do estoque de LP sobe com o nível (130 -> 170 -> 220), então um `estoque_alto` fixo envelhecia. Agora o limite é
   AUTOMÁTICO: teto lido na Coleta - `margem_teto` (40; com teto 220 = 180, igual ao valor que o usuário usava). `estoque_alto` > 0
   no config ainda força um valor fixo. Removido da aba Configurações; ficam "voltar ao Shura EX" e "conferir a cada N rodadas".
+
+## 7/12 — `[erros] nunca_parar`
+Erros repetidos no mesmo estado e `Unrecoverable` (tela desconhecida, login, etc.) não encerram o fluxo quando `nunca_parar = true`: `Flow._never_stop` fecha/reabre o jogo (`restart_game`) e volta ao estado inicial; passou de `max_reinicios_por_hora`, espera 10 min e repete. NÃO cobre PremiumBlocked/ForbiddenClick/derrotas (segurança). Opção na interface (Configurações > Segurança). Risco: deslogado/atualização exigida vira ciclo de reaberturas a cada 10 min.

@@ -238,6 +238,31 @@ class Flow:
             ctx.expect_outside = False
         return self.start
 
+    def _never_stop(self, ctx, err):
+        """Modo `nunca_parar` (config [erros]): em vez de encerrar o fluxo, fecha e reabre o jogo e recomeça do estado inicial.
+        Passou de `max_reinicios_por_hora`: espera 10 min (o problema pode ser temporário: rede, manutenção) e tenta de novo.
+        Segurança (gasto premium, clique proibido) e derrotas NUNCA passam por aqui."""
+        from .guard import open_game, restart_game
+        now = time.time()
+        self._left_times = [t for t in (self._left_times or []) if now - t < 3600] + [now]
+        ctx.stats.inc("reinicios_por_erro")
+        shot = ctx.failure_shot(f"{self.name}_nunca_parar")
+        log.error("Erro que pararia o fluxo: %s | screenshot: %s", err, shot)
+        if len(self._left_times) > self.max_game_left:
+            log.warning("Já reabri o jogo %d vezes na última hora: espero 10 min antes de tentar de novo.", len(self._left_times) - 1)
+            ctx.control.sleep(600.0)
+        if self.allow_restart:
+            log.warning("nunca_parar: fechando e reabrindo o jogo para continuar o farm.")
+            ctx.expect_outside = True
+            try:
+                try: restart_game(ctx)
+                except Exception: open_game(ctx, timeout=180.0)
+            finally:
+                ctx.expect_outside = False
+        else:
+            ctx.control.sleep(60.0)
+        return self.start
+
     def run(self, ctx: Ctx):
         state, errors = self.start, 0
         ctx.control.raise_on_resume = True
@@ -271,14 +296,22 @@ class Flow:
                 # paradas DEFINITIVAS (derrotas demais, tela importante/irrecuperável) nunca são "tentadas de novo"
                 from .recovery import Unrecoverable
                 from .results import TooManyLosses
-                if isinstance(e, (Unrecoverable, TooManyLosses)):
+                if isinstance(e, TooManyLosses):
                     raise
+                if isinstance(e, Unrecoverable):
+                    if not config.get("erros", "nunca_parar"):
+                        raise
+                    state = self._never_stop(ctx, e); errors = 0
+                    continue
                 errors += 1
                 shot = ctx.failure_shot(f"{self.name}_{state}")
                 log.error("erro em '%s' (%d/%d): %s | screenshot: %s", state, errors, self.max_state_errors, e, shot)
                 ctx.stats.inc("errors")
                 if errors >= self.max_state_errors:
-                    raise
+                    if not config.get("erros", "nunca_parar"):
+                        raise
+                    state = self._never_stop(ctx, e); errors = 0
+                    continue
                 ctx.control.sleep(2.0)
                 if ctx.screen() is None:  # perdidos: escada de recuperação (nxb/recovery.py)
                     from .recovery import recover

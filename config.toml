@@ -12,6 +12,8 @@ max_erros_por_estado = 3         # tentativas de um mesmo passo antes de acionar
 max_mesmo_erro_seguido = 3       # a MESMA tela de erro N vezes seguidas -> fecha e reabre o jogo e repete o fluxo
 max_reinicios_por_hora = 3       # reaberturas do jogo (crash/erros) por hora; passou disso -> desiste e avisa
 permitir_reiniciar_jogo = true
+nunca_parar = false              # true = erros NUNCA encerram o fluxo: fecha e reabre o jogo e recomeça (passou de max_reinicios_por_hora: espera 10 min e tenta de novo).
+                                 # Segurança (gasto premium/clique proibido) e derrotas continuam valendo (derrotas: 0 desliga).
 
 [manutencao]
 checar_a_cada_min = [4, 6]       # intervalo aleatório entre checagens enquanto o servidor estiver em manutenção

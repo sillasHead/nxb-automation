@@ -59,6 +59,7 @@ SETTINGS = [
     ("Parar se a taxa de derrota nas últimas rodadas passar de (0 = nunca; 0.6 = 60%)", "derrotas", "max_taxa_derrota", float, (0.0, 1.0)),
     ("Pausar sozinho quando eu mexer no BlueStacks", "uso_humano", "pausar_se_eu_mexer", bool, None),
     ("Pode fechar e reabrir o jogo para se recuperar de erros", "erros", "permitir_reiniciar_jogo", bool, None),
+    ("Nunca parar por erros: fecha e reabre o jogo e continua (recomendado de madrugada)", "erros", "nunca_parar", bool, None),
     ("Bipe quando parar por algo que precisa de mim", "aviso", "bipe_ao_parar", bool, None),
     ("Farm alternado (Shura EX + Estágio 4)", None, None, "header", None),
     ("Estoque de LP para voltar ao Shura EX", "fluxo.farm_alternado", "estoque_baixo", int, (0, 295)),

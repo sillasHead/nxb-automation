@@ -577,3 +577,6 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
 
 ## 7/12 — `[erros] nunca_parar`
 Erros repetidos no mesmo estado e `Unrecoverable` (tela desconhecida, login, etc.) não encerram o fluxo quando `nunca_parar = true`: `Flow._never_stop` fecha/reabre o jogo (`restart_game`) e volta ao estado inicial; passou de `max_reinicios_por_hora`, espera 10 min e repete. NÃO cobre PremiumBlocked/ForbiddenClick/derrotas (segurança). Opção na interface (Configurações > Segurança). Risco: deslogado/atualização exigida vira ciclo de reaberturas a cada 10 min.
+
+## 7/12 — 'Battle recovery complete' que não fecha (irmão)
+No PC do irmão o OK deixou de responder e o fluxo voltava ao mesmo popup para sempre (cada visita = 3 cliques sem confirmação). `state_battle_recovered` agora conta visitas em 180 s: 1-2 = OK, 3 = X (template verif_close, fallback 1401,115), 4 = reabre o jogo (`restart_game`, se permitido) ou para. Causa do OK ignorado: não confirmada (servidor/jogo travado?); pedir ao irmão logs/failures e logs/resultados.

@@ -200,8 +200,29 @@ class Flow(Flow):
         """"Battle recovery complete": o servidor aplicou o resultado da batalha pendente (depois da verificação). Só fecha no OK."""
         ctx.stats.inc("batalha_recuperada"); ctx.failure_shot("batalha_recuperada", sub="resultados")
         log.info("Servidor confirmou o resultado da batalha pendente ('Battle recovery complete'): OK.")
-        m = ctx.find("recovered_ok", 0.85, (620, 660, 360, 110))
-        ctx.click_and_confirm(*(m.center if m else (800, 710)), lambda c: c.screen() != "battle_recovered", timeout=5)
+        # 7/12 (irmão): o jogo deixou de responder ao OK e o fluxo repetia o mesmo popup para sempre. Agora escala: OK -> X -> reabrir o jogo.
+        import time as _t
+        now = _t.time()
+        self._rec_n = (getattr(self, "_rec_n", 0) + 1) if now - getattr(self, "_rec_t", 0) < 180 else 1
+        self._rec_t = now
+        n = self._rec_n
+        gone = lambda c: c.screen() != "battle_recovered"
+        if n >= 4:
+            if config.get("erros", "permitir_reiniciar_jogo"):
+                from nxb.guard import restart_game
+                log.warning("O popup 'Battle recovery complete' não fecha (%d vezes): reabrindo o jogo.", n)
+                ctx.failure_shot("batalha_recuperada_travada", sub="resultados")
+                restart_game(ctx); self._rec_n = 0
+                return "identify"
+            from nxb.recovery import Unrecoverable
+            raise Unrecoverable("O popup 'Battle recovery complete' não fecha com OK nem com X e reiniciar o jogo está desativado.")
+        if n == 3:
+            x = ctx.find("verif_close", 0.8, (1100, 60, 500, 220))
+            log.warning("OK não fechou o popup: tentando o X.")
+            ctx.click_and_confirm(*(x.center if x else (1401, 115)), gone, timeout=5)
+        else:
+            m = ctx.find("recovered_ok", 0.85, (620, 660, 360, 110))
+            ctx.click_and_confirm(*(m.center if m else (800, 710)), gone, timeout=5)
         ctx.control.sleep(1.5)
         return "identify"
 

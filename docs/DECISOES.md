@@ -564,3 +564,8 @@ OCR: RapidOCR (ONNX, offline), ~2 s para carregar, ~1 s/frame; o texto sai sem e
   as k primeiras novas). Se a tela sair do Result (arrasto virou toque), para e fica com o lido. AINDA NÃO TESTADO AO VIVO.
 - Opcional e DESLIGADO por padrão ([farm] reconhecer_itens; aba Configurações > Resultado). Falha no reconhecimento nunca derruba o
   farm (só registra). Soma por nome em ctx.stats["itens"] (painel "Itens ganhos") e logs/itens.jsonl (por rodada, com modo/custo).
+
+## Sessão 6/12 — rodar a noite toda sem parar por derrotas
+- `[derrotas] max_derrotas_seguidas = 0` e `max_taxa_derrota = 0` (ou 1) DESLIGAM as paradas por derrota (nxb/results.py); na aba
+  Configurações > Segurança. Padrão do GitHub continua 3 / 60% (protege quem não está olhando e gasta corações à toa).
+  Outras paradas continuam valendo (erro repetido, estágio/missão esgotada, tela desconhecida, jogo fechado, mesmo erro N vezes).

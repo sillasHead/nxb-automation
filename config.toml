@@ -3,9 +3,9 @@
 
 [derrotas]
 # (usado pelo fluxo de farm, quando a batalha for ensinada)
-max_derrotas_seguidas = 3        # para o script após N derrotas seguidas (evita gastar corações à toa)
+max_derrotas_seguidas = 3        # para o script após N derrotas seguidas (evita gastar corações à toa). 0 = NUNCA parar por isso
 janela_rodadas = 10              # olha as últimas N rodadas...
-max_taxa_derrota = 0.6           # ...e para se a taxa de derrota passar disso (0.6 = 60%)
+max_taxa_derrota = 0.6           # ...e para se a taxa de derrota passar disso (0.6 = 60%). 0 = NUNCA parar por isso
 
 [erros]
 max_erros_por_estado = 3         # tentativas de um mesmo passo antes de acionar a recuperação/desistir

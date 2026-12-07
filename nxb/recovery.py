@@ -107,6 +107,9 @@ def recover(ctx, allow_restart: bool = False) -> str:
             return restart_game(ctx) or "unknown"
         if "discord" in text and "signedin" not in text:
             raise Unrecoverable("Parece que a conta foi deslogada (tela de login). Faça o login manualmente e reinicie o script.")
+        # 7/12 (irmão): o título "Server confirmation" do erro 503 contém "confirm" (palavra de gasto) e o OK nunca era tocado.
+        # O título é inofensivo: retirado antes do teste de gasto (as demais palavras de gasto continuam valendo).
+        text = text.replace("serverconfirmation", "")
         if any(h in text for h in ERROR_HINTS) and not any(h in text for h in SPEND_HINTS):
             # escolhe pelo botão de MAIOR preferência (não pela ordem do OCR: pode haver um "OK" da tela de fundo)
             cands = sorted((w for w in words if w.norm in SAFE_BUTTONS and w.norm not in NEVER_CLICK),

@@ -146,7 +146,7 @@ SCREENS: dict[str, Screen] = {
 
 # Telas do Android/BlueStacks (fora do jogo). Não contam como "tela do jogo".
 SYSTEM_SCREENS = {
-    "bs_home": Screen("bs_home", anchors=[("bs_home_search", (330, 60, 320, 90), 0.9)]),
+    "bs_home": Screen("bs_home", anchors=[("bs_home_search", (250, 40, 1100, 190), 0.9)]),
     "recents": Screen("recents", anchors=[("recents_clear_all", (1000, 40, 260, 80), 0.9)]),
 }
 

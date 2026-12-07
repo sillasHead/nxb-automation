@@ -583,3 +583,6 @@ No PC do irmão o OK deixou de responder e o fluxo voltava ao mesmo popup para s
 
 ## 7/12 — Limpeza de logs
 `nxb/limpeza.py` ([limpeza] no config; interface em Segurança): apaga imagens/mp4 de logs/ com mais de `dias` (7) e depois as mais antigas até caber em `max_mb` (1500). Roda ao iniciar um fluxo e a cada 30 min. Nunca toca em .log/.jsonl/.json nem assets/. logs/ tinha 6 GB (drift 2,5 GB, resultados 2,4 GB).
+
+## 7/12 — Erro 503 'Server confirmation' e Home do BlueStacks do irmão
+Popup "Server confirmation / The server could not complete the request (503) ... (storage_busy)" com OK: o título tem "confirm" (SPEND_HINTS) e a recuperação não tocava no OK -> go_home falhou -> tentou a Home do BlueStacks. `recovery.py` agora tira "serverconfirmation" do texto antes do teste de gasto. E a âncora `bs_home_search` só era procurada em x 330-650: na Home do irmão a barra de pesquisa fica mais à direita (x~500-1100) e a Home não era reconhecida ("Não consegui abrir a Home do BlueStacks"). ROI ampliada para (250,40,1100,190). Frame de referência da Home dele: pedir ao irmão ou salvar `none__`/bs_home.

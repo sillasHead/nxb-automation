@@ -586,3 +586,6 @@ No PC do irmão o OK deixou de responder e o fluxo voltava ao mesmo popup para s
 
 ## 7/12 — Erro 503 'Server confirmation' e Home do BlueStacks do irmão
 Popup "Server confirmation / The server could not complete the request (503) ... (storage_busy)" com OK: o título tem "confirm" (SPEND_HINTS) e a recuperação não tocava no OK -> go_home falhou -> tentou a Home do BlueStacks. `recovery.py` agora tira "serverconfirmation" do texto antes do teste de gasto. E a âncora `bs_home_search` só era procurada em x 330-650: na Home do irmão a barra de pesquisa fica mais à direita (x~500-1100) e a Home não era reconhecida ("Não consegui abrir a Home do BlueStacks"). ROI ampliada para (250,40,1100,190). Frame de referência da Home dele: pedir ao irmão ou salvar `none__`/bs_home.
+
+## 7/12 — 503 em série com nunca_parar
+O farm alternado (rodada 70, 10:39) parou: 503 (storage_busy) 3x seguidas -> RuntimeError. Com `nunca_parar = true` agora espera 4-7 min e recomeça a contagem (não reabre o jogo: servidor fora do ar). A execução que parou rodava código anterior ao `nunca_parar`.

@@ -466,6 +466,11 @@ class Flow(Flow):
         import random
         n = getattr(self, "_err503", 0) + 1; self._err503 = n
         lim = config.get("farm", "erro_servidor_tentativas")
+        if n > lim and config.get("erros", "nunca_parar"):
+            # servidor fora do ar: reabrir o jogo não resolve. Espera alguns minutos e recomeça a contagem (corações não foram gastos).
+            wait_long = random.uniform(240, 420)
+            log.warning("Servidor ocupado (503) %d vezes seguidas: espero %.0f min e tento de novo (nunca_parar).", lim, wait_long / 60)
+            ctx.stats.inc("server_503_longa"); ctx.control.sleep(wait_long); n = self._err503 = 1
         if n > lim:
             raise RuntimeError(f"Servidor ocupado (503) {lim} vezes seguidas: parei. Tente mais tarde.")
         wait = random.uniform(*config.get("farm", "erro_servidor_espera_s"))

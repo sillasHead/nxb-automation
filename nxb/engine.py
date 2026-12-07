@@ -334,6 +334,14 @@ def run_flow(flow: Flow, premium=False, hotkeys=True) -> int:
                     "Não retomo do estado salvo: decido pela tela atual.", prev.get("flow"), prev.get("state"), prev.get("updated"))
     control = Control(hotkeys, file_commands=True)
     state = rs.RunState(flow.name)
+    def cleanup_loop():   # prints antigos de logs/ (config [limpeza])
+        from . import limpeza
+        while True:
+            try: limpeza.limpar()
+            except Exception as e: log.debug("limpeza falhou: %s", e)
+            if control.stop_ev.wait(1800.0): break
+    import threading as _th
+    _th.Thread(target=cleanup_loop, daemon=True, name="limpeza").start()
     def heartbeat():   # status ao vivo para a interface (estatísticas mudam no meio de uma batalha longa)
         while not control.stop_ev.wait(2.0) and not state.d.get("clean_exit"):
             try: state.update(stats=ctx.stats if ctx else None, paused=control.paused)

@@ -7,6 +7,7 @@ log = logging.getLogger("nxb")
 DEFAULTS = {
     "derrotas": {"max_derrotas_seguidas": 3, "janela_rodadas": 10, "max_taxa_derrota": 0.6},
     "erros": {"max_erros_por_estado": 3, "max_mesmo_erro_seguido": 3, "max_reinicios_por_hora": 3, "permitir_reiniciar_jogo": True, "nunca_parar": False},
+    "limpeza": {"ligada": True, "dias": 7, "max_mb": 1500},
     "manutencao": {"checar_a_cada_min": [4, 6], "esperar_no_max_horas": 3},
     "uso_humano": {"pausar_se_eu_mexer": True, "segundos_sem_mexer_para_retomar": 10},
     "humanizacao": {"pausa_entre_acoes_s": [0.2, 0.7], "variacao_clique_px": 2},

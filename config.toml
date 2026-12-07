@@ -15,6 +15,11 @@ permitir_reiniciar_jogo = true
 nunca_parar = false              # true = erros NUNCA encerram o fluxo: fecha e reabre o jogo e recomeça (passou de max_reinicios_por_hora: espera 10 min e tenta de novo).
                                  # Segurança (gasto premium/clique proibido) e derrotas continuam valendo (derrotas: 0 desliga).
 
+[limpeza]                        # apaga prints/gravações antigos de logs/ (só imagens; nunca .log/.jsonl). Roda ao iniciar e a cada 30 min
+ligada = true
+dias = 7                         # apaga imagens mais velhas que N dias (0 = não apagar por data)
+max_mb = 1500                    # e, se ainda passar disso, apaga as mais antigas até caber (0 = sem limite de tamanho)
+
 [manutencao]
 checar_a_cada_min = [4, 6]       # intervalo aleatório entre checagens enquanto o servidor estiver em manutenção
 esperar_no_max_horas = 3

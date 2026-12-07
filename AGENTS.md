@@ -41,7 +41,7 @@ nos fluxos, `vision.find_any(frame, nome)`.
 `control.py` pausa/parada (atalhos + arquivo de comando) · `runstate.py` trava única/run_state/aviso · `gui.py` interface ·
 `safety.py` PremiumGate · `summon_items.py` itens do Ryo Summon (ícones aprendidos em assets/summon_items/). ·
 `drop_items.py` itens da tela de recompensa do Result (opção [farm] reconhecer_itens; grade com rolagem; ícones em assets/drop_items/) ·
-`rotas.py` rotas até missões/estágios guardadas como TEXTO (aprendidas sozinhas; rotas.local.json, fora do GitHub).
+`limpeza.py` apaga prints antigos de logs/ (config [limpeza]) · `rotas.py` rotas até missões/estágios guardadas como TEXTO (aprendidas sozinhas; rotas.local.json, fora do GitHub).
 
 ## Manter o contexto atualizado (OBRIGATÓRIO, em toda sessão)
 Ao mudar algo, atualize no MESMO trabalho: AGENTS.md (regras/mapa do código/comandos), docs/PENDENCIAS.md (feito/pendente/decisões do

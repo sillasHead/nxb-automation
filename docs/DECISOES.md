@@ -580,3 +580,6 @@ Erros repetidos no mesmo estado e `Unrecoverable` (tela desconhecida, login, etc
 
 ## 7/12 — 'Battle recovery complete' que não fecha (irmão)
 No PC do irmão o OK deixou de responder e o fluxo voltava ao mesmo popup para sempre (cada visita = 3 cliques sem confirmação). `state_battle_recovered` agora conta visitas em 180 s: 1-2 = OK, 3 = X (template verif_close, fallback 1401,115), 4 = reabre o jogo (`restart_game`, se permitido) ou para. Causa do OK ignorado: não confirmada (servidor/jogo travado?); pedir ao irmão logs/failures e logs/resultados.
+
+## 7/12 — Limpeza de logs
+`nxb/limpeza.py` ([limpeza] no config; interface em Segurança): apaga imagens/mp4 de logs/ com mais de `dias` (7) e depois as mais antigas até caber em `max_mb` (1500). Roda ao iniciar um fluxo e a cada 30 min. Nunca toca em .log/.jsonl/.json nem assets/. logs/ tinha 6 GB (drift 2,5 GB, resultados 2,4 GB).

@@ -76,6 +76,9 @@ SCREENS: dict[str, Screen] = {
                                                     ("pt/fama_efeito", (500, 380, 600, 180), 0.85)], tap_close=(800, 620)),
     # "Battle recovery complete" ("Your account has been updated with the results confirmed by the server."): vem depois da
     # verificação pendente ser resolvida (3/12, após uma desistência). Só informa: fecha no OK.
+    # 8/12 (irmão e usuário): erro 503 "Server confirmation" com OK, pode surgir SOBRE qualquer tela (Coleta, Result...). Só informa: toca no OK.
+    "server_confirm": Screen("server_confirm", anchors=[("server_conf_title", (560, 120, 480, 80), 0.85),
+                                                       ("recovered_ok", (620, 660, 360, 110), 0.85)], close="recovered_ok"),
     "battle_recovered": Screen("battle_recovered", anchors=[("recovered_title", (480, 100, 640, 120), 0.85),
                                                             ("recovered_ok", (620, 660, 360, 110), 0.85)], close="recovered_ok"),
     # Erro 503 na tela de título ("The server could not complete the request (503)... Retry connection"): tocar no botão.
@@ -185,7 +188,7 @@ def find(frame, t, th, roi):
 
 # POPUPS PRIMEIRO: telas que aparecem POR CIMA de outras precisam ser reconhecidas antes da tela de fundo (senão o script age
 # como se o popup não existisse — aconteceu com a verificação pendente sobre a lista de estágios).
-_POPUPS = ["battle_recovered", "fame_levelup", "fame", "level_up", "retire_confirm", "battle_verification", "battle_error", "title_retry", "recover_lp", "login_bonus", "defense_results", "notice", "menu_open", "summon_confirm", "mission_no_attempts", "not_enough_lp"]
+_POPUPS = ["server_confirm", "battle_recovered", "fame_levelup", "fame", "level_up", "retire_confirm", "battle_verification", "battle_error", "title_retry", "recover_lp", "login_bonus", "defense_results", "notice", "menu_open", "summon_confirm", "mission_no_attempts", "not_enough_lp"]
 SCREENS = {**{k: SCREENS[k] for k in _POPUPS if k in SCREENS}, **{k: v for k, v in SCREENS.items() if k not in _POPUPS}}
 
 # Tela ESPECÍFICA -> tela genérica que ela especializa (as duas casam; a específica vem antes no registro e vence).

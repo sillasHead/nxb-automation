@@ -263,6 +263,18 @@ class Flow:
             ctx.control.sleep(60.0)
         return self.start
 
+    def _dismiss_server_popup(self, ctx) -> bool:
+        """Erro 503 "Server confirmation" (OK) pode surgir sobre QUALQUER tela e aparece várias vezes: toca no OK (seguro, só informa)
+        e deixa o estado atual repetir. Retorna True se havia o popup."""
+        if ctx.screen() != "server_confirm":
+            return False
+        m = ctx.find("recovered_ok", 0.85, (620, 660, 360, 110))
+        ctx.stats.inc("server_popups")
+        log.warning("Erro do servidor (503, 'Server confirmation') na tela: tocando no OK.")
+        ctx.click_and_confirm(*(m.center if m else (800, 710)), lambda c: c.screen() != "server_confirm", timeout=5)
+        ctx.control.sleep(1.5)
+        return True
+
     def run(self, ctx: Ctx):
         state, errors = self.start, 0
         ctx.control.raise_on_resume = True
@@ -274,6 +286,8 @@ class Flow:
                 if scr_now in self.interrupts:
                     log.info("[%s] popup '%s' na tela: tratando antes de '%s'.", self.name, scr_now, state)
                     state = self.interrupts[scr_now]
+            if self._dismiss_server_popup(ctx) and state != self.start:
+                continue                  # popup fechado: repete o mesmo estado
             fn = getattr(self, f"state_{state}", None)
             if fn is None:
                 raise RuntimeError(f"Estado inexistente: {state}")
@@ -303,6 +317,11 @@ class Flow:
                         raise
                     state = self._never_stop(ctx, e); errors = 0
                     continue
+                try:
+                    if self._dismiss_server_popup(ctx):    # o erro foi causado pelo popup 503: não conta como erro do estado
+                        continue
+                except Exception:
+                    pass
                 errors += 1
                 shot = ctx.failure_shot(f"{self.name}_{state}")
                 log.error("erro em '%s' (%d/%d): %s | screenshot: %s", state, errors, self.max_state_errors, e, shot)

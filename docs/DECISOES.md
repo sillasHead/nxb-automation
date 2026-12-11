@@ -592,3 +592,6 @@ O farm alternado (rodada 70, 10:39) parou: 503 (storage_busy) 3x seguidas -> Run
 
 ## 8/12 — Tela `server_confirm` (503 sobre qualquer tela)
 Popup "Server confirmation / The server could not complete the request (503)... (storage_busy)" + OK, no mesmo lugar do OK de `battle_recovered` (template `recovered_ok`), aparece sobre qualquer tela (Coleta, squad, Result) e várias vezes. Agora é tela conhecida (âncoras `server_conf_title` + `recovered_ok`; frame `assets/frames/server_confirm__503_sobre_coleta.png`, recortado de um print do usuário e normalizado a 1600x900). `Flow._dismiss_server_popup` (engine.py) toca no OK ANTES de cada estado e quando um estado falha (não conta como erro) e repete o estado. Vale para todos os fluxos.
+
+## 11/12 — Tema escuro na interface
+`nxb/gui.py`: paleta escura (fundo #16181d, cartões #1f2229), `apply_theme` com ttk "clam" (o tema nativo do Windows não aceita cores), caixa de marcar própria com ✓, `scrolled_text` (a barra do ScrolledText não aceita cor) e barra de título escura via DWM. Cor nova na interface: usar as constantes do topo, nunca hex solto.

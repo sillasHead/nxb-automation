@@ -153,3 +153,4 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
       usuário não esperava). Opções propostas: só voltar pela rota durante a execução, ou escolher a missão na interface.
 - [x] (7/12) `nunca_parar` (config [erros] + interface): erros não encerram o farm; reabre o jogo e continua. [ ] Validar ao vivo.
 - [x] (8/12) Popup 503 'Server confirmation' tratado em qualquer tela (engine). [ ] Validar ao vivo (template feito de um print, não de captura do script).
+- [x] (11/12) Tema escuro na interface (conferido por prints das 4 abas).

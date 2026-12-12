@@ -601,3 +601,11 @@ Ryo Summon recusou a confirmação (lido `[6661, 19980000]`): o classificador de
 
 ## 12/12 — 503 com título variável ("A convocação falhou")
 A tela `server_confirm` agora ancora no CORPO (`server_503_body`) + OK, não no título. Depois do OK o fluxo volta ao estado inicial (`Flow.after_server_popup`), não repete o estado (o resultado do summon não viria); `summon_ryo` desconta o lote que falhou.
+
+## 12/12 ~11h: o script "fechou o jogo" no bônus de login; Ryo Summon parava na metade do chakra
+- `ensure_game` tomava qualquer tela não reconhecida sem o cabeçalho do jogo (ex.: bônus de login mensal/"Thanks", sem âncora)
+  como "outro app" e ia para a Home do BlueStacks. Agora, havendo o card do NxB nos apps recentes, toca nele e FICA no jogo;
+  só vai para a Home se o NxB não estiver aberto. Testado por simulação, falta ver ao vivo.
+- Preflight: se o usuário mexia durante a abertura, `UserInterfered` virava "Falha fatal"; agora reconhece a tela de novo.
+- Chakra: passando de 10 mi o OCR leu "18.041.000" e o critério (>= 90% do máximo) concluiu "cheio". Agora só com o número
+  entre 99,5% e 101% do máximo. A leitura do chakra em si continua imprecisa (dígito sobrando no fim), só afeta o painel/log.

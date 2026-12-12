@@ -89,8 +89,11 @@ def ensure_game(ctx) -> str | None:
             go_home(ctx); return ctx.screen()
         except NavError as e:
             log.warning("Não consegui voltar pelo menu do jogo (%s).", e)
-    if game_in_front(ctx):
-        log.info("O NxB já está em primeiro plano, numa tela desconhecida: reabrir pelo ícone não resolveria.")
+    game_in_front(ctx)                 # se o NxB está aberto, toca no card dele (volta ao jogo mesmo que outro app estivesse na frente)
+    if not (in_bs_home(ctx.snap()) or in_recents(ctx.frame)):
+        # Continuamos dentro de um app: NUNCA ir para a Home daqui. 12/12: um bônus de login não reconhecido foi tomado como
+        # "outro app" e o script saiu do jogo (para o usuário, "fechou o jogo").
+        log.info("Tela desconhecida: fico no jogo (não vou para a Home do BlueStacks).")
         return ctx.screen()
     log.info("Outro app em primeiro plano: voltando ao jogo pela Home do BlueStacks.")
     return open_game(ctx, timeout=15.0)
@@ -113,8 +116,8 @@ def restart_game(ctx, timeout=120.0) -> str | None:
 @outside_ok
 def game_in_front(ctx) -> bool | None:
     """O app em primeiro plano é o NxB? Abre os apps recentes: os cards ficam empilhados e o app que estava aberto é o card da
-    FRENTE (título mais EMBAIXO, medido). Se for o NxB,
-    toca nele para voltar (nada muda no jogo). Retorna None se não deu para saber."""
+    FRENTE (título mais EMBAIXO, medido). Havendo o card do
+    NxB, toca nele para voltar ao jogo (nada muda no jogo). Retorna None se não deu para saber."""
     from . import ocr
     if in_recents(ctx.snap()) or in_bs_home(ctx.frame):
         return None            # já fora de um app: a ordem dos cards não diz qual estava aberto (tocar de novo a inverte)
@@ -132,14 +135,16 @@ def game_in_front(ctx) -> bool | None:
     ys = sorted({int(y) + 150 for y, x in zip(*np.where(res >= 0.85))})
     heads = [y for i, y in enumerate(ys) if i == 0 or y - ys[i - 1] > 20]
     m = find(f, "recents_nxb", 0.85)
-    if not heads or not m:
+    if not m:
+        return None            # sem card do NxB: o jogo não está aberto (continua nos recentes)
+    if not heads:
+        ctx.click_and_confirm(*m.center, lambda c: not in_recents(c.snap()), timeout=4.0)
+        ctx.control.sleep(1.0)
         return None
     front = max(heads)
     is_game = abs((m.y + m.h // 2) - (front + tpl.shape[0] // 2)) < 40
     first = type("W", (), {"text": "NxB" if is_game else "outro app"})()
     log.info("App da frente nos recentes: %s (cabeçalhos em %s; NxB em y=%d).", first.text, heads, m.y)
-    target = m
-    if is_game:
-        ctx.click_and_confirm(*target.center, lambda c: not in_recents(c.snap()), timeout=4.0)
-        ctx.control.sleep(1.0)
+    ctx.click_and_confirm(*m.center, lambda c: not in_recents(c.snap()), timeout=4.0)
+    ctx.control.sleep(1.0)
     return is_game

@@ -377,7 +377,12 @@ def run_flow(flow: Flow, premium=False, hotkeys=True) -> int:
     try:
         ctx = Ctx(control, premium); ctx.runstate = state
         log.info("Iniciado '%s'. Ctrl+Alt+P pausa/retoma, Ctrl+Alt+S para.", flow.name)
-        log.info("Preflight: jogo em primeiro plano, tela = %s", ensure_game(ctx))
+        while True:
+            try:
+                scr = ensure_game(ctx); break
+            except UserInterfered:     # o usuário mexeu durante a abertura: já esperou; reconhece a tela de novo
+                pass
+        log.info("Preflight: jogo em primeiro plano, tela = %s", scr)
         flow.run(ctx)
         log.info("Fluxo '%s' concluído.", flow.name)
     except (Stopped, KeyboardInterrupt):

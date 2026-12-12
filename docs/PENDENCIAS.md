@@ -154,3 +154,6 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [x] (7/12) `nunca_parar` (config [erros] + interface): erros não encerram o farm; reabre o jogo e continua. [ ] Validar ao vivo.
 - [x] (8/12) Popup 503 'Server confirmation' tratado em qualquer tela (engine). [x] Validado ao vivo em 12/12 no Ryo Summon (âncora agora no corpo do popup).
 - [x] (11/12) Tema escuro na interface (conferido por prints das 4 abas).
+- [ ] (12/12) Bônus de login mensal e "Thanks For Everything" não são reconhecidos como tela (amostras em assets/samples/):
+      registrar e aprender onde tocar para fechar na próxima vez que aparecerem.
+- [ ] (12/12) Melhorar o OCR do chakra (dígito extra no fim; 0 lido como 8). Ver ao vivo o Ryo Summon passar de 10 mi.

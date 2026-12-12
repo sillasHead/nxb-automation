@@ -303,8 +303,9 @@ class Flow(Flow):
                 self._ch_fresh = now                       # reaproveitada pelo _want_more logo abaixo
                 delta = (now - before) if now is not None else None
                 # O OCR do chakra às vezes erra feio (2/12: leu ~931 mil com 465 mil na tela -> "subiu -465.532" e parou à toa).
-                # Só conclui "cheio" com 2 leituras iguais, ganho entre 0 e 80% do esperado E chakra perto do máximo.
-                if delta is not None and 0 <= delta < exp * 0.8 and now >= mx * 0.9:
+                # 12/12: passando de 10 mi um 0 saiu como 8 ("18.041.000") e, com o limite em 90% do máximo, parou na metade.
+                # Só conclui "cheio" com 2 leituras iguais, ganho entre 0 e 80% do esperado E o número colado no máximo.
+                if delta is not None and 0 <= delta < exp * 0.8 and mx * 0.995 <= now <= mx * 1.01:
                     self.stop_reason = (f"o chakra chegou ao máximo (subiu {delta:,} de {exp:,} esperados)").replace(",", ".")
                     log.warning("Chakra: %s.", self.stop_reason)
                 elif delta is None or delta < 0 or delta > exp * 1.5 + 1000:

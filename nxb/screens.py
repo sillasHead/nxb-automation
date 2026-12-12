@@ -77,7 +77,7 @@ SCREENS: dict[str, Screen] = {
     # "Battle recovery complete" ("Your account has been updated with the results confirmed by the server."): vem depois da
     # verificação pendente ser resolvida (3/12, após uma desistência). Só informa: fecha no OK.
     # 8/12 (irmão e usuário): erro 503 "Server confirmation" com OK, pode surgir SOBRE qualquer tela (Coleta, Result...). Só informa: toca no OK.
-    "server_confirm": Screen("server_confirm", anchors=[("server_conf_title", (560, 120, 480, 80), 0.85),
+    "server_confirm": Screen("server_confirm", anchors=[("server_503_body", (300, 360, 1010, 90), 0.85),   # o CORPO é igual em todas as variações; o título muda
                                                        ("recovered_ok", (620, 660, 360, 110), 0.85)], close="recovered_ok"),
     "battle_recovered": Screen("battle_recovered", anchors=[("recovered_title", (480, 100, 640, 120), 0.85),
                                                             ("recovered_ok", (620, 660, 360, 110), 0.85)], close="recovered_ok"),

@@ -257,6 +257,14 @@ class Flow(Flow):
         m = find(ctx.snap(), "summon_confirm_close", 0.85, (1300, 40, 200, 160))
         if m: ctx.click_and_confirm(*m.center, lambda c: c.screen() != "summon_confirm", timeout=4)
 
+    def after_server_popup(self, ctx, state):
+        if state == "wait_result":      # "A convocação falhou" (503): o lote não foi cobrado; desfaz a contagem
+            self.batches -= 1; ctx.stats["lotes"] = self.batches
+            ctx.stats["rounds_started"] -= 1; ctx.stats["ryo_gasto"] -= COST
+            self._ryo_known = None
+            log.warning("A convocação falhou no servidor (503): lote não contado.")
+        return self.start
+
     def state_close_confirm(self, ctx):
         self._close_confirm(ctx); ctx.control.sleep(1.0)
         return "identify"

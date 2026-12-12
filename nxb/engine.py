@@ -275,6 +275,10 @@ class Flow:
         ctx.control.sleep(1.5)
         return True
 
+    def after_server_popup(self, ctx, state):
+        """Estado a seguir depois de fechar o popup 503: recomeça decidindo pela tela (a ação pedida falhou no servidor)."""
+        return self.start
+
     def run(self, ctx: Ctx):
         state, errors = self.start, 0
         ctx.control.raise_on_resume = True
@@ -286,8 +290,8 @@ class Flow:
                 if scr_now in self.interrupts:
                     log.info("[%s] popup '%s' na tela: tratando antes de '%s'.", self.name, scr_now, state)
                     state = self.interrupts[scr_now]
-            if self._dismiss_server_popup(ctx) and state != self.start:
-                continue                  # popup fechado: repete o mesmo estado
+            if self._dismiss_server_popup(ctx):
+                state = self.after_server_popup(ctx, state); continue
             fn = getattr(self, f"state_{state}", None)
             if fn is None:
                 raise RuntimeError(f"Estado inexistente: {state}")
@@ -319,7 +323,7 @@ class Flow:
                     continue
                 try:
                     if self._dismiss_server_popup(ctx):    # o erro foi causado pelo popup 503: não conta como erro do estado
-                        continue
+                        state = self.after_server_popup(ctx, state); continue
                 except Exception:
                     pass
                 errors += 1

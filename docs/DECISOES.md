@@ -598,3 +598,6 @@ Popup "Server confirmation / The server could not complete the request (503)... 
 
 ## 12/12 — OCR sem classificador de rotação
 Ryo Summon recusou a confirmação (lido `[6661, 19980000]`): o classificador de ângulo do RapidOCR girou "19990000" 180° (= "00006661"). `ocr.read` usa `use_cls=False` (o jogo nunca tem texto invertido); vale para todas as leituras (corações, estoque, POW, saldo).
+
+## 12/12 — 503 com título variável ("A convocação falhou")
+A tela `server_confirm` agora ancora no CORPO (`server_503_body`) + OK, não no título. Depois do OK o fluxo volta ao estado inicial (`Flow.after_server_popup`), não repete o estado (o resultado do summon não viria); `summon_ryo` desconta o lote que falhou.

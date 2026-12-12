@@ -35,7 +35,9 @@ def read(frame, roi=None, scale: float = 1.0) -> list[Word]:
     if scale != 1.0:
         import cv2
         frame = cv2.resize(frame, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
-    res, _ = _engine(frame)
+    # SEM o classificador de rotação: o texto do jogo nunca está de cabeça para baixo, e ele às vezes "girava" números do HUD
+    # (12/12: "19990000" lido como "00006661" -> o Ryo Summon recusou a confirmação certa e parou).
+    res, _ = _engine(frame, use_cls=False)
     out = []
     for box, text, score in res or []:
         xs = [p[0] / scale for p in box]; ys = [p[1] / scale for p in box]

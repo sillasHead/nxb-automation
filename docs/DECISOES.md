@@ -595,3 +595,6 @@ Popup "Server confirmation / The server could not complete the request (503)... 
 
 ## 11/12 — Tema escuro na interface
 `nxb/gui.py`: paleta escura (fundo #16181d, cartões #1f2229), `apply_theme` com ttk "clam" (o tema nativo do Windows não aceita cores), caixa de marcar própria com ✓, `scrolled_text` (a barra do ScrolledText não aceita cor) e barra de título escura via DWM. Cor nova na interface: usar as constantes do topo, nunca hex solto.
+
+## 12/12 — OCR sem classificador de rotação
+Ryo Summon recusou a confirmação (lido `[6661, 19980000]`): o classificador de ângulo do RapidOCR girou "19990000" 180° (= "00006661"). `ocr.read` usa `use_cls=False` (o jogo nunca tem texto invertido); vale para todas as leituras (corações, estoque, POW, saldo).

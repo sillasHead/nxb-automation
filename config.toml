@@ -70,68 +70,6 @@ reconhecer_itens = false         # reconhece os ITENS da tela de recompensa (íc
 # =====================================================================================================
 
 # Farm da Roundup Mission no estágio Super Difficulty [Shura EX] (o script navega sozinho até o estágio).
-[fluxo.roundup_shura_ex]
-custo_coracoes = 3               # corações por rodada (0 = fluxo que não gasta corações: sem checagem nem coleta de LP)
-rodadas = 10
-desistir_chefe_segundos = 90     # chefe do andar final vivo há mais que isto -> pausa + "Aposentadoria" (ele se cura sem parar e
-                                 # acabaria no tempo esgotado). Medido 3/12: normal <= 62 s após aparecer; presos ~250 s. 0 = nunca
-dash_reposicionar = []                          # DESLIGADO por padrão (experimental). Ex.: ["cima"] = corre para cima # ao chegar a 0/4: corre nestas direções, EM SEQUÊNCIA, até o canto; depois Auto e o dash no tempo aprendido
-# O direcional segue a VISÃO do jogo (mapa em diagonal): "cima" anda na diagonal do mapa. Use o canto do andar SEM saídas.
-# Direções: "cima" "baixo" "esquerda" "direita" "cima-direita" "cima-esquerda" "baixo-direita" "baixo-esquerda"
-dash_reposicionar_inclinacao_graus = -10       # CENTRO do zigue-zague: negativo = mais para a ESQUERDA, positivo = direita
-skill_velocidade_no_canto = true              # usa a skill de velocidade no canto e a REATIVA se o buff acabar antes do dash
-                                              # (trecho canto->chefe sempre com velocidade = tempo previsível)
-chefe_apos_canto_max_s = 12                   # se o chefe não aparecer em N s após o canto, o personagem prendeu: destrava na hora
-dash_reposicionar_balanco = true              # zigue-zague para os lados enquanto corre (não gruda na parede)
-dash_reposicionar_balanco_graus = 75          # quanto o zigue-zague inclina para CADA lado (graus); aumente se ainda grudar
-dash_reposicionar_s = 3.5                     # segundos correndo em CADA direção (depois o Auto segue; o dash espera o tempo aprendido)
-
-# Farm ALTERNADO (máximo do item): Estágio 4 para gastar o estoque de LP antes que ele encha; Shura EX no resto do tempo.
-[fluxo.farm_alternado]
-rodadas = 0                      # 0 = sem limite (para por Ctrl+Alt+S, derrotas seguidas ou erro)
-margem_teto = 40                 # AUTOMÁTICO: passa ao Estágio 4 quando o estoque chegar a (teto da Coleta - margem). O teto sobe com o
-                                 # nível (130 -> 170 -> 220...), então o limite acompanha sozinho. Margem maior = entra mais cedo.
-estoque_alto = 0                 # 0 = usar o automático acima; > 0 força um valor fixo de LP armazenado
-estoque_baixo = 40               # LP armazenado <= isto -> volta ao Shura EX
-checar_coleta_a_cada = 5         # confere a Coleta a cada N rodadas (o estoque sobe no máximo 1 por minuto)
-
-# Farm da Roundup Mission no Estágio 4 (20♥, alvo POW 8900): o script navega até ele sozinho.
-[fluxo.roundup_estagio4]
-desistir_chefe_segundos = 0      # idem para o Estágio 4 (desligado: o chefe dele pode levar ~100 s numa vitória)
-custo_coracoes = 20
-rodadas = 4
-# Canto/dash NESTE mapa (vale também quando o farm alternado está no Estágio 4). Direção própria: o mapa é outro.
-dash_reposicionar = []                        # DESLIGADO até sabermos o canto certo deste mapa. Ex.: ["cima"]
-dash_reposicionar_inclinacao_graus = -10
-skill_velocidade_no_canto = true
-chefe_apos_canto_max_s = 12
-dash_reposicionar_balanco = true
-dash_reposicionar_balanco_graus = 75
-dash_reposicionar_s = 3.5
-
-# "Repetir o estágio selecionado": para QUALQUER missão sem fluxo próprio. Abra a lista de estágios da missão, deixe o
-# estágio marcado (borda verde) e rode este fluxo. Ajuste aqui o custo em corações DAQUELE estágio.
-[fluxo.repetir_selecionado]
-custo_coracoes = 20               # corações do estágio que VOCÊ deixar selecionado (confira na lista antes de rodar)
-rodadas = 1
-gastar_bilhetes = true           # estágios pagos com BILHETE (ícone no OK): gasta 1 por rodada até acabar ou fazer as rodadas
-
-# Ryo Summon 10x (Summon > Outro > Ryo Summon). Gasta SÓ Ryo (moeda), nunca gemas vermelhas. "rodadas" = lotes de 10x.
-[fluxo.summon_ryo]
-rodadas = 1                      # lotes de 10x (10.000 Ryo cada). 0 = até o Ryo/chakra mandarem parar
-ryo_minimo = 0                   # nunca deixar o Ryo abaixo disto (ex.: 100000 para guardar Ryo para evoluções)
-parar_com_chakra_cheio = true    # para quando o chakra estiver a menos de 50.000 do máximo (o chakra do lote se perderia)
-chakra_maximo = 1500000          # RESERVA: o fluxo lê o máximo no topo da tela ("MAX ..."; sobe com a conta) e só usa este
-                                 # valor se não conseguir ler. Se o chakra de um lote
-                                 # não entrar (chegou ao máximo), o fluxo também para
-
-# =====================================================================================================
-# PERFIS DE PERSONAGEM — posições e uso das skills de cada líder. Escolha o perfil ativo em [farm] perfil = "...".
-# Tudo que estiver aqui tem prioridade sobre os valores de skill em [farm]. Para outro personagem, copie um bloco e ajuste.
-# Nos perfis, os botões podem ser indicados pelo NOME (veja [botoes]) ou por coordenadas [x, y] da tela 1600x900.
-# =====================================================================================================
-
-# Posição de cada botão de skill na batalha (tela 1600x900). Ajuste aqui se o layout do jogo mudar.
 [botoes]
 alta = [1355, 535]       # skill mais ALTA do grupo (perto da ultimate)
 meio = [1230, 650]       # skill do MEIO

@@ -30,7 +30,7 @@ class Flow(Flow):
             return "wait_loading"
         if scr in ("mission_hub", "stage_list", "squad_select", "menu_open", "collecting", "shop", "summon", "summon_ryo", "summon_result"):
             return "go_home"
-        if scr == "battle":
+        if scr == "of_battle":
             return "wait_battle"
         if scr == "title_retry":
             ctx.click(800, 572); ctx.stats.inc("retry_connection"); ctx.control.sleep(5.0); return "identify"
@@ -126,7 +126,7 @@ class Flow(Flow):
     def state_wait_battle(self, ctx):
         """Batalha em andamento (corações já gastos): NUNCA sair; esperar terminar (máx. 7 min)."""
         end = time.monotonic() + 420
-        while ctx.screen() == "battle":
+        while ctx.screen() == "of_battle":
             if time.monotonic() > end:
                 raise RuntimeError("Batalha passou de 7 min.")
             ctx.control.sleep(3.0)

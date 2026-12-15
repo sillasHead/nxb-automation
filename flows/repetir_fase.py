@@ -6,7 +6,7 @@ from nxb import config, ocr
 from nxb.engine import Flow as BaseFlow
 from nxb.recovery import Unrecoverable
 from nxb.vision import find
-from flows.roundup_shura_ex import read_hearts
+from nxb.hud import read_hearts
 
 log = logging.getLogger("nxb")
 

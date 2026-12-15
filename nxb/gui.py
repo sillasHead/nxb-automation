@@ -40,14 +40,6 @@ SETTINGS = [
     ("Destravar se o personagem ficar parado por (s)", "farm", "auto_parado_segundos", int, (3, 60)),
     ("Destravar se nada progredir na batalha por (s)", "farm", "sem_progresso_segundos", int, (10, 120)),
     ("Dash (experimental)", None, None, "header", None),
-    ("Desistir se o chefe final passar de N s vivo (Shura EX; 0 = nunca)", "fluxo.roundup_shura_ex", "desistir_chefe_segundos", int, (0, 300)),
-    ("Desistir se o chefe final passar de N s vivo (Estágio 4; 0 = nunca)", "fluxo.roundup_estagio4", "desistir_chefe_segundos", int, (0, 300)),
-    ("Correr para o canto ao limpar os inimigos (Shura EX)", "fluxo.roundup_shura_ex", "dash_reposicionar", "dir", ("desligado", "cima", "baixo", "esquerda", "direita", "cima-direita", "cima-esquerda", "baixo-direita", "baixo-esquerda")),
-    ("   Shura EX: inclinação do zigue-zague (°; negativo = mais à esquerda)", "fluxo.roundup_shura_ex", "dash_reposicionar_inclinacao_graus", int, (-90, 90)),
-    ("   Shura EX: abertura do zigue-zague para cada lado (°)", "fluxo.roundup_shura_ex", "dash_reposicionar_balanco_graus", int, (0, 90)),
-    ("Correr para o canto ao limpar os inimigos (Estágio 4)", "fluxo.roundup_estagio4", "dash_reposicionar", "dir", ("desligado", "cima", "baixo", "esquerda", "direita", "cima-direita", "cima-esquerda", "baixo-direita", "baixo-esquerda")),
-    ("   Estágio 4: inclinação do zigue-zague (°; negativo = mais à esquerda)", "fluxo.roundup_estagio4", "dash_reposicionar_inclinacao_graus", int, (-90, 90)),
-    ("   Estágio 4: abertura do zigue-zague para cada lado (°)", "fluxo.roundup_estagio4", "dash_reposicionar_balanco_graus", int, (0, 90)),
     ("Usar o dash antes do andar final", "perfil", "usar_dash_final", bool, None),
     ("Botão do dash", "perfil", "dash_botao", "choice", ("alta", "meio", "baixa")),
     ("Antecedência do dash (s antes do chefe)", "perfil", "dash_antecedencia_s", float, (0.5, 10.0)),
@@ -64,11 +56,7 @@ SETTINGS = [
     ("Tamanho máximo das imagens em logs/, em MB (0 = sem limite)", "limpeza", "max_mb", int, (0, 100000)),
     ("Bipe quando parar por algo que precisa de mim", "aviso", "bipe_ao_parar", bool, None),
     ("Farm alternado (Shura EX + Estágio 4)", None, None, "header", None),
-    ("Estoque de LP para voltar ao Shura EX", "fluxo.farm_alternado", "estoque_baixo", int, (0, 295)),
-    ("Conferir a Coleta a cada N rodadas", "fluxo.farm_alternado", "checar_coleta_a_cada", int, (1, 50)),
     ("Ryo Summon 10x", None, None, "header", None),
-    ("Nunca deixar o Ryo abaixo de", "fluxo.summon_ryo", "ryo_minimo", int, (0, 1100000)),
-    ("Parar quando o chakra estiver quase no máximo", "fluxo.summon_ryo", "parar_com_chakra_cheio", bool, None),
 ]
 
 

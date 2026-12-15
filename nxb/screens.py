@@ -38,12 +38,6 @@ SCREENS: dict[str, Screen] = {
     # Menu hambúrguer aberto (grade 3x3 de atalhos) — sobreposição, vem ANTES das telas que cobre.
     "menu_open": Screen("menu_open", anchors=[("menu_home", (1100, 0, 260, 220), 0.9), ("menu_settings", (930, 340, 260, 240), 0.9),
                                               ("menu_close", (1450, 0, 150, 120), 0.9)]),
-    # Hub de missões: 5 abas; a ativa muda de aparência, então basta 4 de 5 inativas. Cards variam por aba/evento.
-    "mission_hub": Screen("mission_hub", min_match=4, alt=[[(f"pt/tab_{t}", (0, 120, 1600, 110), 0.85) for t in trio] for trio in   # 3 abas inativas, cobrindo qualquer aba ativa
-                          (("special", "enhance", "regular"), ("recommended", "event", "special"), ("recommended", "event", "enhance"))], anchors=[
-        ("tab_recommended", (0, 120, 1600, 110), 0.9), ("tab_regular", (0, 120, 1600, 110), 0.9),
-        ("tab_event", (0, 120, 1600, 110), 0.9), ("tab_special", (0, 120, 1600, 110), 0.9),
-        ("tab_enhance", (0, 120, 1600, 110), 0.9)]),
     # Lista de estágios de uma missão (genérica: Roundup e afins). Título/lista variam; botões inferiores são fixos.
     "stage_list": Screen("stage_list", min_match=2, alt=[[("pt/stage_next", (900, 740, 500, 160), 0.85), ("pt/stage_info", (760, 620, 560, 120), 0.85)],
                                                          # (ROI larga: sem "Bônus de queda"/"Restrictions" o botão Informação fica mais à direita;
@@ -55,42 +49,11 @@ SCREENS: dict[str, Screen] = {
         ("stage_next", (900, 740, 500, 160), 0.85), ("stage_info", (760, 620, 300, 120), 0.85),
         ("stage_insta", (580, 740, 450, 160), 0.85)],
         forbidden=[(285, 775, 335, 100), (635, 775, 335, 100)]),   # Ticket Achieve, Insta-Achieve: proibidos até o usuário liberar
-    # Collecting Resources: Chakra / Ryo / LP(corações) com botões Accept. Linhas e valores variam; título e botão superior são fixos.
-    "collecting": Screen("collecting", alt=[[("pt/collect_title", (100, 90, 560, 100), 0.85), ("pt/collect_btn", (840, 100, 460, 90), 0.85)]], anchors=[("collect_title", (100, 90, 560, 100), 0.9), ("collect_btn", (840, 100, 460, 90), 0.9)]),
-    # Seleção de squad ("Choose shinobi to deploy"). O botão OK (♥ custo) INICIA a batalha e gasta corações -> proibido salvo flow com allow={"hearts"}.
-    # Personagens/POW variam por conta: âncoras só no título, no rótulo Rations e no botão Change Squad.
-    "squad_select": Screen("squad_select", alt=[[("pt/squad_title_b", (520, 100, 560, 80), 0.85), ("pt/squad_rations_b", (20, 790, 200, 100), 0.85), ("pt/squad_change", (1220, 770, 300, 130), 0.8)],
-                                                 [("pt/squad_title", (520, 100, 560, 80), 0.85), ("pt/squad_rations", (20, 790, 200, 100), 0.85), ("pt/squad_change", (1220, 770, 300, 130), 0.85)]], anchors=[("squad_title", (560, 100, 480, 80), 0.9), ("squad_rations", (20, 790, 200, 100), 0.9),
-                                                     ("squad_change", (1220, 770, 300, 130), 0.9)],
-                           forbidden=[(690, 795, 220, 95, "hearts")]),
-    # Batalha (modo automático: botão inferior "Manual" <-> "Auto"). Âncoras: pausa e botão de golpe (fixos); o resto da tela varia muito.
-    "battle": Screen("battle", alt=[[("battle_pause_b", (1420, 150, 180, 200), 0.8), ("battle_attack", (1320, 640, 260, 260), 0.8)]],
-                     anchors=[("battle_pause", (1420, 150, 180, 200), 0.8), ("battle_attack", (1320, 640, 260, 260), 0.8)]),
-    # Resultado da batalha (vitória): "Result" + "Touch"; há 2 telas seguidas (resumo e drops), ambas fecham tocando em "Touch".
-    "result": Screen("result", alt=[[("result_title_b", (0, 40, 480, 180), 0.75), ("result_touch_b", (560, 760, 480, 140), 0.75)]],
-                     anchors=[("result_title", (0, 30, 480, 200), 0.8), ("result_touch", (560, 760, 480, 140), 0.8)],
-                     tap_close=(800, 840)),
-    # Confirmação "Retire battle?" (após tocar Aposentadoria): [Cancelar] [Aposentadoria(verde)]. Desiste da batalha pendente,
-    # sem recompensas nem reembolso de LP. Só confirmada pela regra de último recurso da verificação pendente.
-    "retire_confirm": Screen("retire_confirm", anchors=[("retire_title", (560, 100, 480, 120), 0.85), ("verif_close", (1300, 40, 200, 160), 0.75)],
-                             forbidden=[(840, 600, 400, 160)]),
-    # Level Up (após o Result): "Nível do jogador 14 -> 15", "Max LP 33 -> 34". Fecha com um toque (área neutra, embaixo).
-    "level_up": Screen("level_up", anchors=[("levelup_title", (200, 120, 1200, 280), 0.75), ("levelup_maxlp", (380, 560, 340, 160), 0.8)],
-                       tap_close=(800, 860)),
-    # Fama (após o Level Up/Result): "Nível da Fama N", barra x/500, "Ganhou N pontos de fama." Fecha no OK.
-    "fame": Screen("fame", anchors=[("pt/fama_title", (600, 170, 400, 130), 0.8), ("pt/fama_nivel", (520, 300, 400, 130), 0.8)],
-                   close="fama_ok"),
-    # "Fame Level Up!" (subiu o nível de fama: "Fama Nível N: <efeito> Efeito adquirido."). SEM botão: fecha com um toque na área
-    # vazia do pergaminho (visto 3/12 depois de uma vitória; antes da tela "fame" normal).
-    "fame_levelup": Screen("fame_levelup", anchors=[("pt/fama_title", (600, 170, 400, 130), 0.8),
-                                                    ("pt/fama_efeito", (500, 380, 600, 180), 0.85)], tap_close=(800, 620)),
     # "Battle recovery complete" ("Your account has been updated with the results confirmed by the server."): vem depois da
     # verificação pendente ser resolvida (3/12, após uma desistência). Só informa: fecha no OK.
     # 8/12 (irmão e usuário): erro 503 "Server confirmation" com OK, pode surgir SOBRE qualquer tela (Coleta, Result...). Só informa: toca no OK.
     "server_confirm": Screen("server_confirm", anchors=[("server_503_body", (300, 360, 1010, 90), 0.85),   # o CORPO é igual em todas as variações; o título muda
                                                        ("recovered_ok", (620, 660, 360, 110), 0.85)], close="recovered_ok"),
-    "battle_recovered": Screen("battle_recovered", anchors=[("recovered_title", (480, 100, 640, 120), 0.85),
-                                                            ("recovered_ok", (620, 660, 360, 110), 0.85)], close="recovered_ok"),
     # Erro 503 na tela de título ("The server could not complete the request (503)... Retry connection"): tocar no botão.
     "title_retry": Screen("title_retry", anchors=[("title_retry", (520, 480, 560, 160), 0.85)], tap_close=(800, 572)),
     # Carregamento ("NOW LOADING"): arte e texto variam, só o rótulo é fixo. Transitória: apenas aguardar.
@@ -101,16 +64,6 @@ SCREENS: dict[str, Screen] = {
     # Recompensa de login diário (popup sobre a home; fecha tocando em qualquer lugar). ANTES de "home": a home escurecida casa por baixo.
     "login_bonus": Screen("login_bonus", anchors=[("login_bonus_title", (300, 40, 1000, 140), 0.85), ("login_bonus_note", (250, 700, 1100, 100), 0.85)],
                           tap_close=(800, 748)),
-    # Erro "Battle could not start" (503 storage_busy) sobre a seleção de squad. Os corações NÃO são gastos. Botão: "Tentar novamente".
-    # ANTES de squad_select (o squad escurecido aparece por baixo).
-    "battle_error": Screen("battle_error", anchors=[("err_battle_title", (520, 110, 560, 110), 0.85), ("pt/err_retry", (560, 660, 480, 110), 0.8)]),
-    # "Battle verification pending" (503 ao ENVIAR o resultado; aparece depois da batalha, ex. na home). "Tentar novamente" costuma
-    # sumir e voltar (usuário): fechar no X. O resultado fica salvo e é verificado depois pelo jogo.
-    "battle_verification": Screen("battle_verification", anchors=[("verif_title", (480, 100, 660, 130), 0.8), ("verif_close", (1300, 40, 200, 160), 0.75)],
-                                  # variante "battle_not_finished": botões "Aposentadoria" (Retire = DESISTE da batalha; proibido) e
-                                  # "Tentar novamente". O X fecha sem desistir.
-                                  forbidden=[(380, 600, 360, 130)],
-                                  close="verif_close"),
     # "Defense Results" (popup após login: ataques à base enquanto offline). Fecha no botão OK (tocar no título NÃO fecha).
     "defense_results": Screen("defense_results", anchors=[("defense_title", (560, 180, 480, 120), 0.85), ("defense_sub", (560, 270, 480, 100), 0.85)],
                               close="defense_ok"),
@@ -120,37 +73,12 @@ SCREENS: dict[str, Screen] = {
     # LOJA (aberta pelo "+" da gema): compra de shinobite/itens. TODO o conteúdo é proibido; sair só pela seta/menu.
     "shop": Screen("shop", anchors=[("shop_shinobite_item", (0, 200, 460, 200), 0.85), ("pt/shop_tipos", (0, 130, 460, 90), 0.85)],
                    forbidden=[(0, 110, 1600, 790)]),
-    # "Missões — There are no attempts remaining today." [OK] [X]: a missão acabou as tentativas do dia. O jogo SAI da missão e
-    # mostra isto sobre a tela inicial (visto 2/12 ao concluir o último estágio Once-a-Day da Ninjutsu Missão de reforço).
-    "mission_no_attempts": Screen("mission_no_attempts", anchors=[("pt/missions_title", (640, 110, 320, 100), 0.85),
-                                                                  ("no_attempts_text", (480, 380, 640, 100), 0.85),
-                                                                  ("no_attempts_ok", (620, 660, 360, 100), 0.85)],
-                                  close="no_attempts_ok"),
     # "Não é suficiente LP. This mission needs N LP. Current LP: M" [Recupere LP] [X] — sobre a seleção de squad, quando o OK é
     # tocado sem corações. "Recupere LP" leva à recuperação PAGA (gemas): SEMPRE proibido. Fechar só no X.
     "not_enough_lp": Screen("not_enough_lp", anchors=[("pt/lp_short_title", (540, 110, 520, 100), 0.85),
                                                       ("lp_short_text", (560, 360, 480, 90), 0.85),
                                                       ("lp_short_close", (1300, 40, 200, 160), 0.85)],
                             close="lp_short_close", forbidden=[(480, 660, 640, 100)]),
-    # ---------- SUMMON (cuidado: abre num banner PREMIUM cujo "10x" custa 500 gemas vermelhas, no MESMO lugar do 10x de Ryo)
-    # Confirmação "Ryo Invoque." / "Usar Ryo para chamar?" (Ryo antes -> depois, ícones de moeda): [Não] [Sim]. Sim GASTA Ryo.
-    "summon_confirm": Screen("summon_confirm", anchors=[("pt/summon_confirm_title", (560, 110, 480, 100), 0.85),
-                                                        ("pt/summon_confirm_q", (560, 310, 480, 100), 0.85),
-                                                        ("summon_coin", (440, 450, 160, 120), 0.85)],
-                             close="summon_confirm_close", forbidden=[(905, 630, 255, 115, "ryo")]),
-    # Resultado do Ryo Summon 10x: 10 itens (2x5), [OK] e [Invoque novamente (moeda 10000)] — este GASTA Ryo (abre a confirmação?).
-    "summon_result": Screen("summon_result", anchors=[("summon_result_ok", (470, 730, 300, 140), 0.85),
-                                                      ("pt/summon_again", (860, 750, 280, 60), 0.85),
-                                                      ("summon_again_cost", (870, 780, 250, 70), 0.85)],
-                            forbidden=[(870, 750, 240, 100, "ryo")]),
-    # Ryo Summon (aba "Outro" ativa + título "Ryo Summon" + custo do 10x com MOEDA). 1x nunca; 10x só com allow {"ryo"}.
-    "summon_ryo": Screen("summon_ryo", anchors=[("summon_ryo_title", (262, 160, 300, 75), 0.85),
-                                                ("pt/summon_outro_on", (0, 150, 260, 700), 0.85),
-                                                ("summon_ryo_10x_cost", (1390, 810, 200, 70), 0.9)],
-                         forbidden=[(1380, 530, 220, 160), (1380, 735, 220, 165, "ryo"), (1385, 150, 200, 75)]),
-    # Summon em QUALQUER outra aba/banner (Tempo Limitado = premium). Botões de invocar e Troca: SEMPRE proibidos aqui.
-    "summon": Screen("summon", anchors=[("pt/summon_taxa", (500, 85, 320, 80), 0.85), ("pt/summon_troca", (1370, 140, 230, 90), 0.85)],
-                     forbidden=[(1370, 520, 230, 380), (1370, 140, 230, 90), (1370, 380, 230, 340)]),
     # Tela inicial (nome provisório até o usuário confirmar). Âncoras: só UI fixa do HUD, nunca o personagem de fundo.
     "home": Screen("home",
                    anchors=[("home_menu", (1380, 0, 220, 90), 0.9), ("home_plus1", (560, 0, 110, 80), 0.9),
@@ -169,8 +97,7 @@ def in_recents(frame) -> bool:
 
 
 # Telas com o HUD superior: os "+" de coração e de gema vermelha (shinobite) abrem telas que GASTAM premium -> proibidos.
-HUD_SCREENS = {"of_ninja_way", "of_squad", "not_enough_lp", "shop", "recover_lp", "home", "mission_hub", "stage_list", "menu_open", "collecting",
-               "summon", "summon_ryo", "summon_result", "summon_confirm"}
+HUD_SCREENS = {"of_ninja_way", "of_squad", "not_enough_lp", "shop", "recover_lp", "home", "stage_list", "menu_open"}
 HUD_FORBIDDEN = [(575, 5, 75, 70), (830, 5, 75, 70)]   # "+" do coração, "+" da gema
 
 
@@ -198,11 +125,11 @@ def find(frame, t, th, roi):
 
 # POPUPS PRIMEIRO: telas que aparecem POR CIMA de outras precisam ser reconhecidas antes da tela de fundo (senão o script age
 # como se o popup não existisse — aconteceu com a verificação pendente sobre a lista de estágios).
-_POPUPS = ["server_confirm", "battle_recovered", "fame_levelup", "fame", "level_up", "retire_confirm", "battle_verification", "battle_error", "title_retry", "recover_lp", "login_bonus", "defense_results", "notice", "menu_open", "summon_confirm", "mission_no_attempts", "not_enough_lp"]
+_POPUPS = ["server_confirm", "title_retry", "recover_lp", "login_bonus", "defense_results", "notice", "menu_open", "not_enough_lp"]
 SCREENS = {**{k: SCREENS[k] for k in _POPUPS if k in SCREENS}, **{k: v for k, v in SCREENS.items() if k not in _POPUPS}}
 
 # Tela ESPECÍFICA -> tela genérica que ela especializa (as duas casam; a específica vem antes no registro e vence).
-SUBSCREENS = {"summon_ryo": "summon"}
+SUBSCREENS: dict[str, str] = {}
 assert all(list(SCREENS).index(k) < list(SCREENS).index(v) for k, v in SUBSCREENS.items())
 
 _drift_last: dict[str, float] = {}

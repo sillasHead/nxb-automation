@@ -28,7 +28,7 @@ pausar/parar por `logs/control_cmd.txt` ("pause"/"resume"/"stop", lido por `Cont
 `config.local.toml` (só o que o usuário mudou). Abas: Farm, Log, Arquivos (lista `FILES`), Configurações. Novas opções para o usuário: acrescentar em `SETTINGS` (gui.py); novas estatísticas no painel:
 gravar em `ctx.stats` e mostrar em `App._refresh`.
 `.venv\Scripts\python -m nxb` (sem argumentos = menu de fluxos) `| gui | doctor | audit | frame NOME | record --every 5 --max 300 | snap [--out f] [--roi X Y W H] | template NOME X Y W H | click X Y | run <fluxo> [--allow-premium]`
-Pausar/retomar: Ctrl+Alt+P. Parar: Ctrl+Alt+S. Fluxos em `flows/`: `start` (abrir jogo até a home), `roundup_shura_ex`/`roundup_estagio4`/`farm_alternado`/`repetir_selecionado` (farm de
+Pausar/retomar: Ctrl+Alt+P. Parar: Ctrl+Alt+S. Fluxos em `flows/`: `start` (abrir jogo até a home), `repetir_fase` (jogo OFICIAL, 15/12: Battle 4 em laço; telas `of_*`; os demais fluxos são da versão beta)/`roundup_shura_ex`/`roundup_estagio4`/`farm_alternado`/`repetir_selecionado` (farm de
 corações) e `summon_ryo` (Ryo Summon 10x; gasta só Ryo; itens reconhecidos por `nxb/summon_items.py`).
 Coordenadas SEMPRE canônicas 1600x900 (o frame é normalizado). Templates em `assets/templates/` (PNG; ícones/inglês) e
 `assets/templates/pt/` (variantes com texto em português — o jogo do usuário e do irmão está em PT). Telas multi-idioma: `Screen.alt`;

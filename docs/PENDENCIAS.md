@@ -157,3 +157,9 @@ progress" (botão "Cancel connection" = NUNCA clicar) -> título de novo -> Touc
 - [ ] (12/12) Bônus de login mensal e "Thanks For Everything" não são reconhecidos como tela (amostras em assets/samples/):
       registrar e aprender onde tocar para fechar na próxima vez que aparecerem.
 - [ ] (12/12) Melhorar o OCR do chakra (dígito extra no fim; 0 lido como 8). Ver ao vivo o Ryo Summon passar de 10 mi.
+
+## Jogo oficial (15/12)
+- [x] `repetir_fase`: Battle 4 em laço (15x pedidas em 15/12).
+- [ ] Testar o caminho sem corações (volta à lista e espera) e a troca de Semi-Auto/Manual para Auto; aprender a tela de derrota.
+- [ ] Menu principal > Mission > Regular > Ninja Way Mission ainda não mapeado; idem Coleta (LP) no jogo oficial.
+- [ ] Os demais fluxos, a abertura do jogo e a recuperação ainda são os da beta: revisar tela por tela no oficial.

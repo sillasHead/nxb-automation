@@ -144,3 +144,6 @@ usar_skill_inicio = true
 skill_inicio_botao = "alta"      # velocidade
 usar_dash_final = false          # EXPERIMENTAL: ligar junto com dash_reposicionar no fluxo
 dash_botao = "baixa"             # dash para frente
+
+[fluxo.repetir_fase]        # jogo oficial: repete a Battle 4 (Naruto's Return)
+rodadas = 15

@@ -609,3 +609,11 @@ A tela `server_confirm` agora ancora no CORPO (`server_503_body`) + OK, não no 
 - Preflight: se o usuário mexia durante a abertura, `UserInterfered` virava "Falha fatal"; agora reconhece a tela de novo.
 - Chakra: passando de 10 mi o OCR leu "18.041.000" e o critério (>= 90% do máximo) concluiu "cheio". Agora só com o número
   entre 99,5% e 101% do máximo. A leitura do chakra em si continua imprecisa (dígito sobrando no fim), só afeta o painel/log.
+
+## 15/12: jogo OFICIAL lançado (inglês); o que automatizamos antes era a beta
+- Telas novas com prefixo `of_` (frames em assets/frames/of_*); as da beta continuam registradas. `flows/repetir_fase.py`: Battle 4
+  (Ninja Way Mission > Naruto's Return, 3♥) em laço pelo "Try Again" do popup "Confirm Mission".
+- Ciclo: detalhe (Next) -> squad (OK ♥3; os "+" de Rations não se tocam) -> batalha (~2 min) -> Result (Touch) -> itens (Touch) ->
+  Confirm Mission [Try Again ♥3 | Yes]. Level Up aparece sobre o Result e enche os corações (27 -> 28/28).
+- Botão de modo tem TRÊS estados (usuário): Manual, Semi-Auto (só golpe), Auto (golpe + skills). Exigir o texto exatamente "auto".
+  Só o "Auto" foi visto ao vivo; a troca a partir dos outros dois não foi testada.

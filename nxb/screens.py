@@ -22,6 +22,16 @@ class Screen:
 
 
 SCREENS: dict[str, Screen] = {
+    # ---------- jogo OFICIAL (15/12; inglês). Prefixo of_: não mexe nas telas da versão beta.
+    # "Confirm Mission" (depois do Result): [Try Again ♥N] repete a fase e GASTA corações; [Yes] volta à lista.
+    "of_ninja_way": Screen("of_ninja_way", anchors=[("of_nw_title", (120, 100, 400, 90), 0.85), ("of_nw_tab", (30, 280, 300, 90), 0.85)]),
+    "of_confirm": Screen("of_confirm", anchors=[("of_confirm_title", (600, 110, 400, 100), 0.85), ("of_try_again", (460, 630, 230, 90), 0.85)],
+                         forbidden=[(455, 635, 235, 100, "hearts")]),
+    "of_level_up": Screen("of_level_up", anchors=[("of_levelup_title", (360, 150, 880, 210), 0.75), ("of_levelup_lvl", (370, 480, 320, 130), 0.8)]),
+    "of_result": Screen("of_result", anchors=[("of_result_logo", (0, 10, 380, 120), 0.8), ("of_result_time", (20, 90, 300, 80), 0.8)]),
+    "of_squad": Screen("of_squad", anchors=[("of_squad_title", (580, 90, 440, 100), 0.85), ("of_squad_change", (1350, 780, 230, 120), 0.85)],
+                       forbidden=[(690, 795, 220, 95, "hearts")]),
+    "of_battle": Screen("of_battle", anchors=[("of_battle_pause", (1450, 180, 150, 140), 0.75), ("of_battle_cam", (1320, 310, 150, 130), 0.75)]),
     "notice": Screen("notice",
                      alt=[[("pt/notice_title", (600, 0, 400, 90), 0.85), ("notice_close", (1440, 0, 160, 130), 0.9)]], anchors=[("notice_title", (650, 0, 300, 80), 0.9), ("notice_close", (1440, 0, 160, 130), 0.9)],
                      close="notice_close"),
@@ -159,7 +169,7 @@ def in_recents(frame) -> bool:
 
 
 # Telas com o HUD superior: os "+" de coração e de gema vermelha (shinobite) abrem telas que GASTAM premium -> proibidos.
-HUD_SCREENS = {"not_enough_lp", "shop", "recover_lp", "home", "mission_hub", "stage_list", "menu_open", "collecting",
+HUD_SCREENS = {"of_ninja_way", "of_squad", "not_enough_lp", "shop", "recover_lp", "home", "mission_hub", "stage_list", "menu_open", "collecting",
                "summon", "summon_ryo", "summon_result", "summon_confirm"}
 HUD_FORBIDDEN = [(575, 5, 75, 70), (830, 5, 75, 70)]   # "+" do coração, "+" da gema
 

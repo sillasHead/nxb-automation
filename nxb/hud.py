@@ -36,4 +36,7 @@ def _read_hearts(ctx):
     if "/" not in t:
         t = "".join(w.text for w in words)
     m = re.search(r"(\d+)\s*/\s*(\d+)", t)
-    return (int(m.group(1)), int(m.group(2))) if m else (None, None)
+    # valida: corações não passam do máximo (ex.: 30/32 lido como 330 não pode virar saldo)
+    if m and int(m.group(1)) <= int(m.group(2)) <= 60:
+        return int(m.group(1)), int(m.group(2))
+    return (None, None)

@@ -1,6 +1,8 @@
-"""Jogo OFICIAL (15/12): repete a Battle 4 (Ninja Way Mission > Naruto's Return) em Auto.
-Ciclo: lista -> Next -> squad -> OK ♥3 -> batalha -> Result (Touch, 2x; Level Up se subir) -> "Confirm Mission" -> Try Again ♥3.
-Gasta SÓ corações. Sem corações, volta à lista ("Yes") e ESPERA recuperar (nunca toca em "+" nem em nada pago)."""
+"""Jogo OFICIAL (15/12): repete fases da Ninja Way Mission em Auto pelo botão Try Again (3♥).
+Ciclo: cards -> detalhe (Next) -> squad -> OK ♥3 -> batalha -> Result (Touch; Level Up se subir) -> "Confirm Mission" -> Try Again ♥3.
+Cada alvo: aba + card (coordenadas canônicas 1600x900) e o nome da fase, conferido por OCR antes de gastar.
+Gasta SÓ corações. Sem corações, volta à lista ("Yes") e ESPERA recuperar (nunca toca em "+" nem em nada pago).
+Popup "Repetition Clear Reward" (fim da repetição do próprio jogo): toca OK e segue."""
 import logging, re, time
 from nxb import config, ocr
 from nxb.engine import Flow as BaseFlow
@@ -10,19 +12,45 @@ from nxb.hud import read_hearts
 
 log = logging.getLogger("nxb")
 
-TITLE = "Repetir a Battle 4 (Naruto's Return) — jogo oficial"
-DESCRIPTION = ("Repete a Battle 4 da Ninja Way Mission em Auto pelo botão Try Again (3♥). Comece com o jogo na Ninja Way Mission, "
-               "no detalhe da fase ou em qualquer tela do ciclo. Sem corações, espera recuperarem.")
-STEPS = ["Battle 4", "Next", "OK ♥3", "batalha (Auto)", "Result / Level Up", "Try Again"]
+TITLE = "Repetir fases da Ninja Way Mission — jogo oficial"
+DESCRIPTION = ("Repete, em Auto e pelo Try Again (3♥), as fases da lista ALVOS (Naruto's Return B1-B3, Invading Akatsuki B1, "
+               "The Reunion B5), 15 rodadas cada. Comece com a Ninja Way Mission aberta.")
+STEPS = ["aba", "card", "Next", "OK ♥3", "batalha (Auto)", "Result / Level Up", "Try Again"]
 STATUS = "em teste"
 
 COST = 3
+ALVOS = [
+    {"nome": "battle1", "tag": "Naruto's Return B1", "aba": (165, 327), "carta": (243, 600)},
+    {"nome": "battle2", "tag": "Naruto's Return B2", "aba": (165, 327), "carta": (523, 600)},
+    {"nome": "battle3", "tag": "Naruto's Return B3", "aba": (165, 327), "carta": (805, 600)},
+    {"nome": "battle1", "tag": "Invading Akatsuki B1", "aba": (453, 327), "carta": (243, 600)},
+    {"nome": "battle5", "tag": "The Reunion B5", "aba": (743, 327), "carta": (1368, 600)},
+    {"nome": "battle4", "tag": "The Reunion B4", "aba": (743, 327), "carta": (1087, 600)},
+]
+BACK = (52, 45)
 TOUCH = (800, 840)
 BTN_TRY, BTN_YES = (570, 685), (1030, 685)
 BTN_OK, BTN_NEXT, BTN_MODE = (800, 840), (1148, 842), (797, 833)
+BTN_POP_REP = (800, 688)            # OK do "Repetition Clear Reward"
+POP_REP_ROI = (540, 120, 520, 75)   # título do popup
 MODE_ROI = (690, 810, 220, 50)      # "Manual" / "Semi-Auto" / "Auto" (precisa ser EXATAMENTE Auto: semi não usa skills)
 LEVELUP_LP = (900, 610, 200, 60)    # "28/28" no popup de Level Up
-BATTLE_NAME = (60, 290, 290, 35)    # "Battle 4" no painel de detalhe da fase
+BATTLE_NAME = (60, 290, 290, 35)    # nome da fase no painel de detalhe
+RESULT_EXP = (0, 420, 420, 90)
+# Popup "Confirm LP Acceptance" (LP do estoque do Shrine, NÃO é shinobite): o Yes só restaura corações do estoque.
+ESTOQUE_TITULO = (520, 110, 560, 70)
+ESTOQUE_PERG = (330, 255, 940, 60)
+ESTOQUE_LP = (450, 480, 700, 80)
+BTN_ESTOQUE_YES = (1050, 700)
+# Varredura: abas da Ninja Way Mission e cards (Battle 1-5) em x canônico
+ABAS = [("Naruto's Return", (165, 327)), ("Invading Akatsuki", (453, 327)), ("The Reunion", (743, 327)),
+        ("Immortal Foes", (1033, 327)), ("Rogue Shinobi", (1337, 327))]
+CARTAS_X = [243, 523, 805, 1087, 1368]
+CARD_TITULO = (-110, 412, 220, 50)     # deslocamentos a partir do x do card ("Battle N")
+CARD_STATUS = (-115, 768, 230, 40)     # "Acquired" / "Acquired after N clear(s)"
+LIMITE_CLEARS = 30                     # varredura: clears máximos por fase antes de desistir (segurança)
+VARREDURA = [{"nome": f"battle{i + 1}", "tag": f"{aba} B{i + 1}", "aba": pos, "carta": (x, 600), "tab": aba}
+             for aba, pos in ABAS for i, x in enumerate(CARTAS_X)]
 
 
 class Flow(BaseFlow):
@@ -31,33 +59,121 @@ class Flow(BaseFlow):
 
     def __init__(self):
         self.max_rounds = config.flow_get(self.name, "rodadas", 15)
-        self.rounds = 0
+        # [fluxo.repetir_fase] alvo: "selecionada" = a fase aberta no detalhe; "varrer" = todas as abas (só o que falta);
+        # nome exato de um item de ALVOS = só esse; vazio = lista ALVOS inteira
+        escolhido = config.flow_get(self.name, "alvo", "")
+        if escolhido == "selecionada":
+            self.alvos = [{"nome": None, "tag": "fase selecionada", "aba": None, "carta": None}]
+        elif escolhido == "varrer":
+            self.alvos = VARREDURA
+        else:
+            self.alvos = [a for a in ALVOS if a["tag"] == escolhido] or ALVOS
+        if escolhido and escolhido not in ("selecionada", "varrer") and self.alvos is ALVOS:
+            raise Unrecoverable(f"Alvo '{escolhido}' não existe em ALVOS. Use um destes: {[a['tag'] for a in ALVOS]}")
+        self.idx = min(max(config.flow_get(self.name, "alvo_inicial", 0), 0), len(self.alvos) - 1)   # 0 = primeiro alvo
+        self.rounds = config.flow_get(self.name, "rodadas_feitas", 0)   # rodadas já feitas no primeiro alvo (retomada)
         self.hearts = None          # sabido (lido ou descontado); None = preciso ler na lista
         self.counted = True
+        self.clears_alvo = 0        # varredura: clears já feitos nesta fase (para o limite)
+
+    @property
+    def alvo(self):
+        return self.alvos[self.idx]
 
     def _done(self):
         return self.rounds >= self.max_rounds
 
+    def _popup_repeticao(self, ctx):
+        return any("repetition" in w.norm for w in ocr.read(ctx.snap(), POP_REP_ROI))
+
+    def _popup_estoque(self, ctx):
+        """'Confirm LP Acceptance' (LP do estoque do Shrine): aceita SEMPRE (autorizado). Não é shinobite."""
+        snap = ctx.snap()
+        titulo = "".join(w.norm for w in ocr.read(snap, ESTOQUE_TITULO)).lower().replace(" ", "")
+        if "acceptance" not in titulo:
+            return False
+        texto = "".join(w.norm for w in ocr.read(snap, ESTOQUE_PERG) + ocr.read(snap, ESTOQUE_LP)).lower().replace(" ", "")
+        if "shrine" not in texto and "stockpiled" not in texto:
+            return False
+        log.info("Popup 'Confirm LP Acceptance' (estoque): aceito (restaura corações do estoque).")
+        ctx.allow = {"hearts"}
+        try:
+            ctx.click(*BTN_ESTOQUE_YES); ctx.control.sleep(2.0)
+        finally:
+            ctx.allow = set()
+        self.hearts = None      # volta a ser lido na lista
+        return True
+
+    def _ler_card(self, ctx, nome, cx):
+        """Lê o título e o status do card. None = card não existe nesta aba; 0 = já 'Acquired'; N = faltam N clears."""
+        for _ in range(3):
+            snap = ctx.snap()
+            tx, ty, tw, th = CARD_TITULO
+            titulo = "".join(w.norm for w in ocr.read(snap, (cx + tx, ty, tw, th))).lower().replace(" ", "")
+            if nome in titulo:
+                sx, sy, sw, sh = CARD_STATUS
+                status = "".join(w.norm for w in ocr.read(snap, (cx + sx, sy, sw, sh))).lower().replace(" ", "")
+                m = re.search(r"after(\d+)", status)
+                if m:
+                    return int(m.group(1))
+                if "acquired" in status:
+                    return 0
+                log.info("Status do card %s não lido (li '%s'); faço 1 clear.", nome, status)
+                return 1
+            ctx.control.sleep(1.0)
+        return None
+
+    def _pular(self):
+        self.idx += 1
+        self.rounds = 0
+        self.clears_alvo = 0
+        if self.idx >= len(self.alvos):
+            log.info("Varredura concluída: todas as abas verificadas.")
+            return None
+        return "cards"
+
     def state_identify(self, ctx):
         end = time.monotonic() + 60
         while time.monotonic() < end:
+            if self._popup_estoque(ctx):
+                continue
+            if self._popup_repeticao(ctx):
+                log.info("Popup 'Repetition Clear Reward': toco OK.")
+                ctx.click(*BTN_POP_REP); ctx.control.sleep(1.5)
+                continue
             scr = ctx.screen()
             state = {"of_confirm": "confirm", "of_result": "result", "of_level_up": "result", "of_squad": "squad",
                      "stage_list": "stage", "of_ninja_way": "cards", "of_battle": "battle"}.get(scr)
-            if state:
-                return state
             if find(ctx.frame, "of_result_logo", 0.8, (0, 10, 380, 120)):     # 2ª tela do Result (só os itens)
-                return "result"
+                state = "result"
+            if state:
+                # Fim do alvo: só passa a finish quando a batalha já foi contada (resultado/popup tratados).
+                if self._done() and state not in ("result", "confirm"):
+                    return "finish"
+                return state
             ctx.control.sleep(1.0)
         ctx.failure_shot("repetir_fase_desconhecida", sub="unknown")
         raise Unrecoverable("Tela que não conheço por mais de 60 s (print em logs/unknown). Não toquei em nada.")
 
     def state_cards(self, ctx):
         if self._done():
-            return None
-        m = find(ctx.snap(), "of_battle4", 0.9, (80, 400, 1440, 90))
-        if not m or not ctx.click_and_confirm(*m.center, lambda c: c.screen() == "stage_list", timeout=6):
-            raise Unrecoverable("Não abri o card Battle 4.")
+            return "finish"
+        a = self.alvo
+        if a["aba"] is None:
+            raise Unrecoverable("Modo 'selecionada': abra a fase no detalhe antes de iniciar (estou na lista de cards). Não toquei.")
+        ctx.click(*a["aba"]); ctx.control.sleep(1.5)
+        if "tab" in a:      # varredura: pula o que já está 'Acquired' e roda só o que falta
+            r = self._ler_card(ctx, a["nome"], a["carta"][0])
+            if r is None:
+                log.info("%s: card não encontrado nesta aba; pulo.", a["tag"])
+                return self._pular()
+            if r == 0:
+                log.info("%s: já 'Acquired'; pulo.", a["tag"])
+                return self._pular()
+            self.max_rounds = 1     # um clear por vez; a lista é conferida de novo a cada clear
+            log.info("%s: faltam %d clear(s) para o próximo prêmio (ainda sem 'Acquired').", a["tag"], r)
+        if not ctx.click_and_confirm(*a["carta"], lambda c: c.screen() == "stage_list", timeout=6):
+            raise Unrecoverable(f"Não abri o card {a['tag']}.")
         return "stage"
 
     def _read_hearts(self, ctx):
@@ -69,10 +185,23 @@ class Flow(BaseFlow):
 
     def state_stage(self, ctx):
         if self._done():
-            return None
-        name = "".join(w.norm for w in ocr.read(ctx.snap(), BATTLE_NAME))
-        if "battle4" not in name.replace(" ", ""):
-            raise Unrecoverable(f"A fase aberta não é a Battle 4 (li '{name}'). Não toquei.")
+            return "finish"
+        name = "".join(w.norm for w in ocr.read(ctx.snap(), BATTLE_NAME)).replace(" ", "")
+        if self.alvo["nome"] is None:            # modo "selecionada": a fase aberta vira o alvo
+            m = re.search(r"battle\d", name)
+            if not m:
+                raise Unrecoverable(f"Não reconheci a fase aberta (li '{name}'). Abra a fase e tente de novo. Não toquei.")
+            self.alvo["nome"] = m.group(0)
+            self.alvo["tag"] = f"fase selecionada ({m.group(0)})"
+            log.info("Fase selecionada: %s.", self.alvo["tag"])
+        if self.alvo["nome"] not in name:
+            # outra fase aberta (sobra de execução anterior): volto à lista pela seta (só navegação, nada é gasto)
+            if getattr(self, "_voltei_fase_errada", False):
+                raise Unrecoverable(f"A fase aberta não é {self.alvo['tag']} (li '{name}'). Não toquei.")
+            self._voltei_fase_errada = True
+            log.info("Fase aberta é '%s', não %s: volto à lista.", name, self.alvo["tag"])
+            ctx.click_and_confirm(*BACK, lambda c: c.screen() != "stage_list", timeout=6)
+            return "identify"
         if self._read_hearts(ctx) < COST:
             log.info("Corações %d < %d: esperando recuperarem (checo a cada 2 min).", self.hearts, COST)
             ctx.stats["modo"] = "esperando corações"
@@ -84,18 +213,22 @@ class Flow(BaseFlow):
 
     def state_squad(self, ctx):
         if self._done():
-            return None
+            return "finish"
         if self._read_hearts(ctx) < COST:
-            ctx.click_and_confirm(52, 45, lambda c: c.screen() != "of_squad", timeout=6)     # seta de voltar
+            ctx.click_and_confirm(*BACK, lambda c: c.screen() != "of_squad", timeout=6)
             return "identify"
         return self._spend(ctx, BTN_OK, "of_squad")
 
     def state_confirm(self, ctx):
-        if self._done() or self.hearts is None or self.hearts < COST:
+        if self._done():
+            if not ctx.click_and_confirm(*BTN_YES, lambda c: c.screen() != "of_confirm", timeout=8):
+                raise RuntimeError("O 'Yes' do Confirm Mission não respondeu.")
+            return "finish"
+        if self.hearts is None or self.hearts < COST:
             if not ctx.click_and_confirm(*BTN_YES, lambda c: c.screen() != "of_confirm", timeout=8):
                 raise RuntimeError("O 'Yes' do Confirm Mission não respondeu.")
             ctx.control.sleep(2.0)
-            return None if self._done() else "identify"
+            return "identify"
         return self._spend(ctx, BTN_TRY, "of_confirm")
 
     def _spend(self, ctx, button, screen):
@@ -114,10 +247,12 @@ class Flow(BaseFlow):
     def state_wait_battle(self, ctx):
         end = time.monotonic() + 90
         while time.monotonic() < end:
+            if self._popup_estoque(ctx):
+                continue
             if ctx.screen() == "of_battle":
                 self.rounds += 1; self.counted = False
                 ctx.stats.inc("rounds_started")
-                log.info("Rodada %d/%d iniciada (corações restantes: %s).", self.rounds, self.max_rounds, self.hearts)
+                log.info("%s: rodada %d/%d iniciada (corações restantes: %s).", self.alvo["tag"], self.rounds, self.max_rounds, self.hearts)
                 return "battle"
             ctx.control.sleep(1.0)
         raise Unrecoverable("A batalha não começou em 90 s (print em logs/unknown). Não toco em mais nada.")
@@ -134,8 +269,8 @@ class Flow(BaseFlow):
         t0 = time.monotonic(); checked = 0.0
         while time.monotonic() - t0 < 420:
             scr = ctx.screen()
-            if scr in ("of_result", "of_level_up", "of_confirm"):
-                return "identify"
+            if scr in ("of_result", "of_level_up", "of_confirm", "of_ninja_way", "stage_list"):
+                return "identify"      # o jogo pode pular o resultado e voltar direto à lista
             if scr == "of_battle" and time.monotonic() - checked > 10:
                 self._ensure_auto(ctx); checked = time.monotonic()
             ctx.control.sleep(2.0)
@@ -144,6 +279,10 @@ class Flow(BaseFlow):
     def state_result(self, ctx):
         end = time.monotonic() + 90
         while time.monotonic() < end:
+            if self._popup_repeticao(ctx):
+                log.info("Popup 'Repetition Clear Reward' durante o resultado: toco OK.")
+                ctx.click(*BTN_POP_REP); ctx.control.sleep(1.5)
+                continue
             scr = ctx.screen()
             if scr in ("of_confirm", "stage_list", "of_ninja_way"):
                 return "identify"
@@ -155,11 +294,43 @@ class Flow(BaseFlow):
                 log.info("Level up! Corações: %s.", self.hearts)
             elif scr == "of_result" and not self.counted:
                 self.counted = True
-                won = any("exp" in w.norm for w in ocr.read(ctx.frame, (0, 420, 420, 90)))
+                won = any("exp" in w.norm for w in ocr.read(ctx.frame, RESULT_EXP))
                 ctx.stats.inc("wins" if won else "losses")
-                log.info("%s (rodada %d).", "VITÓRIA" if won else "DERROTA", self.rounds)
+                log.info("%s %s (rodada %d).", self.alvo["tag"], "VITÓRIA" if won else "DERROTA", self.rounds)
                 ctx.failure_shot(f"repetir_fase_r{self.rounds}", sub="resultados" if won else "derrotas")
             if scr == "of_level_up" or find(ctx.frame, "of_result_logo", 0.8, (0, 10, 380, 120)):
                 ctx.click(*TOUCH)
             ctx.control.sleep(2.5)
         raise Unrecoverable("Preso nas telas de resultado.")
+
+    def state_finish(self, ctx):
+        """Fase concluída (15 rodadas): volta à lista de cards e passa para o próximo alvo; no último, encerra."""
+        log.info("%s: %d rodadas concluídas.", self.alvo["tag"], self.rounds)
+        if "tab" in self.alvo and self.clears_alvo + self.rounds < LIMITE_CLEARS:
+            # varredura: fica na mesma fase; a lista confere o card e sai quando estiver 'Acquired'
+            self.clears_alvo += self.rounds
+            self.rounds = 0
+        else:
+            if "tab" in self.alvo:
+                log.info("%s: %d clears sem 'Acquired'; passo para a próxima fase.", self.alvo["tag"], LIMITE_CLEARS)
+            if self.idx + 1 >= len(self.alvos):
+                log.info("Todos os alvos concluídos.")
+                return None
+            self.idx += 1
+            self.rounds = 0
+            self.clears_alvo = 0
+        for _ in range(10):
+            if self._popup_repeticao(ctx):
+                ctx.click(*BTN_POP_REP); ctx.control.sleep(1.5)
+                continue
+            scr = ctx.screen()
+            if scr == "of_ninja_way":
+                log.info("Próximo alvo: %s.", self.alvo["tag"])
+                return "cards"
+            if scr in ("stage_list", "of_squad"):
+                ctx.click_and_confirm(*BACK, lambda c: c.screen() != scr, timeout=6)
+            elif scr in ("of_result", "of_level_up", "of_battle"):
+                ctx.control.sleep(2.0)
+            else:
+                ctx.control.sleep(1.5)
+        raise Unrecoverable("Não voltei à lista de cards entre os alvos.")

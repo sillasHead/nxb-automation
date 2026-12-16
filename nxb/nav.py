@@ -33,7 +33,13 @@ def go_home(ctx, max_steps: int = 5):
                 raise NavError("Menu aberto, mas o clique em Home não funcionou.")
             ctx.control.sleep(1.0)
             continue
-        if scr in ("of_ninja_way", "stage_list", "shop", "of_squad") or (scr is None and find(f, "hud_hamburger", 0.9, (1450, 0, 150, 110))):
+        # Tela de lista desconhecida (ex.: Regular): sobe pela seta de voltar, sem abrir o menu do hambúrguer
+        # (o menu não é reconhecido de forma confiável, e o clique repetido no hambúrguer virava um laço).
+        if scr is None:
+            b = find(f, "hud_back", 0.9, (0, 0, 180, 110))
+            if b:
+                ctx.click(*b.center); ctx.control.sleep(1.5); continue
+        if scr in ("of_ninja_way", "stage_list", "shop", "of_squad"):
             m = find(f, "hud_hamburger", 0.9, (1450, 0, 150, 110))
             if m and ctx.click_and_confirm(*m.center, lambda c: c.screen() == "menu_open", timeout=4.0):
                 continue

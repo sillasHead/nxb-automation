@@ -24,7 +24,7 @@ class Screen:
 SCREENS: dict[str, Screen] = {
     # ---------- jogo OFICIAL (15/12; inglês). Prefixo of_: não mexe nas telas da versão beta.
     # "Confirm Mission" (depois do Result): [Try Again ♥N] repete a fase e GASTA corações; [Yes] volta à lista.
-    "of_ninja_way": Screen("of_ninja_way", anchors=[("of_nw_title", (120, 100, 400, 90), 0.85), ("of_nw_tab", (30, 280, 300, 90), 0.85)]),
+    "of_ninja_way": Screen("of_ninja_way", anchors=[("of_nw_title", (120, 100, 400, 90), 0.85), ("of_nw_back", (0, 0, 130, 120), 0.85)]),
     "of_confirm": Screen("of_confirm", anchors=[("of_confirm_title", (600, 110, 400, 100), 0.85), ("of_try_again", (460, 630, 230, 90), 0.85)],
                          forbidden=[(455, 635, 235, 100, "hearts")]),
     "of_level_up": Screen("of_level_up", anchors=[("of_levelup_title", (360, 150, 880, 210), 0.75), ("of_levelup_lvl", (370, 480, 320, 130), 0.8)]),

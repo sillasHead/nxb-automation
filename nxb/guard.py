@@ -48,7 +48,7 @@ def open_game(ctx, timeout=120.0) -> str | None:
     """Home do BlueStacks -> ícone do NxB -> espera o jogo mostrar uma tela conhecida. Serve para abrir ou retornar."""
     go_bs_home(ctx)
     for attempt in range(1, 4):
-        m = find(ctx.snap(), "bs_icon_nxb", 0.85)
+        m = find(ctx.snap(), "bs_icon_nv", 0.85)
         if not m:
             raise GameNotRunning("Ícone do NxB não encontrado na Home do BlueStacks (jogo não instalado?).")
         if ctx.click_and_confirm(*m.center, lambda c: not in_bs_home(c.snap()), retries=1, timeout=4.0):
@@ -83,6 +83,13 @@ def ensure_game(ctx) -> str | None:
         return scr
     from .screens import in_game_ui
     if in_game_ui(ctx.frame):
+        # Transição (tela ainda carregando/mudando): espera um pouco antes de agir. Antes, uma tela da lista
+        # (ex.: Ninja Way Mission com uma âncora fora do lugar) virava "tela desconhecida" e o script tocava no
+        # hambúrguer, abrindo o menu do jogo.
+        ctx.control.sleep(3.0)
+        scr = ctx.screen()
+        if scr:
+            return scr
         from .nav import go_home, NavError
         log.info("Tela do jogo ainda não ensinada (com o cabeçalho do jogo): voltando à home pelo menu do jogo.")
         try:

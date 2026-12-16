@@ -29,6 +29,13 @@ STATE_PT = {"identify": "reconhecendo a tela", "boot": "abrindo o jogo", "to_rou
             "confirm": "confirmando (Ryo)", "wait_result": "invocando", "again": "invocar novamente", "ok": "fechando o resultado",
             "finish": "resumo", "no_attempts": "missão sem tentativas hoje", "close_confirm": "fechando confirmação", "go_home": "voltando à tela inicial"}
 
+# Modos do fluxo repetir_fase: (rótulo, valor gravado em [fluxo.repetir_fase] alvo)
+ALVO_MODOS_REPETIR = [
+    ("Varrer todas as abas: só o que falta (Acquired)", "varrer"),
+    ("Só a fase aberta no detalhe", "selecionada"),
+    ("Lista fixa antiga (ALVOS)", ""),
+]
+
 # Configurações principais: (rótulo, seção, chave, tipo, extra). Seção "perfil" = perfil do personagem ativo.
 SETTINGS = [
     ("Corações", None, None, "header", None),
@@ -389,6 +396,11 @@ class App:
         self.rounds = tk.StringVar()
         self.spin = ttk.Spinbox(top, from_=0, to=9999, width=6, textvariable=self.rounds, font=(F, 10)); self.spin.pack(side="left", padx=8)
         lbl(top, "0 = sem limite", 9, fg=MUTED).pack(side="left")
+        # Repetir fases (repetir_fase): o que repetir. Só vale para esse fluxo.
+        self.alvo_var = tk.StringVar()
+        self.alvo_combo = ttk.Combobox(r, textvariable=self.alvo_var, state="readonly", font=(F, 9), width=44,
+                                       values=[t for t, _ in ALVO_MODOS_REPETIR])
+        self.alvo_combo.pack(anchor="w", padx=14, pady=(0, 6))
         btns = tk.Frame(r, bg=CARD); btns.pack(fill="x", padx=14)
         self.btn_start = flat_button(btns, "▶  Iniciar", self.start, GO, big=True); self.btn_start.pack(side="left")
         self.btn_pause = flat_button(btns, "⏸  Pausar", self.pause, WAIT); self.btn_pause.pack(side="left", padx=(8, 0), fill="y")
@@ -456,6 +468,12 @@ class App:
         else:
             self.spin.state(["!disabled"])
             self.rounds.set(str(cfg.get("fluxo", {}).get(f["id"], {}).get("rodadas", cfg.get("farm", {}).get("rodadas", 0))))
+        if f["id"] == "repetir_fase":
+            self.alvo_combo.state(["!disabled"])
+            atual = cfg.get("fluxo", {}).get("repetir_fase", {}).get("alvo", "varrer")
+            self.alvo_var.set(next((t for t, v in ALVO_MODOS_REPETIR if v == atual), ALVO_MODOS_REPETIR[0][0]))
+        else:
+            self.alvo_combo.state(["disabled"])
         self.prefs["flow"] = f["id"]; self._save_prefs()
 
     def _wheel(self, e):
@@ -716,6 +734,11 @@ class App:
                     save_local([(f"fluxo.{f['id']}", "rodadas", n)])
             except Exception as e:
                 messagebox.showerror("NxB", f"Não consegui gravar o config.local.toml ({e}). Corrija o arquivo ou apague-o."); return
+        if f["id"] == "repetir_fase":
+            valor = dict(ALVO_MODOS_REPETIR).get(self.alvo_var.get(), "varrer")
+            try: save_local([("fluxo.repetir_fase", "alvo", valor)])
+            except Exception as e:
+                messagebox.showerror("NxB", f"Não consegui gravar o modo de repetição ({e})."); return
         LOGS.mkdir(exist_ok=True)
         try: CMD_FILE.unlink()
         except OSError: pass

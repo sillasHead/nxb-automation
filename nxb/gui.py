@@ -197,6 +197,7 @@ FILES = [   # aba Arquivos: (título, caminho, descrição)
     ("Execuções", LOGS / "stats.jsonl", "Resumo de cada execução: rodadas, vitórias, tempo, destravamentos..."),
 ]
 FEED_WORDS = ("VITÓRIA (", "DERROTA (", "Coleta:", "Iniciado '", "Interrompido", "concluído", "Pausado pela", "Retomado pela", "Parar pedido", "Parei:", "Lote ", "Resumo do summon", "Summon encerrado", "Item NOVO")
+REPETIR_LABELS = {"mode": "Fase atual", "stock": "Estoque LP aceito", "drop": "Fases 'Acquired'", "rate": "Faltam no card"}
 SUMMON_LABELS = {"rounds": "Lotes 10x", "wl": "Ryo gasto", "hearts": "Ryo (saldo)", "mode": "Chakra (saldo)",
                  "stock": "Tipos de item", "drop": "Chakra ganho", "rate": "—", "unstick": "Destravamentos"}
 FEED_SKIP = ("Possível mudança de UI",)   # aviso técnico frequente: fica só no Log
@@ -845,8 +846,15 @@ class App:
         f["rate"].config(text=("x" + fmt_int(int(drop * 3600 / secs))) if drop and secs > 300 else "—")
         f["unstick"].config(text=str(s.get("unstick", 0)))
         f["errors"].config(text=str(s.get("errors", 0)))
+        rep = st.get("flow") == "repetir_fase"
+        if rep:     # varredura das abas: a fase atual, o progresso (Acquired) e o que falta no card
+            f["rounds"].config(text=str(n))
+            f["mode"].config(text=s.get("alvo_atual", "—"))
+            f["stock"].config(text=str(s.get("estoque_aceitos", 0)))
+            f["drop"].config(text=f"{s.get('fases_acquired', 0)} de {s['fases_total']}" if "fases_total" in s else "—")
+            f["rate"].config(text=str(s["faltam"]) if "faltam" in s else "—")
         summon = st.get("flow") == "summon_ryo"
-        alt = SUMMON_LABELS if summon else ({"mode": "Missão"} if st.get("flow") == "repetir_selecionado" else {})
+        alt = SUMMON_LABELS if summon else REPETIR_LABELS if rep else ({"mode": "Missão"} if st.get("flow") == "repetir_selecionado" else {})
         for k, (nl, name) in self.field_names.items():
             if nl.cget("text") != alt.get(k, name): nl.config(text=alt.get(k, name))
         if summon:

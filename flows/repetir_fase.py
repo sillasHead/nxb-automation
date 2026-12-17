@@ -13,8 +13,8 @@ from nxb.hud import read_hearts
 log = logging.getLogger("nxb")
 
 TITLE = "Repetir fases da Ninja Way Mission — jogo oficial"
-DESCRIPTION = ("Repete, em Auto e pelo Try Again (3♥), as fases da lista ALVOS (Naruto's Return B1-B3, Invading Akatsuki B1, "
-               "The Reunion B5), 15 rodadas cada. Comece com a Ninja Way Mission aberta.")
+DESCRIPTION = ("Varredura das 5 abas da Ninja Way Mission (25 fases): repete, em Auto e pelo Try Again (3♥), só as que ainda "
+               "não estão 'Acquired'. Aceita o estoque de LP (autorizado). Comece com a lista de cards aberta.")
 STEPS = ["aba", "card", "Next", "OK ♥3", "batalha (Auto)", "Result / Level Up", "Try Again"]
 STATUS = "em teste"
 
@@ -75,6 +75,8 @@ class Flow(BaseFlow):
         self.hearts = None          # sabido (lido ou descontado); None = preciso ler na lista
         self.counted = True
         self.clears_alvo = 0        # varredura: clears já feitos nesta fase (para o limite)
+        self.aba_selecionada = None  # varredura: aba que está aberta na lista (clica só ao trocar)
+        self.acquired = set()        # varredura: fases vistas 'Acquired' nesta execução (para o painel)
 
     @property
     def alvo(self):
@@ -102,6 +104,7 @@ class Flow(BaseFlow):
         finally:
             ctx.allow = set()
         self.hearts = None      # volta a ser lido na lista
+        ctx.stats.inc("estoque_aceitos")
         return True
 
     def _ler_card(self, ctx, nome, cx):
@@ -132,6 +135,16 @@ class Flow(BaseFlow):
             return None
         return "cards"
 
+    def _espera_resultado(self, ctx):
+        """Rodada sem resultado registrado: espera até 12 s pela tela de Result antes de encerrar."""
+        end = time.monotonic() + 12
+        while time.monotonic() < end:
+            scr = ctx.screen()
+            if scr in ("of_result", "of_level_up") or find(ctx.frame, "of_result_logo", 0.8, (0, 10, 380, 120)):
+                return True
+            ctx.control.sleep(1.0)
+        return False
+
     def state_identify(self, ctx):
         end = time.monotonic() + 60
         while time.monotonic() < end:
@@ -149,6 +162,8 @@ class Flow(BaseFlow):
             if state:
                 # Fim do alvo: só passa a finish quando a batalha já foi contada (resultado/popup tratados).
                 if self._done() and state not in ("result", "confirm"):
+                    if not self.counted and self._espera_resultado(ctx):
+                        return "result"     # a rodada ainda não tem resultado registrado: conta antes de encerrar
                     return "finish"
                 return state
             ctx.control.sleep(1.0)
@@ -161,17 +176,31 @@ class Flow(BaseFlow):
         a = self.alvo
         if a["aba"] is None:
             raise Unrecoverable("Modo 'selecionada': abra a fase no detalhe antes de iniciar (estou na lista de cards). Não toquei.")
-        ctx.click(*a["aba"]); ctx.control.sleep(1.5)
         if "tab" in a:      # varredura: pula o que já está 'Acquired' e roda só o que falta
+            ctx.stats["alvo_atual"] = a["tag"]
+            ctx.stats["fases_total"] = len(self.alvos)
+            if self.aba_selecionada != a["tab"]:      # clica na aba só ao trocar de aba
+                ctx.click(*a["aba"]); ctx.control.sleep(1.5)
+                self.aba_selecionada = a["tab"]
             r = self._ler_card(ctx, a["nome"], a["carta"][0])
+            if r is None:       # confere de novo com a aba certa aberta (o jogo pode ter voltado à aba padrão)
+                ctx.click(*a["aba"]); ctx.control.sleep(1.5)
+                self.aba_selecionada = a["tab"]
+                r = self._ler_card(ctx, a["nome"], a["carta"][0])
             if r is None:
                 log.info("%s: card não encontrado nesta aba; pulo.", a["tag"])
                 return self._pular()
             if r == 0:
+                self.acquired.add(a["tag"])
+                ctx.stats["fases_acquired"] = len(self.acquired)
+                ctx.stats["faltam"] = 0
                 log.info("%s: já 'Acquired'; pulo.", a["tag"])
                 return self._pular()
             self.max_rounds = 1     # um clear por vez; a lista é conferida de novo a cada clear
+            ctx.stats["faltam"] = r
             log.info("%s: faltam %d clear(s) para o próximo prêmio (ainda sem 'Acquired').", a["tag"], r)
+        if "tab" not in a:
+            ctx.click(*a["aba"]); ctx.control.sleep(1.5)
         if not ctx.click_and_confirm(*a["carta"], lambda c: c.screen() == "stage_list", timeout=6):
             raise Unrecoverable(f"Não abri o card {a['tag']}.")
         return "stage"

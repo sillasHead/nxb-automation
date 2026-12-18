@@ -77,6 +77,7 @@ SETTINGS = [
     ("Sair da sala se faltar gente a N segundos do fim", "fluxo.attack_mission", "sair_com_segundos", int, (0, 30)),
     ("Jogadores na sala para ficar", "fluxo.attack_mission", "jogadores_minimos", int, (2, 4)),
     ("Parar quando derrotas > vitórias, a partir de N derrotas", "fluxo.attack_mission", "derrotas_minimas_para_parar", int, (1, 20)),
+    ("Parar com N derrotas seguidas (0 = desligado)", "fluxo.attack_mission", "derrotas_seguidas_para_parar", int, (0, 20)),
     ("Farm alternado (Shura EX + Estágio 4)", None, None, "header", None),
     ("Ryo Summon 10x", None, None, "header", None),
 ]

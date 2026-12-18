@@ -78,6 +78,8 @@ class Flow(BaseFlow):
         self.sair_s = g("sair_com_segundos", 5)
         self.min_jog = g("jogadores_minimos", 4)
         self.min_derrotas = g("derrotas_minimas_para_parar", 3)
+        self.max_seguidas = g("derrotas_seguidas_para_parar", 4)    # 0 = desligado
+        self.seguidas = 0
         self.wins = self.losses = self.partidas = 0
         self.recusas = 0
         self.falhas_team = 0
@@ -607,13 +609,16 @@ class Flow(BaseFlow):
             raise Unrecoverable("A batalha acabou mas não vi a tela de Result (print em logs/attack_mission). Não toquei.")
         venceu = bool(venceu)
         if venceu:
-            self.wins += 1
+            self.wins += 1; self.seguidas = 0
         else:
-            self.losses += 1
+            self.losses += 1; self.seguidas += 1
             self._grava(ctx, "derrota_a_conferir")   # tela de derrota ainda não aprendida: fica o print para conferir
         ctx.stats.inc("wins" if venceu else "losses")
         log.info("Attack Mission %s (partida %d). Placar: %d V / %d D.", "VITÓRIA" if venceu else "DERROTA",
                  self.partidas, self.wins, self.losses)
+        if self.max_seguidas and self.seguidas >= self.max_seguidas:
+            # pega uma quebra no meio de uma execução longa (ex.: o jogo mudou), que o placar total demoraria a mostrar
+            raise TooManyLosses(f"{self.seguidas} derrotas seguidas: parei (placar {self.wins} V / {self.losses} D).")
         if self.losses >= self.min_derrotas and self.losses > self.wins:
             raise TooManyLosses(f"Derrotas ({self.losses}) passaram das vitórias ({self.wins}): parei.")
         return "identify"

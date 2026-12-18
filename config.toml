@@ -96,6 +96,7 @@ fugir_quando_selado = false      # selado com um inimigo (TARGET): círculos no 
 sair_com_segundos = 5            # sala sem gente suficiente faltando N s: sai e procura outra equipe
 jogadores_minimos = 4            # jogadores na sala para ficar
 derrotas_minimas_para_parar = 3  # para quando as derrotas passam das vitórias, a partir de N derrotas
+derrotas_seguidas_para_parar = 4 # para com N derrotas seguidas, mesmo com muitas vitórias antes (0 = desligado)
 
 [batalha]
 soltar_trap = true            # preso em trap (melee vira a boca de armadilha): solta com a barra de espaço / toque rápido, em qualquer fluxo

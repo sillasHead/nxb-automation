@@ -65,25 +65,36 @@ class Flow(BaseFlow):
     start = "identify"
 
     def __init__(self):
-        g = lambda k, d: config.flow_get(self.name, k, d)
-        self.max_partidas = g("rodadas", 0)                 # 0 = sem limite
-        self.usar_skill = g("usar_skill_velocidade", True)
-        bt = config._load().get("botoes", {}).get(g("skill_botao", "baixa"), [1220, 815])
-        self.skill_xy = (int(bt[0]), int(bt[1]))
-        self.skill_atraso = float(g("skill_atraso_s", 2))  # espera depois de a skill ficar pronta (poupa chakra)
-        # em % do máximo (cada conta tem um chakra máximo diferente): abaixo disso não usa a skill de velocidade
-        self.chakra_pct = float(g("skill_chakra_minimo_pct", 35))
-        self.fugir = g("fugir_quando_selado", False)       # círculos no joystick enquanto selado com TARGET
+        self.recarregar_config()
         self._obs_reset()
-        self.sair_s = g("sair_com_segundos", 5)
-        self.min_jog = g("jogadores_minimos", 4)
-        self.min_derrotas = g("derrotas_minimas_para_parar", 3)
-        self.max_seguidas = g("derrotas_seguidas_para_parar", 4)    # 0 = desligado
         self.seguidas = 0
         self.wins = self.losses = self.partidas = 0
         self.recusas = 0
         self.falhas_team = 0
         self.ult_shurikens = None
+
+    def recarregar_config(self):
+        """Lê as opções. O motor chama de novo quando a configuração muda (interface): vale no próximo estado, sem
+        reiniciar. Placar e contadores não são zerados."""
+        g = lambda k, d: config.flow_get(self.name, k, d)
+        novo = getattr(self, "skill_xy", None) is not None
+        self.max_partidas = g("rodadas", 0)                 # 0 = sem limite
+        self.usar_skill = g("usar_skill_velocidade", True)
+        bt = config.CFG.get("botoes", {}).get(g("skill_botao", "baixa"), [1220, 815])
+        self.skill_xy = (int(bt[0]), int(bt[1]))
+        self.skill_atraso = float(g("skill_atraso_s", 2))  # espera depois de a skill ficar pronta (poupa chakra)
+        # em % do máximo (cada conta tem um chakra máximo diferente): abaixo disso não usa a skill de velocidade
+        self.chakra_pct = float(g("skill_chakra_minimo_pct", 35))
+        self.fugir = g("fugir_quando_selado", False)       # círculos no joystick enquanto selado com TARGET
+        self.sair_s = g("sair_com_segundos", 5)
+        self.min_jog = g("jogadores_minimos", 4)
+        self.min_derrotas = g("derrotas_minimas_para_parar", 3)
+        self.max_seguidas = g("derrotas_seguidas_para_parar", 4)    # 0 = desligado
+        if novo:
+            log.info("Attack Mission: configuração recarregada (rodadas %s, skill %s, atraso %g s, chakra mín. %g%%, "
+                     "fuga %s, sair com %s s, derrotas %s / %s seguidas).", self.max_partidas or "sem limite",
+                     "sim" if self.usar_skill else "não", self.skill_atraso, self.chakra_pct,
+                     "sim" if self.fugir else "não", self.sair_s, self.min_derrotas, self.max_seguidas)
 
     # ------------------------------------------------------------------ shurikens (HUD, canto superior esquerdo)
     @staticmethod

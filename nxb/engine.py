@@ -350,6 +350,9 @@ class Flow:
                     state = self.interrupts[scr_now]
             if self._dismiss_server_popup(ctx):
                 state = self.after_server_popup(ctx, state); continue
+            # configuração mudada (interface ou arquivo) vale já no próximo estado, sem reiniciar o fluxo
+            if config.reload_if_changed() and hasattr(self, "recarregar_config"):
+                self.recarregar_config()
             fn = getattr(self, f"state_{state}", None)
             if fn is None:
                 raise RuntimeError(f"Estado inexistente: {state}")

@@ -23,6 +23,11 @@
   Auto e ao soltar ele volta).
 - Líder saiu: balão "Squad Leader left the mission." por cima da sala (cobre um card e bloqueia a seta). Toca no texto do
   balão; se não fechar, Esc. Rede: sala por mais de 75 s sem começar = sai e procura outra equipe.
+- Erro do jogo no meio da batalha: popup "Error / Unknown error during mission. Returning to title." (o "Auto" continua legível
+  embaixo). OK -> tela preta -> dica -> título "Ninja Voltage ReAnimation" (parado até um toque) -> NOW LOADING -> home.
+  A partida não conta como vitória nem derrota.
+- Selo: tem de ser EXATAMENTE o ícone da chama de chakra com X (outros debuffs também são hexágonos, alguns com X): ícone >= 0,90,
+  desenho do miolo >= 0,90 e X vermelho. Fuga vista ao vivo às 12:28 (selo de ~8 s com TARGET).
 - Testes de 18/12: 11 partidas, 11 vitórias.
 - Paradas: derrotas > vitórias a partir de 3 derrotas, ou 4 derrotas seguidas (pega quebra no meio de execução longa).
 - Motor: o guard nunca sai do jogo com o cabeçalho visível; o fluxo pode dizer ao preflight que conhece a tela (`conhece_tela`).

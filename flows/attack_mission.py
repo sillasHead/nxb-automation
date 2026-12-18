@@ -49,6 +49,16 @@ PROIBIDAS = ("shinobite", "purchase", "buy", "recover", "insta", "ticket", "logo
 SAIDA = ROOT / "logs" / "attack_mission"
 
 
+_TSELO = None
+
+
+def _template_selo():
+    global _TSELO
+    if _TSELO is None:
+        _TSELO = cv2.imread(str(ROOT / "assets" / "templates" / "am_selo_status.png"))
+    return _TSELO
+
+
 def _txt(ws, x0=0, y0=0, x1=1600, y1=900):
     return "".join(w.norm for w in ws if x0 <= w.center[0] <= x1 and y0 <= w.center[1] <= y1)
 
@@ -172,6 +182,10 @@ class Flow(BaseFlow):
         """Estado para as palavras da tela; 'espera' = transição (carregando); None = não conheço."""
         titulo = _txt(ws, *self._box(TITULO_POPUP))
         tudo = _txt(ws)
+        if "unknownerror" in tudo or "returningtotitle" in tudo:
+            return "erro_missao"
+        if "reanimation" in tudo and "mission" not in tudo and "menu" not in tudo:
+            return "titulo"             # tela de título (depois do erro / reabertura): espera um toque
         if any(p in _txt(ws, 200, 100, 1400, 620) for p in PROIBIDAS) and \
                 any(w.norm in ("no", "cancel", "close") and 560 <= w.center[1] <= 780 for w in ws):
             return "recusa"             # popup de compra/recuperação (ex.: shurikens com shinobite): recusar, nunca aceitar
@@ -311,6 +325,29 @@ class Flow(BaseFlow):
         ctx.control.sleep(1.5)
         return "sem_shuriken"
 
+    def state_erro_missao(self, ctx):
+        """'Error: Unknown error during mission. Returning to title.' (visto 18/12, no meio da batalha): OK leva ao título
+        (tela preta, dica, título). Partida perdida pelo erro: não conta como vitória nem derrota."""
+        log.warning("Erro do jogo na missão ('Unknown error... Returning to title'): OK; volto pelo título.")
+        ctx.stats.inc("erros_missao")
+        self._grava(ctx, "erro_missao")
+        f = ctx.snap()
+        if find(f, "am_erro", 0.85, ROI_TITULO_T):
+            ctx.ptr.click(*BTN_OK_POPUP); ctx.stats.inc("clicks")
+        else:
+            ok = _acha(self._ler(ctx), "ok", 560, 600, 1040, 760)
+            if not ok:
+                return "identify"
+            self._toca_palavra(ctx, ok)
+        ctx.control.sleep(4.0)
+        return "identify"
+
+    def state_titulo(self, ctx):
+        """Título 'Ninja Voltage ReAnimation': parado até um toque (visto 18/12: toque no meio > NOW LOADING > home)."""
+        log.info("Tela de título: toco para entrar.")
+        ctx.click(800, 400); ctx.control.sleep(5.0)
+        return "identify"
+
     def state_sem_squad(self, ctx):
         """'Unable to find a Squad to join.': Esc e Team Battle de novo (ensinado pelo usuário)."""
         log.info("Nenhuma equipe disponível: Esc e Team Battle de novo.")
@@ -441,6 +478,8 @@ class Flow(BaseFlow):
             tudo = _txt(ws)
             if "leaderleft" in tudo or "leftthemission" in tudo:
                 return "lider_saiu"
+            if "unknownerror" in tudo or "returningtotitle" in tudo:
+                return "erro_missao"
             if "chooseshinobi" not in _txt(ws, 300, 100, 1300, 180):
                 return "identify"           # começou: decide pela tela
             if time.monotonic() - t_sala > 75:
@@ -533,8 +572,17 @@ class Flow(BaseFlow):
         """Selado = o ícone de efeito 'chakra selado' (hexágono roxo com X vermelho) na fileira embaixo da vida. A posição
         na fileira muda com a quantidade de efeitos, então procura na fileira toda. Aprendido 18/12 em 2 selos reais
         (template 0,96-1,0; X vermelho 0,42). Ícone fixo do jogo: vale para qualquer conta/personagem."""
-        m = find(f, "am_selo_status", 0.85, ROI_EFEITOS)
+        # EXATAMENTE esse ícone (o usuário avisou: outros debuffs também são hexágonos, alguns com X). Três testes:
+        # 1) o ícone inteiro >= 0,90; 2) o DESENHO do miolo (chama de chakra) >= 0,90; 3) o X vermelho no canto.
+        # Medido 18/12: selos reais 0,96-1,0 / 1,00; outro hexágono roxo 0,52 / 0,43; olho roxo e punhos < 0,5.
+        m = find(f, "am_selo_status", 0.90, ROI_EFEITOS)
         if not m:
+            return False
+        t = _template_selo()
+        c = f[m.y:m.y + t.shape[0], m.x:m.x + t.shape[1]]
+        if c.shape[:2] != t.shape[:2]:
+            return False
+        if float(cv2.matchTemplate(c[4:34, 4:32], t[8:30, 8:28], cv2.TM_CCOEFF_NORMED).max()) < 0.90:
             return False
         h = cv2.cvtColor(f[m.y + 20:m.y + 38, max(0, m.x - 4):m.x + 12], cv2.COLOR_BGR2HSV)
         return float((((h[..., 0] < 10) | (h[..., 0] > 170)) & (h[..., 1] > 150) & (h[..., 2] > 150)).mean()) > 0.2
@@ -598,6 +646,9 @@ class Flow(BaseFlow):
                         ctx.ptr.click(*self.skill_xy); ctx.stats.inc("clicks")
                         ult_skill = time.monotonic(); pronta_desde = None; self._poupando = False
                         ctx.stats.inc("skill_usos")
+            if find(f, "am_erro", 0.85, ROI_TITULO_T):
+                # popup de erro por cima da batalha: o 'Auto' continua legível embaixo, então o modo não denuncia (18/12)
+                return "erro_missao"
             self._observa_selo(ctx, f, chakra)
             if self.fugir and self._escuro_desde is not None and time.monotonic() - self._escuro_desde >= 1.0 \
                     and time.monotonic() - self._escuro_desde < 20:

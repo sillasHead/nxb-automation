@@ -43,3 +43,7 @@
   tocada ali seria um toque perdido). O Team Battle não tem esse botão e usa a checagem do modo Auto.
 - Result do Attack Mission: vitória = "Win Bonus" + estrela do 1º objetivo dourada; divergência conta derrota. Derrota vista (print do irmão, 18/12): a página 2 do Result mantém o rótulo
   "Win Bonus" com valor 0 e sem itens, por isso só o texto não basta; o valor (maior lido na página, OCR em escala 2) tem de ser > 0.
+
+## 18/12: aviso "Squad Leader left the mission" fora da sala
+Aparece também depois que a sala fecha, sobre o mapa da missão (parou o fluxo 2x como tela desconhecida). O fluxo o reconhece
+em qualquer tela; um toque no texto fecha e volta à lista de equipes (conferido ao vivo).

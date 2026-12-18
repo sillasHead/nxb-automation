@@ -174,6 +174,8 @@ class Flow(BaseFlow):
         tudo = _txt(ws)
         if "unknownerror" in tudo or "returningtotitle" in tudo:
             return "erro_missao"
+        if "leaderleft" in tudo or "leftthemission" in tudo:
+            return "lider_saiu"          # o balão também aparece depois da sala, sobre o mapa da missão (18/12)
         if "reanimation" in tudo and "mission" not in tudo and "menu" not in tudo:
             return "titulo"             # tela de título (depois do erro / reabertura): espera um toque
         if any(p in _txt(ws, 200, 100, 1400, 620) for p in PROIBIDAS) and \
@@ -511,22 +513,20 @@ class Flow(BaseFlow):
         return "identify"           # ainda na sala: identify reconhece e a sala tenta de novo (com a rede de 75 s)
 
     def state_lider_saiu(self, ctx):
-        """'Squad Leader left the mission.' (balão sobre a sala, visto 18/12): toca no balão para fechar e volta à lista.
-        Se o balão não fechar, Esc (sai da sala)."""
+        """'Squad Leader left the mission.' (balão visto 18/12 sobre a sala e sobre o mapa da missão): um toque no texto fecha
+        e o jogo volta à lista de equipes (conferido ao vivo)."""
         log.info("O líder saiu da missão: fecho o aviso e procuro outra equipe.")
         ctx.stats.inc("lider_saiu")
         self._grava(ctx, "lider_saiu")
-        for tentativa in range(4):
+        for _ in range(4):
             ws = self._ler(ctx)
             if not ("leaderleft" in _txt(ws) or "leftthemission" in _txt(ws)):
                 return "identify"
-            if tentativa < 2:
-                w = _acha(ws, "leaderleft") or _acha(ws, "squadleader") or _acha(ws, "leftthemission")
-                ctx.ptr.click(*(w.center if w else (800, 440))); ctx.stats.inc("clicks")   # texto do balão: não é botão
-            else:
-                ctx.ptr.key(win32con.VK_ESCAPE)
-            ctx.control.sleep(1.5)
-        return "sair_sala"
+            w = _acha(ws, "leaderleft") or _acha(ws, "squadleader") or _acha(ws, "leftthemission")
+            ctx.ptr.click(*(w.center if w else (800, 452))); ctx.stats.inc("clicks")   # texto do balão: não é botão
+            ctx.control.sleep(2.0)
+        p = self._grava(ctx, "lider_saiu_preso")
+        raise Unrecoverable(f"O aviso 'Squad Leader left the mission' não fechou com 4 toques (print: {p}).")
 
     # ------------------------------------------------------------------ batalha (skill/selo/fuga: nxb/combate.py)
     def state_battle(self, ctx):

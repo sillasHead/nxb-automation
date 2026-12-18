@@ -5,6 +5,8 @@ Gasta SÓ corações. Sem corações, volta à lista ("Yes") e ESPERA recuperar 
 Popup "Repetition Clear Reward" (fim da repetição do próprio jogo): toca OK e segue."""
 import logging, re, time
 from nxb import config, ocr
+from nxb.combate import Combate
+from nxb.engine_paths import ROOT
 from nxb.engine import Flow as BaseFlow
 from nxb.recovery import Unrecoverable
 from nxb.vision import find
@@ -27,6 +29,7 @@ ALVOS = [
     {"nome": "battle5", "tag": "The Reunion B5", "aba": (743, 327), "carta": (1368, 600)},
     {"nome": "battle4", "tag": "The Reunion B4", "aba": (743, 327), "carta": (1087, 600)},
 ]
+SAIDA = ROOT / "logs" / "repetir_fase"
 BACK = (52, 45)
 TOUCH = (800, 840)
 BTN_TRY, BTN_YES = (570, 685), (1030, 685)
@@ -57,7 +60,12 @@ class Flow(BaseFlow):
     name = "repetir_fase"
     start = "identify"
 
+    def recarregar_config(self):
+        """O motor chama quando a configuração muda (interface): vale na próxima rodada, sem reiniciar."""
+        self.combate.recarregar()
+
     def __init__(self):
+        self.combate = Combate(self.name, SAIDA)   # skill de velocidade, selo e fuga: igual ao Attack Mission (nxb/combate.py)
         self.max_rounds = config.flow_get(self.name, "rodadas", 15)
         # [fluxo.repetir_fase] alvo: "selecionada" = a fase aberta no detalhe; "varrer" = todas as abas (só o que falta);
         # nome exato de um item de ALVOS = só esse; vazio = lista ALVOS inteira
@@ -320,12 +328,16 @@ class Flow(BaseFlow):
 
     def state_battle(self, ctx):
         t0 = time.monotonic(); checked = 0.0; last_screen = 0.0
+        self.combate.reset()
         while time.monotonic() - t0 < 420:
-            ctx.snap()          # já solta trap sozinho (nxb/engine.py: Ctx._soltar_trap)
+            f = ctx.snap()      # já solta trap sozinho (nxb/engine.py: Ctx._soltar_trap)
+            if self.combate.tick(ctx, f, so_na_batalha=True):   # skill de velocidade, selo e fuga (só com o botão de pausa na tela)
+                continue
             if time.monotonic() - last_screen >= 2.0:
                 last_screen = time.monotonic()
                 scr = ctx.screen()
                 if scr in ("of_result", "of_level_up", "of_confirm", "of_ninja_way", "stage_list"):
+                    self.combate.resumo(ctx, self.rounds)
                     return "identify"      # o jogo pode pular o resultado e voltar direto à lista
                 if scr == "of_battle" and time.monotonic() - checked > 10:
                     self._ensure_auto(ctx); checked = time.monotonic()

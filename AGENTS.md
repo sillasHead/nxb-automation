@@ -28,7 +28,7 @@ Pausar Ctrl+Alt+P, parar Ctrl+Alt+S. Coordenadas sempre canônicas 1600x900.
 
 ## Mapa do código
 Motor: `nxb/window` `capture` `inputs` `vision` `ocr` `engine` (Ctx/Flow) `guard` `recovery` `nav` `control` `runstate` `safety`
-`results` `limpeza` `gui` `hud` (corações). Telas: `nxb/screens.py` (prefixo `of_` = aprendidas na final). Fluxos: `flows/repetir_fase`
+`results` `limpeza` `gui` `hud` (corações) `combate` (batalha compartilhada: skill de velocidade, selo/TARGET e fuga; todo fluxo com batalha usa). Telas: `nxb/screens.py` (prefixo `of_` = aprendidas na final). Fluxos: `flows/repetir_fase`
 (Battle 4 pelo Try Again), `flows/attack_mission` (Team Battle) e `flows/start` (abrir o jogo; vem da beta, ainda não validado na final). Configuração: `config.toml` +
 `config.local.toml`. Módulos da beta sem fluxo hoje, guardados para portar: `rotas`, `summon_items`, `drop_items`.
 

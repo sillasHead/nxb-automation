@@ -11,6 +11,7 @@ coordenadas fixas. Tela que não conheço: grava o print em logs/attack_mission/
 import logging, re, time
 import cv2, numpy as np, win32con
 from nxb import config, ocr
+from nxb.combate import Combate
 from nxb.engine import Flow as BaseFlow
 from nxb.engine_paths import ROOT
 from nxb.recovery import Unrecoverable
@@ -32,11 +33,9 @@ BTN_MISSION_HOME = (1345, 350)
 BTN_MODE = (797, 833)
 MODE_ROI = (680, 800, 240, 70)           # "Auto" / "Manual" / "Semi-Auto"
 TOUCH = (800, 840)
-JOYSTICK = (300, 660)                   # joystick: qualquer ponto do lado esquerdo inferior (ensinado pelo usuário 18/12)
 TITULO_POPUP = (400, 110, 800, 100)
 COUNTDOWN_ROI_NUM = (740, 5, 130, 70)    # contagem da sala, topo central
 ROI_LISTA = (200, 170, 1250, 620)        # as até 8 equipes (2 colunas x 4 linhas)
-ROI_EFEITOS = (185, 108, 330, 64)        # fileira de ícones de efeito embaixo da vida/chakra (batalha)
 # Templates (assets/templates/am_*.png, 18/12): checagens de milissegundos nos momentos em que a velocidade importa.
 # Se o jogo mudar o visual e o template não casar, o fluxo cai no reconhecimento por texto (mais lento, mas segue).
 ROI_TITULO_T = (600, 110, 400, 110)      # títulos "Caution" / "Can't Join"
@@ -48,15 +47,6 @@ BTN_OK_POPUP = (800, 673)
 PROIBIDAS = ("shinobite", "purchase", "buy", "recover", "insta", "ticket", "logout", "shop")   # nunca tocar OK/Yes nesses popups
 SAIDA = ROOT / "logs" / "attack_mission"
 
-
-_TSELO = None
-
-
-def _template_selo():
-    global _TSELO
-    if _TSELO is None:
-        _TSELO = cv2.imread(str(ROOT / "assets" / "templates" / "am_selo_status.png"))
-    return _TSELO
 
 
 def _txt(ws, x0=0, y0=0, x1=1600, y1=900):
@@ -76,7 +66,6 @@ class Flow(BaseFlow):
 
     def __init__(self):
         self.recarregar_config()
-        self._obs_reset()
         self.seguidas = 0
         self.wins = self.losses = self.partidas = 0
         self.recusas = 0
@@ -87,24 +76,19 @@ class Flow(BaseFlow):
         """Lê as opções. O motor chama de novo quando a configuração muda (interface): vale no próximo estado, sem
         reiniciar. Placar e contadores não são zerados."""
         g = lambda k, d: config.flow_get(self.name, k, d)
-        novo = getattr(self, "skill_xy", None) is not None
+        novo = hasattr(self, "combate")
         self.max_partidas = g("rodadas", 0)                 # 0 = sem limite
-        self.usar_skill = g("usar_skill_velocidade", True)
-        bt = config.CFG.get("botoes", {}).get(g("skill_botao", "baixa"), [1220, 815])
-        self.skill_xy = (int(bt[0]), int(bt[1]))
-        self.skill_atraso = float(g("skill_atraso_s", 2))  # espera depois de a skill ficar pronta (poupa chakra)
-        # em % do máximo (cada conta tem um chakra máximo diferente): abaixo disso não usa a skill de velocidade
-        self.chakra_pct = float(g("skill_chakra_minimo_pct", 35))
-        self.fugir = g("fugir_quando_selado", False)       # círculos no joystick enquanto selado com TARGET
+        if novo:
+            self.combate.recarregar()                       # skill, chakra mínimo (%), fuga: [fluxo.attack_mission] ou [batalha]
+        else:
+            self.combate = Combate(self.name, SAIDA)
         self.sair_s = g("sair_com_segundos", 5)
         self.min_jog = g("jogadores_minimos", 4)
         self.min_derrotas = g("derrotas_minimas_para_parar", 3)
         self.max_seguidas = g("derrotas_seguidas_para_parar", 4)    # 0 = desligado
         if novo:
-            log.info("Attack Mission: configuração recarregada (rodadas %s, skill %s, atraso %g s, chakra mín. %g%%, "
-                     "fuga %s, sair com %s s, derrotas %s / %s seguidas).", self.max_partidas or "sem limite",
-                     "sim" if self.usar_skill else "não", self.skill_atraso, self.chakra_pct,
-                     "sim" if self.fugir else "não", self.sair_s, self.min_derrotas, self.max_seguidas)
+            log.info("Attack Mission: configuração recarregada (rodadas %s, sair com %s s, derrotas %s / %s seguidas).",
+                     self.max_partidas or "sem limite", self.sair_s, self.min_derrotas, self.max_seguidas)
 
     # ------------------------------------------------------------------ shurikens (HUD, canto superior esquerdo)
     @staticmethod
@@ -139,6 +123,12 @@ class Flow(BaseFlow):
         if ctx.frame is not None:
             cv2.imwrite(str(p), ctx.frame)
         return p
+
+    @staticmethod
+    def _estrela1(f):
+        """Estrela do objetivo 'Eliminate all enemies on the battlefield' (Result, página 1): dourada = cumprido."""
+        h = cv2.cvtColor(f[348:384, 790:830], cv2.COLOR_BGR2HSV)
+        return float((((h[..., 0] > 12) & (h[..., 0] < 35) & (h[..., 1] > 120) & (h[..., 2] > 150)).mean())) > 0.2
 
     def _ler(self, ctx, roi=None, scale=1.0):
         return ocr.read(ctx.snap(), roi, scale)
@@ -538,132 +528,22 @@ class Flow(BaseFlow):
             ctx.control.sleep(1.5)
         return "sair_sala"
 
-    # ------------------------------------------------------------------ batalha
-    def _skill_pronta(self, f):
-        """Pronta = ícone sem a fatia cinza de recarga (menos de 14% cinza) e colorido (mais de 60% verde).
-        Medido em 18/12: pronta ~10% cinza / ~70% verde; recarregando 19-100% cinza."""
-        cx, cy = self.skill_xy
-        r = 44
-        crop = f[cy - r:cy + r, cx - r:cx + r]
-        if crop.shape[:2] != (2 * r, 2 * r):
-            return False
-        yy, xx = np.mgrid[:2 * r, :2 * r]
-        m = ((xx - r) ** 2 + (yy - r) ** 2) < r ** 2
-        hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
-        cinza = ((hsv[..., 1] < 60) & m).sum() / m.sum()
-        verde = ((hsv[..., 0] > 35) & (hsv[..., 0] < 95) & (hsv[..., 1] > 90) & m).sum() / m.sum()
-        return cinza < 0.14 and verde > 0.6
-
-    @staticmethod
-    def _chakra(f):
-        """Chakra em % do máximo (o '76 / 1996' embaixo da vida, canto superior esquerdo) ou None. Em %, porque o máximo
-        muda de conta para conta."""
-        # recorte maior em escala 2: testado em 13 prints de batalha, todos lidos certo ('1026/1996', '236/1996'...);
-        # recortes justos fazem o OCR repetir pedaços dos dígitos
-        ws = [w for w in ocr.read(f, (150, 10, 400, 110), 2.0) if 70 <= w.center[1] <= 115]
-        s = re.sub(r"[^\d/]", "", "".join(w.text for w in sorted(ws, key=lambda w: w.x)))
-        m = re.fullmatch(r"(\d{1,5})/(\d{3,5})", s)
-        if not m or int(m.group(1)) > int(m.group(2)) or int(m.group(2)) == 0:
-            return None
-        return 100.0 * int(m.group(1)) / int(m.group(2))
-
-    @staticmethod
-    def _selado(f):
-        """Selado = o ícone de efeito 'chakra selado' (hexágono roxo com X vermelho) na fileira embaixo da vida. A posição
-        na fileira muda com a quantidade de efeitos, então procura na fileira toda. Aprendido 18/12 em 2 selos reais
-        (template 0,96-1,0; X vermelho 0,42). Ícone fixo do jogo: vale para qualquer conta/personagem."""
-        # EXATAMENTE esse ícone (o usuário avisou: outros debuffs também são hexágonos, alguns com X). Três testes:
-        # 1) o ícone inteiro >= 0,90; 2) o DESENHO do miolo (chama de chakra) >= 0,90; 3) o X vermelho no canto.
-        # Medido 18/12: selos reais 0,96-1,0 / 1,00; outro hexágono roxo 0,52 / 0,43; olho roxo e punhos < 0,5.
-        m = find(f, "am_selo_status", 0.90, ROI_EFEITOS)
-        if not m:
-            return False
-        t = _template_selo()
-        c = f[m.y:m.y + t.shape[0], m.x:m.x + t.shape[1]]
-        if c.shape[:2] != t.shape[:2]:
-            return False
-        if float(cv2.matchTemplate(c[4:34, 4:32], t[8:30, 8:28], cv2.TM_CCOEFF_NORMED).max()) < 0.90:
-            return False
-        h = cv2.cvtColor(f[m.y + 20:m.y + 38, max(0, m.x - 4):m.x + 12], cv2.COLOR_BGR2HSV)
-        return float((((h[..., 0] < 10) | (h[..., 0] > 170)) & (h[..., 1] > 150) & (h[..., 2] > 150)).mean()) > 0.2
-
-    @staticmethod
-    def _target(f):
-        """'TARGET' vermelho no canto superior direito = um shinobi inimigo lutando com o nosso. Medido 18/12: ~0,3 com, 0 sem."""
-        h = cv2.cvtColor(f[78:112, 1285:1410], cv2.COLOR_BGR2HSV)
-        return float((((h[..., 0] < 8) | (h[..., 0] > 172)) & (h[..., 1] > 150) & (h[..., 2] > 150)).mean()) > 0.15
-
-    def _obs_reset(self):
-        self._poupando = False; self._fugindo = False
-        self._escuro_desde = None       # início do selo atual COM inimigo (TARGET); é o que dispara a fuga
-        self._selos = []; self._prints_selo = 0; self._target_s = 0.0; self._ult_obs = None; self._selo_desde = None
-
-    def _observa_selo(self, ctx, f, chakra):
-        """Registra selos (ícone de efeito) e quanto tempo houve um inimigo lutando (TARGET). A fuga (se ligada) usa
-        `_escuro_desde`: selado E com TARGET. Selado sem inimigo por perto não precisa fugir."""
-        agora = time.monotonic()
-        tg = self._target(f)
-        if tg and self._ult_obs is not None:
-            self._target_s += agora - self._ult_obs
-        self._ult_obs = agora
-        sel = self._selado(f)
-        if sel and self._selo_desde is None:
-            self._selo_desde = agora
-            if self._prints_selo < 3:
-                self._grava(ctx, "selado_com_target" if tg else "selado"); self._prints_selo += 1
-        elif not sel and self._selo_desde is not None:
-            dur = agora - self._selo_desde
-            self._selos.append(dur)
-            log.info("Selado por ~%.0f s%s.", dur, " (com inimigo)" if self._escuro_desde is not None else "")
-            self._selo_desde = None
-        perigo = sel and tg
-        if perigo and self._escuro_desde is None:
-            self._escuro_desde = agora
-        elif not perigo:
-            self._escuro_desde = None
-
+    # ------------------------------------------------------------------ batalha (skill/selo/fuga: nxb/combate.py)
     def state_battle(self, ctx):
         self.partidas += 1
         ctx.stats.inc("rounds_started")
-        log.info("Partida %d iniciada (Auto%s).", self.partidas,
-                 f" + skill de velocidade {self.skill_atraso:g} s depois de pronta" if self.usar_skill else "")
-        t0 = time.monotonic(); ult_modo = 0.0; sem_modo = 0; ult_skill = 0.0; pronta_desde = None
-        chakra = None; self._obs_reset()
+        log.info("Partida %d iniciada (Auto%s).", self.partidas, self.combate.descricao())
+        t0 = time.monotonic(); ult_modo = 0.0; sem_modo = 0
+        self.combate.reset()
         while time.monotonic() - t0 < 480:
             f = ctx.snap()
-            if self.usar_skill and time.monotonic() - ult_skill > 1.0:
-                if not self._skill_pronta(f):
-                    pronta_desde = None
-                elif pronta_desde is None:
-                    pronta_desde = time.monotonic()     # ficou pronta agora: espera o atraso (poupa chakra)
-                elif time.monotonic() - pronta_desde >= self.skill_atraso:
-                    if chakra is not None and chakra < self.chakra_pct:
-                        if not self._poupando:
-                            log.info("Chakra em %.0f%% (< %.0f%%): seguro a skill de velocidade.", chakra, self.chakra_pct)
-                            self._poupando = True; ctx.stats.inc("skill_poupada")
-                    else:
-                        # toque direto: a tela é a batalha (o ctx.click reconheceria a tela inteira a cada toque)
-                        ctx.ptr.click(*self.skill_xy); ctx.stats.inc("clicks")
-                        ult_skill = time.monotonic(); pronta_desde = None; self._poupando = False
-                        ctx.stats.inc("skill_usos")
             if find(f, "am_erro", 0.85, ROI_TITULO_T):
                 # popup de erro por cima da batalha: o 'Auto' continua legível embaixo, então o modo não denuncia (18/12)
                 return "erro_missao"
-            self._observa_selo(ctx, f, chakra)
-            if self.fugir and self._escuro_desde is not None and time.monotonic() - self._escuro_desde >= 1.0 \
-                    and time.monotonic() - self._escuro_desde < 20:
-                # selado com um inimigo (TARGET): uma volta no joystick (lado esquerdo inferior; qualquer ponto ali serve).
-                # Mexer sobrescreve o Auto; ao soltar, o Auto volta sozinho. Confere de novo a cada volta.
-                if not self._fugindo:
-                    log.info("Selado com TARGET: fujo em círculos até liberar."); ctx.stats.inc("fugas")
-                    self._fugindo = True
-                ctx.ptr.circle(*JOYSTICK, r=110, duration=1.2)
+            if self.combate.tick(ctx, f):       # skill de velocidade, observação de selo e fuga (nxb/combate.py)
                 continue
-            self._fugindo = False
             if time.monotonic() - ult_modo > 3.0:
                 ult_modo = time.monotonic()
-                c = self._chakra(f)
-                chakra = c if c is not None else chakra
                 modo = "".join(w.norm for w in ocr.read(f, MODE_ROI))
                 if modo in ("manual", "semiauto"):
                     log.info("Modo '%s': toco para chegar no Auto.", modo)
@@ -673,10 +553,7 @@ class Flow(BaseFlow):
                 else:
                     sem_modo += 1
                     if sem_modo >= 3:       # ~9 s sem o botão de modo: a batalha acabou
-                        log.info("Partida %d: TARGET (inimigo lutando) por %.0f s; selo provável %d vez(es) (%s s).",
-                                 self.partidas, self._target_s, len(self._selos),
-                                 ", ".join(f"{d:.0f}" for d in self._selos) or "-")
-                        ctx.stats.inc("selos", len(self._selos))
+                        self.combate.resumo(ctx, self.partidas)
                         return "result"
             ctx.control.sleep(0.4)
         self._grava(ctx, "batalha_longa")
@@ -684,7 +561,10 @@ class Flow(BaseFlow):
 
     # ------------------------------------------------------------------ resultado
     def state_result(self, ctx):
-        venceu = None; viu_result = False
+        # A tela de Result da derrota é parecida com a da vitória (visto em 18/12: o placar só dava vitória). Sinais:
+        #   estrela do 1º objetivo ("Eliminate all enemies") dourada na página 1, e "Win Bonus" com moedas/baús na página 2.
+        # Vitória exige os dois; se divergirem, conta derrota (parar é o lado seguro) e guarda os prints para aprender.
+        venceu = None; viu_result = False; estrela = None; bonus = False; pagina2 = False; valor_bonus = None
         end = time.monotonic() + 90
         while time.monotonic() < end:
             ws = self._ler(ctx); tudo = _txt(ws)
@@ -692,8 +572,17 @@ class Flow(BaseFlow):
                 if not viu_result:
                     self._grava(ctx, "result")
                 viu_result = True
-                if "winbonus" in tudo:
-                    venceu = True
+                if estrela is None and ("cleartime" in tudo or "objective" in tudo):
+                    estrela = self._estrela1(ctx.frame)
+                if "winbonus" in tudo or "shinobidefeat" in tudo:
+                    if not pagina2:
+                        pagina2 = True; self._grava(ctx, "result_bonus")
+                    bonus = bonus or "winbonus" in tudo
+                    wb = _acha(ws, "winbonus", 200, 300, 700, 480)
+                    if wb and valor_bonus is None:
+                        v = [w.text.strip() for w in ws if re.fullmatch(r"\d{1,7}", w.text.strip())
+                             and abs(w.center[1] - wb.center[1]) < 25 and w.center[0] < wb.center[0]]
+                        valor_bonus = v[0] if v else "?"
                 ctx.click(*TOUCH); ctx.control.sleep(2.0)
                 continue
             if not viu_result:
@@ -706,7 +595,12 @@ class Flow(BaseFlow):
         if not viu_result:
             self._grava(ctx, "sem_result")
             raise Unrecoverable("A batalha acabou mas não vi a tela de Result (print em logs/attack_mission). Não toquei.")
-        venceu = bool(venceu)
+        venceu = bool(bonus and estrela)
+        if bool(bonus) != bool(estrela):
+            log.warning("Result com sinais divergentes (Win Bonus=%s, estrela do 1º objetivo=%s): conto como derrota.",
+                        bonus, estrela)
+            self._grava(ctx, "result_divergente")
+        log.info("Result: Win Bonus=%s (valor %s), estrela do 1º objetivo=%s, página de recompensas=%s.", bonus, valor_bonus, estrela, pagina2)
         if venceu:
             self.wins += 1; self.seguidas = 0
         else:

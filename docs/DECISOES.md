@@ -33,3 +33,12 @@
 - Motor: o guard nunca sai do jogo com o cabeçalho visível; o fluxo pode dizer ao preflight que conhece a tela (`conhece_tela`).
   Trap: `[batalha] trap_toques_por_conferencia` (padrão 2; com 1 demorava a soltar) e só para de apertar com o ícone sumido
   por 0,4 s (ele pisca; antes saía no 1º quadro sem ele e apertava em rajadas separadas).
+
+## 18/12: comportamento de batalha compartilhado (`nxb/combate.py`)
+- Skill de velocidade (atraso, reserva de chakra em %), observação de selo/TARGET e fuga em círculos saíram do Attack Mission
+  e valem para toda missão (hoje: `attack_mission` e `repetir_fase`). Novo fluxo com batalha: `Combate(self.name, SAIDA)`,
+  `reset()` ao começar, `tick(ctx, f)` a cada quadro, `resumo()` ao acabar.
+- Configuração em `[batalha]` (vale para todos); `[fluxo.<nome>]` com a mesma chave vence só naquele fluxo.
+- `so_na_batalha=True` (repetir_fase) só age com o botão de pausa na tela (o laço também passa pelo Result/popups, e a skill
+  tocada ali seria um toque perdido). O Team Battle não tem esse botão e usa a checagem do modo Auto.
+- Result do Attack Mission: vitória = "Win Bonus" + estrela do 1º objetivo dourada; divergência conta derrota.

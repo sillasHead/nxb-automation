@@ -579,10 +579,15 @@ class Flow(BaseFlow):
                         pagina2 = True; self._grava(ctx, "result_bonus")
                     bonus = bonus or "winbonus" in tudo
                     wb = _acha(ws, "winbonus", 200, 300, 700, 480)
-                    if wb and valor_bonus is None:
-                        v = [w.text.strip() for w in ws if re.fullmatch(r"\d{1,7}", w.text.strip())
-                             and abs(w.center[1] - wb.center[1]) < 25 and w.center[0] < wb.center[0]]
-                        valor_bonus = v[0] if v else "?"
+                    if wb:
+                        # derrota (visto 18/12): "Win Bonus" continua na tela, mas com valor 0 e sem itens. O valor sobe na
+                        # animação da página, então vale o MAIOR lido em todos os quadros dela.
+                        # escala 2 só nessa linha: em escala 1 o OCR perde o '0' isolado (testado na tela de derrota)
+                        y0 = int(wb.center[1]) - 30
+                        v = [int(w.text.strip()) for w in ocr.read(ctx.frame, (40, y0, 380, 60), 2.0)
+                             if re.fullmatch(r"\d{1,7}", w.text.strip())]
+                        if v:
+                            valor_bonus = max(v + ([valor_bonus] if valor_bonus is not None else []))
                 ctx.click(*TOUCH); ctx.control.sleep(2.0)
                 continue
             if not viu_result:
@@ -595,6 +600,8 @@ class Flow(BaseFlow):
         if not viu_result:
             self._grava(ctx, "sem_result")
             raise Unrecoverable("A batalha acabou mas não vi a tela de Result (print em logs/attack_mission). Não toquei.")
+        if bonus and valor_bonus == 0:
+            bonus = False                       # rótulo presente mas valor 0 = derrota
         venceu = bool(bonus and estrela)
         if bool(bonus) != bool(estrela):
             log.warning("Result com sinais divergentes (Win Bonus=%s, estrela do 1º objetivo=%s): conto como derrota.",

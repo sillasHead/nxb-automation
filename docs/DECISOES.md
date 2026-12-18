@@ -41,4 +41,5 @@
 - Configuração em `[batalha]` (vale para todos); `[fluxo.<nome>]` com a mesma chave vence só naquele fluxo.
 - `so_na_batalha=True` (repetir_fase) só age com o botão de pausa na tela (o laço também passa pelo Result/popups, e a skill
   tocada ali seria um toque perdido). O Team Battle não tem esse botão e usa a checagem do modo Auto.
-- Result do Attack Mission: vitória = "Win Bonus" + estrela do 1º objetivo dourada; divergência conta derrota.
+- Result do Attack Mission: vitória = "Win Bonus" + estrela do 1º objetivo dourada; divergência conta derrota. Derrota vista (print do irmão, 18/12): a página 2 do Result mantém o rótulo
+  "Win Bonus" com valor 0 e sem itens, por isso só o texto não basta; o valor (maior lido na página, OCR em escala 2) tem de ser > 0.

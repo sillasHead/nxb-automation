@@ -9,5 +9,5 @@
 - [ ] `attack_mission` ao vivo: derrota, sair da sala com 5 s, "Unable to find a Squad", fechar o aviso do líder (visto, ainda não fechado pelo fluxo), 0 shurikens, efeito da fuga do selo (ela já disparou ao vivo).
 - [ ] Depois, conforme o usuário ensinar: Coleta (LP), Ryo Summon, eventos.
 - [ ] Irmão: conferir se o fluxo reconhece as telas no PC dele.
-- [ ] `attack_mission`: tela de derrota ainda sem amostra. O Result da derrota parece o da vitória; hoje vitória = "Win Bonus" + estrela do 1º objetivo dourada. Ao ver uma derrota, conferir `logs/attack_mission/*_result*.png` e ajustar o critério.
+- [ ] `attack_mission`: derrota já vista num print do irmão (Win Bonus = 0, sem itens); critério ajustado, falta ver ao vivo no fluxo (conferir a estrela do 1º objetivo numa derrota real).
 - [ ] `repetir_fase` ao vivo com o `Combate`: skill de velocidade, selo e fuga (ainda só testado offline; Team Battle já visto ao vivo).

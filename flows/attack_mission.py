@@ -424,11 +424,19 @@ class Flow(BaseFlow):
     def state_sala(self, ctx):
         """Espera a sala encher. O fim da contagem é ESTIMADO pelo relógio a partir das leituras confiáveis
         (a contagem perto do fim tem um dígito só, que o OCR quase nunca lê bem)."""
-        ultimo = None; fim = None; cand = None
+        ultimo = None; fim = None; cand = None; t_sala = time.monotonic()
         while True:
             ws = self._ler(ctx)
+            tudo = _txt(ws)
+            if "leaderleft" in tudo or "leftthemission" in tudo:
+                return "lider_saiu"
             if "chooseshinobi" not in _txt(ws, 300, 100, 1300, 180):
-                return "identify"           # começou (ou o líder saiu): decide pela tela
+                return "identify"           # começou: decide pela tela
+            if time.monotonic() - t_sala > 75:
+                # a contagem é ~45-50 s: passou muito disso, algo prende a sala (aviso que não conheço?). Sai e procura outra.
+                log.warning("Sala há mais de 75 s sem começar: saio e procuro outra equipe.")
+                self._grava(ctx, "sala_presa")
+                return "sair_sala"
             jog = sum(1 for w in ws if w.norm.startswith("pow") and w.center[1] > 600)
             seg = self._contagem(ctx)
             agora = time.monotonic()
@@ -447,9 +455,38 @@ class Flow(BaseFlow):
             if resta is not None and resta <= self.sair_s and jog < self.min_jog:
                 log.info("Sala com %d/4 a ~%.0f s do fim: saio e procuro outra equipe.", jog, resta)
                 ctx.stats.inc("saidas_sala")
-                ctx.click(*BACK); ctx.control.sleep(1.0)
-                return "identify"
+                return "sair_sala"
             ctx.control.sleep(0.3)
+
+    def state_sair_sala(self, ctx):
+        """Seta de voltar (sem confirmação nem custo). Confere que saiu; se algo cobre a tela, tenta Esc."""
+        for tentativa in range(3):
+            if tentativa == 0:
+                ctx.click(*BACK)
+            else:
+                ctx.ptr.key(win32con.VK_ESCAPE)
+            ctx.control.sleep(1.5)
+            if not find(ctx.snap(), "am_sala", 0.85, ROI_SALA_T):
+                return "identify"
+        return "identify"           # ainda na sala: identify reconhece e a sala tenta de novo (com a rede de 75 s)
+
+    def state_lider_saiu(self, ctx):
+        """'Squad Leader left the mission.' (balão sobre a sala, visto 18/12): toca no balão para fechar e volta à lista.
+        Se o balão não fechar, Esc (sai da sala)."""
+        log.info("O líder saiu da missão: fecho o aviso e procuro outra equipe.")
+        ctx.stats.inc("lider_saiu")
+        self._grava(ctx, "lider_saiu")
+        for tentativa in range(4):
+            ws = self._ler(ctx)
+            if not ("leaderleft" in _txt(ws) or "leftthemission" in _txt(ws)):
+                return "identify"
+            if tentativa < 2:
+                w = _acha(ws, "leaderleft") or _acha(ws, "squadleader") or _acha(ws, "leftthemission")
+                ctx.ptr.click(*(w.center if w else (800, 440))); ctx.stats.inc("clicks")   # texto do balão: não é botão
+            else:
+                ctx.ptr.key(win32con.VK_ESCAPE)
+            ctx.control.sleep(1.5)
+        return "sair_sala"
 
     # ------------------------------------------------------------------ batalha
     def _skill_pronta(self, f):

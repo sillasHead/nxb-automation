@@ -21,6 +21,8 @@
   Escurecer skills NÃO serve (recarga, falta de chakra e animações de jutsu também escurecem). "TARGET" vermelho no topo direito =
   inimigo lutando. Fuga (opcional, em teste): círculos no joystick (qualquer ponto do lado esquerdo inferior; mexer sobrescreve o
   Auto e ao soltar ele volta).
+- Líder saiu: balão "Squad Leader left the mission." por cima da sala (cobre um card e bloqueia a seta). Toca no texto do
+  balão; se não fechar, Esc. Rede: sala por mais de 75 s sem começar = sai e procura outra equipe.
 - Testes de 18/12: 11 partidas, 11 vitórias.
 - Paradas: derrotas > vitórias a partir de 3 derrotas, ou 4 derrotas seguidas (pega quebra no meio de execução longa).
 - Motor: o guard nunca sai do jogo com o cabeçalho visível; o fluxo pode dizer ao preflight que conhece a tela (`conhece_tela`).

@@ -15,6 +15,8 @@ de lá vale como verdade sobre o jogo final).
   Ticket/Insta-Achieve, "+" de Rations, Log out. Corações só com `ctx.allow={"hearts"}` dentro de um Flow; sem corações, ESPERAR.
 - Funcionar em segundo plano. Todo clique confirmado visualmente (`ctx.click`, nunca `ctx.ptr.click` ao explorar).
 - Nada é fixo: âncoras estáticas de UI (nunca personagem/banner/número); esperar por condição, nunca `sleep` fixo.
+- Funciona na conta de QUALQUER pessoa (o irmão também usa): limites relativos (% do máximo, comparação com a própria
+  partida), nunca números da conta (CP, HP, poder, quantidade de itens).
 
 ## Repositório e instalação
 https://github.com/sillasHead/nxb-automation (público). `setup.bat` instala, `run.bat <comando>` roda, `NxB.bat` abre a interface.
@@ -27,7 +29,7 @@ Pausar Ctrl+Alt+P, parar Ctrl+Alt+S. Coordenadas sempre canônicas 1600x900.
 ## Mapa do código
 Motor: `nxb/window` `capture` `inputs` `vision` `ocr` `engine` (Ctx/Flow) `guard` `recovery` `nav` `control` `runstate` `safety`
 `results` `limpeza` `gui` `hud` (corações). Telas: `nxb/screens.py` (prefixo `of_` = aprendidas na final). Fluxos: `flows/repetir_fase`
-(Battle 4 pelo Try Again) e `flows/start` (abrir o jogo; vem da beta, ainda não validado na final). Configuração: `config.toml` +
+(Battle 4 pelo Try Again), `flows/attack_mission` (Team Battle) e `flows/start` (abrir o jogo; vem da beta, ainda não validado na final). Configuração: `config.toml` +
 `config.local.toml`. Módulos da beta sem fluxo hoje, guardados para portar: `rotas`, `summon_items`, `drop_items`.
 
 ## Telas e templates

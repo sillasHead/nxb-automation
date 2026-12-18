@@ -84,4 +84,19 @@ usar_dash_final = false          # EXPERIMENTAL: ligar junto com dash_reposicion
 dash_botao = "baixa"             # dash para frente
 
 [fluxo.repetir_fase]        # jogo oficial: repete a Battle 4 (Naruto's Return)
-rodadas = 15
+rodadas = 50
+
+[fluxo.attack_mission]      # jogo oficial: Attack Mission > Team Battle (gasta só shurikens verdes)
+rodadas = 0                      # partidas (0 = sem limite)
+usar_skill_velocidade = true     # toca a skill de velocidade sempre que ela estiver pronta
+skill_botao = "baixa"            # posição da skill ([botoes]): alta / meio / baixa
+skill_atraso_s = 2               # depois que a skill fica pronta, espera N s antes de usar (poupa chakra); 0 = na hora
+skill_chakra_minimo_pct = 35     # com chakra (CP) abaixo deste % do máximo, não usa a skill (vale para qualquer conta)
+fugir_quando_selado = false      # selado com um inimigo (TARGET): círculos no joystick até liberar (em teste)
+sair_com_segundos = 5            # sala sem gente suficiente faltando N s: sai e procura outra equipe
+jogadores_minimos = 4            # jogadores na sala para ficar
+derrotas_minimas_para_parar = 3  # para quando as derrotas passam das vitórias, a partir de N derrotas
+
+[batalha]
+soltar_trap = true            # preso em trap (melee vira a boca de armadilha): solta com a barra de espaço / toque rápido, em qualquer fluxo
+trap_toques_por_conferencia = 2   # toques seguidos antes de conferir se ainda está preso (mais = sai mais rápido)

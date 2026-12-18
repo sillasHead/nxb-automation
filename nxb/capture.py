@@ -26,15 +26,17 @@ def content_rect(img) -> tuple:
         while top < extra and img[top].max() < 12: top += 1
         bot = 0
         while bot < extra - top and img[h - 1 - bot].max() < 12: bot += 1
-        y0 = top if top + bot >= extra - 1 else extra // 2   # não deu para medir: centraliza
-        return 0, min(y0, extra), w, ch
+        if top + bot < extra - 1:             # sem faixas pretas: o jogo preenche (esticado) toda a área; usa tudo e normaliza
+            return 0, 0, w, h
+        return 0, min(top, extra), w, ch
     cw = round(h * ratio); extra = w - cw    # sobra largura: faixas nas laterais
     left = 0
     while left < extra and img[:, left].max() < 12: left += 1
     right = 0
     while right < extra - left and img[:, w - 1 - right].max() < 12: right += 1
-    x0 = left if left + right >= extra - 1 else extra // 2
-    return min(x0, extra), 0, cw, h
+    if left + right < extra - 1:
+        return 0, 0, w, h
+    return min(left, extra), 0, cw, h
 
 
 class Capture:

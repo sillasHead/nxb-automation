@@ -73,6 +73,7 @@ class Flow(BaseFlow):
         self.idx = min(max(config.flow_get(self.name, "alvo_inicial", 0), 0), len(self.alvos) - 1)   # 0 = primeiro alvo
         self.rounds = config.flow_get(self.name, "rodadas_feitas", 0)   # rodadas já feitas no primeiro alvo (retomada)
         self.hearts = None          # sabido (lido ou descontado); None = preciso ler na lista
+        self.hearts_max = None      # máximo de corações lido no HUD (ex.: 44)
         self.counted = True
         self.clears_alvo = 0        # varredura: clears já feitos nesta fase (para o limite)
         self.aba_selecionada = None  # varredura: aba que está aberta na lista (clica só ao trocar)
@@ -96,8 +97,12 @@ class Flow(BaseFlow):
             return False
         texto = "".join(w.norm for w in ocr.read(snap, ESTOQUE_PERG) + ocr.read(snap, ESTOQUE_LP)).lower().replace(" ", "")
         if "shrine" not in texto and "stockpiled" not in texto:
-            return False
-        log.info("Popup 'Confirm LP Acceptance' (estoque): aceito (restaura corações do estoque).")
+            raise Unrecoverable("Popup 'Confirm LP Acceptance' que não é o do estoque do Shrine. Não toquei (não gasto shinobite).")
+        # Primeiro número da linha 'Stockpiled LP' = estoque disponível (ex.: 726 -> 689). Zerado/ilegível: não gasta.
+        lp = [w.norm for w in ocr.read(snap, ESTOQUE_LP) if w.norm.isdigit()]
+        if not lp or int(lp[0]) == 0:
+            raise Unrecoverable("O estoque do Shrine acabou (ou não foi lido). Não gasto shinobite; parei.")
+        log.info("Popup 'Confirm LP Acceptance' (estoque: %s LP): aceito (restaura corações do estoque).", lp[0])
         ctx.allow = {"hearts"}
         try:
             ctx.click(*BTN_ESTOQUE_YES); ctx.control.sleep(2.0)
@@ -206,10 +211,11 @@ class Flow(BaseFlow):
         return "stage"
 
     def _read_hearts(self, ctx):
-        have, _ = read_hearts(ctx)
+        have, maxh = read_hearts(ctx)
         if have is None:
             raise RuntimeError("Não consegui ler os corações no topo da tela.")
         self.hearts = have
+        self.hearts_max = maxh
         return have
 
     def state_stage(self, ctx):
@@ -217,11 +223,9 @@ class Flow(BaseFlow):
             return "finish"
         name = "".join(w.norm for w in ocr.read(ctx.snap(), BATTLE_NAME)).replace(" ", "")
         if self.alvo["nome"] is None:            # modo "selecionada": a fase aberta vira o alvo
-            m = re.search(r"battle\d", name)
-            if not m:
-                raise Unrecoverable(f"Não reconheci a fase aberta (li '{name}'). Abra a fase e tente de novo. Não toquei.")
-            self.alvo["nome"] = m.group(0)
-            self.alvo["tag"] = f"fase selecionada ({m.group(0)})"
+            m = re.search(r"battle\d", name)        # Battle N tem nome; outros tipos de fase (missões etc.) seguem sem nome
+            self.alvo["nome"] = m.group(0) if m else ""
+            self.alvo["tag"] = f"fase selecionada ({m.group(0)})" if m else "fase selecionada"
             log.info("Fase selecionada: %s.", self.alvo["tag"])
         if self.alvo["nome"] not in name:
             # outra fase aberta (sobra de execução anterior): volto à lista pela seta (só navegação, nada é gasto)
@@ -244,6 +248,9 @@ class Flow(BaseFlow):
         if self._done():
             return "finish"
         if self._read_hearts(ctx) < COST:
+            # corações insuficientes: tenta o OK; se o jogo pedir o estoque do Shrine, aceita. Sem popup, volta.
+            if self._spend(ctx, BTN_OK, "of_squad", tentar_sem_popup=True):
+                return "wait_battle"
             ctx.click_and_confirm(*BACK, lambda c: c.screen() != "of_squad", timeout=6)
             return "identify"
         return self._spend(ctx, BTN_OK, "of_squad")
@@ -253,24 +260,39 @@ class Flow(BaseFlow):
             if not ctx.click_and_confirm(*BTN_YES, lambda c: c.screen() != "of_confirm", timeout=8):
                 raise RuntimeError("O 'Yes' do Confirm Mission não respondeu.")
             return "finish"
-        if self.hearts is None or self.hearts < COST:
-            if not ctx.click_and_confirm(*BTN_YES, lambda c: c.screen() != "of_confirm", timeout=8):
-                raise RuntimeError("O 'Yes' do Confirm Mission não respondeu.")
-            ctx.control.sleep(2.0)
-            return "identify"
-        return self._spend(ctx, BTN_TRY, "of_confirm")
+        # Esta tela não mostra os corações no topo: não lê. Toca o Try Again; se faltar corações, o jogo pede o
+        # estoque do Shrine (aceito pelo _spend). Sem popup de estoque, sai da missão, mas só se ainda for esta tela.
+        if self._spend(ctx, BTN_TRY, "of_confirm", tentar_sem_popup=True):
+            return "wait_battle"
+        if ctx.screen() != "of_confirm":
+            raise Unrecoverable("Apareceu um popup que não é o do estoque depois do Try Again. Não toquei (não gasto gema).")
+        if not ctx.click_and_confirm(*BTN_YES, lambda c: c.screen() != "of_confirm", timeout=8):
+            raise RuntimeError("O 'Yes' do Confirm Mission não respondeu.")
+        ctx.control.sleep(2.0)
+        return "identify"
 
-    def _spend(self, ctx, button, screen):
-        """Único ponto que gasta corações. Um toque só confirmado pela saída da tela."""
-        ctx.allow = {"hearts"}
-        try:
-            ok = ctx.click_and_confirm(*button, lambda c: c.screen() != screen, timeout=8)
-        finally:
-            ctx.allow = set()
-        if not ok:
-            raise RuntimeError("O botão que inicia a batalha não respondeu.")
-        self.hearts -= COST
-        ctx.stats["coracoes"] = self.hearts
+    def _spend(self, ctx, button, screen, tentar_sem_popup=False):
+        """Único ponto que gasta corações (ou o estoque do Shrine, quando o jogo pede por falta de corações).
+        Um toque só confirmado pela saída da tela; se aparecer o popup do estoque, aceita e toca de novo.
+        tentar_sem_popup: sem popup de estoque, não é erro: devolve False (quem chama decide)."""
+        for tentativa in range(3):
+            ctx.allow = {"hearts"}
+            try:
+                ok = ctx.click_and_confirm(*button, lambda c: c.screen() != screen, timeout=8)
+            finally:
+                ctx.allow = set()
+            if ok:
+                break
+            if not self._popup_estoque(ctx):      # aceito: self.hearts volta a None (relido na lista)
+                if tentar_sem_popup:
+                    return False
+                raise RuntimeError("O botão que inicia a batalha não respondeu.")
+        else:
+            raise RuntimeError("O estoque do Shrine não liberou a batalha em 3 tentativas.")
+        if self.hearts is not None:
+            self.hearts -= COST
+            # painel: mesmo formato do hud.py ("10/44"); número puro quebrava a interface
+            ctx.stats["coracoes"] = f"{self.hearts}/{self.hearts_max}" if self.hearts_max else str(self.hearts)
         return "wait_battle"
 
     def state_wait_battle(self, ctx):
@@ -278,12 +300,14 @@ class Flow(BaseFlow):
         while time.monotonic() < end:
             if self._popup_estoque(ctx):
                 continue
-            if ctx.screen() == "of_battle":
+            # tela de batalha: as 2 âncoras, ou só o botão de pausa (as âncoras da câmera podem sumir sob efeitos/intro)
+            if ctx.screen() == "of_battle" or find(ctx.frame, "of_battle_pause", 0.8, (1450, 180, 150, 140)):
                 self.rounds += 1; self.counted = False
                 ctx.stats.inc("rounds_started")
                 log.info("%s: rodada %d/%d iniciada (corações restantes: %s).", self.alvo["tag"], self.rounds, self.max_rounds, self.hearts)
                 return "battle"
             ctx.control.sleep(1.0)
+        ctx.failure_shot("repetir_fase_wait_battle", sub="unknown")
         raise Unrecoverable("A batalha não começou em 90 s (print em logs/unknown). Não toco em mais nada.")
 
     def _ensure_auto(self, ctx):
@@ -295,14 +319,17 @@ class Flow(BaseFlow):
             ctx.click(*BTN_MODE); ctx.control.sleep(1.5)
 
     def state_battle(self, ctx):
-        t0 = time.monotonic(); checked = 0.0
+        t0 = time.monotonic(); checked = 0.0; last_screen = 0.0
         while time.monotonic() - t0 < 420:
-            scr = ctx.screen()
-            if scr in ("of_result", "of_level_up", "of_confirm", "of_ninja_way", "stage_list"):
-                return "identify"      # o jogo pode pular o resultado e voltar direto à lista
-            if scr == "of_battle" and time.monotonic() - checked > 10:
-                self._ensure_auto(ctx); checked = time.monotonic()
-            ctx.control.sleep(2.0)
+            ctx.snap()          # já solta trap sozinho (nxb/engine.py: Ctx._soltar_trap)
+            if time.monotonic() - last_screen >= 2.0:
+                last_screen = time.monotonic()
+                scr = ctx.screen()
+                if scr in ("of_result", "of_level_up", "of_confirm", "of_ninja_way", "stage_list"):
+                    return "identify"      # o jogo pode pular o resultado e voltar direto à lista
+                if scr == "of_battle" and time.monotonic() - checked > 10:
+                    self._ensure_auto(ctx); checked = time.monotonic()
+            ctx.control.sleep(0.25)
         raise Unrecoverable("Batalha há mais de 7 min sem chegar ao resultado.")
 
     def state_result(self, ctx):

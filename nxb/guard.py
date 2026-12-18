@@ -96,6 +96,11 @@ def ensure_game(ctx) -> str | None:
             go_home(ctx); return ctx.screen()
         except NavError as e:
             log.warning("Não consegui voltar pelo menu do jogo (%s).", e)
+    # 18/12: com o jogo aberto numa tela não ensinada (lista do Attack Mission), o go_home falhou e o script concluiu
+    # "outro app na frente", saiu do jogo e o reabriu. Com o cabeçalho do jogo visível, NUNCA sair do jogo daqui.
+    if in_game_ui(ctx.snap()):
+        log.info("Tela desconhecida, mas é do jogo (cabeçalho visível): fico no jogo.")
+        return ctx.screen()
     game_in_front(ctx)                 # se o NxB está aberto, toca no card dele (volta ao jogo mesmo que outro app estivesse na frente)
     if not (in_bs_home(ctx.snap()) or in_recents(ctx.frame)):
         # Continuamos dentro de um app: NUNCA ir para a Home daqui. 12/12: um bônus de login não reconhecido foi tomado como

@@ -8,3 +8,19 @@
 - Modo de batalha tem três estados (usuário): Manual, Semi-Auto (só golpe), Auto (golpe + skills). Exigir texto exatamente "auto".
 - Execução de 15/12: 15 partidas (2 à mão + 13 pelo fluxo), ~30 min para as 13. As "DERROTA" do log dessa execução eram vitórias
   (a área do "Acquired EXP" estava errada; corrigida).
+
+## 18/12: Attack Mission > Team Battle (`flows/attack_mission.py`)
+- Caminho: home > Mission (1345,350) > Regular > card "Assault the Fortresses" > aba Team Battle > botão Team Battle > lista.
+- Lista: até **8** equipes (2 colunas x 4 linhas). Entra na de menor bracelete com vaga. "Caution" Yes = 1 shuriken verde
+  (5 no HUD, recarga ~2,5 min mostrada acima). Falhar ao entrar ou sair da sala não gasta. Sala: seta volta na hora, sem custo.
+- Yes: tocado no quadro em que o título "Caution" aparece (template, ~1 s após tocar na equipe). Toque cego NÃO: com 8 equipes a
+  posição do Yes cai no card da 4ª linha. Shurikens contados antes (0 = espera a recarga; popup de compra = recusa).
+- Batalha: Auto; skill de velocidade quando pronta + `skill_atraso_s`, só com chakra >= `skill_chakra_minimo_pct` (% do máximo:
+  vale para qualquer conta). Result: "Win Bonus" = vitória.
+- Selo: ícone de efeito "chakra selado" (hexágono roxo com X vermelho) na fileira embaixo da vida; o círculo escuro fica nos pés.
+  Escurecer skills NÃO serve (recarga, falta de chakra e animações de jutsu também escurecem). "TARGET" vermelho no topo direito =
+  inimigo lutando. Fuga (opcional, em teste): círculos no joystick (qualquer ponto do lado esquerdo inferior; mexer sobrescreve o
+  Auto e ao soltar ele volta).
+- Testes de 18/12: 11 partidas, 11 vitórias.
+- Motor: o guard nunca sai do jogo com o cabeçalho visível; o fluxo pode dizer ao preflight que conhece a tela (`conhece_tela`).
+  Trap: `[batalha] trap_toques_por_conferencia` (padrão 2; com 1 demorava a soltar).

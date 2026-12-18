@@ -24,7 +24,11 @@ def setup_logging(verbose=False):
     fmt = logging.Formatter("%(asctime)s %(levelname)-7s %(message)s", "%H:%M:%S")
     root = logging.getLogger("nxb"); root.setLevel(logging.DEBUG if verbose else logging.INFO)
     root.handlers.clear()
-    for h in (logging.StreamHandler(), logging.FileHandler(ROOT / "logs" / "nxb.log", encoding="utf-8")):
+    for stream in (sys.stdout, sys.stderr):      # console cp1252 quebrava os acentos no farm_console.log
+        try: stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception: pass
+    from logging.handlers import RotatingFileHandler   # nxb.log chegava a 7 MB+ sem parar de crescer
+    for h in (logging.StreamHandler(), RotatingFileHandler(ROOT / "logs" / "nxb.log", maxBytes=2_000_000, backupCount=2, encoding="utf-8")):
         h.setFormatter(fmt); root.addHandler(h)
 
 
@@ -81,7 +85,51 @@ class Ctx:
             from .screens import in_bs_home, in_recents
             if in_bs_home(self.frame) or in_recents(self.frame):
                 raise GameLeft("O jogo saiu do primeiro plano (crash/fechamento?): Home/recentes do BlueStacks visível.")
+        self._soltar_trap()          # vale para QUALQUER fluxo: toda captura confere se o melee virou o ícone de trap
         return self.frame
+
+    TRAP_ROI = (1300, 620, 300, 280)   # botão de melee (canto inferior direito)
+
+    def _soltar_trap(self):
+        """Preso em trap: o botão de melee vira a boca de armadilha (template of_battle_trap). Aperta a barra de espaço (melee
+        mapeado no BlueStacks, por PostMessage) ou, se o jogo a ignorar, toca rápido no ícone, até ele sumir. Só age enquanto o
+        ícone É visto no frame mais recente; teto de 15 s. Desligável: config [batalha] soltar_trap = false."""
+        if getattr(self, "_trap_busy", False) or not config.CFG.get("batalha", {}).get("soltar_trap", True):
+            return
+        m = find(self.frame, "of_battle_trap", 0.75, self.TRAP_ROI)
+        if not m:
+            return
+        self._trap_busy = True
+        try:
+            now = time.monotonic()
+            if now - getattr(self, "_trap_log", 0) > 20:      # uma linha por episódio, sem inundar o log
+                log.info("Preso em trap: solto (barra de espaço ou toque rápido no melee).")
+            self._trap_log = now
+            self.stats.inc("traps")
+            self.ptr._post(0x0200, 0, *m.center)              # hover uma vez; os toques seguintes não precisam
+            usar_tecla = getattr(self, "_tecla_ok", None) is not False
+            # toques seguidos antes de conferir de novo (o usuário viu, 18/12: com 1 por conferência demora; com o dobro sai
+            # de primeira). Configurável: [batalha] trap_toques_por_conferencia
+            n = max(1, int(config.CFG.get("batalha", {}).get("trap_toques_por_conferencia", 2)))
+            t_tecla = end = time.monotonic(); end += 15
+            while m and time.monotonic() < end:
+                for _ in range(n):
+                    if usar_tecla:
+                        self.ptr.key(0x20)
+                    else:
+                        self.ptr.tap(*m.center)
+                    self.stats.inc("clicks")
+                if usar_tecla and time.monotonic() - t_tecla > 1.5:
+                    usar_tecla = False; self._tecla_ok = False
+                    log.info("Barra de espaço (PostMessage) não soltou da trap: passo ao toque rápido.")
+                m = find(self.snap(), "of_battle_trap", 0.75, self.TRAP_ROI)
+            if not m and usar_tecla and getattr(self, "_tecla_ok", None) is None:
+                self._tecla_ok = True
+                log.info("Barra de espaço (PostMessage) soltou da trap: passo a usá-la.")
+            if m:
+                log.info("Trap ainda ativa após 15 s; sigo o fluxo.")
+        finally:
+            self._trap_busy = False
 
     def find(self, template, threshold=0.9, roi=None) -> Match | None:
         return find(self.snap(), template, threshold, roi)
@@ -379,6 +427,9 @@ def run_flow(flow: Flow, premium=False, hotkeys=True) -> int:
         log.info("Iniciado '%s'. Ctrl+Alt+P pausa/retoma, Ctrl+Alt+S para.", flow.name)
         while True:
             try:
+                # O fluxo pode reconhecer telas próprias (por texto) que o screens.py não conhece: aí não navega nada.
+                if getattr(flow, "conhece_tela", None) and flow.conhece_tela(ctx):
+                    scr = "(reconhecida pelo fluxo)"; break
                 scr = ensure_game(ctx); break
             except UserInterfered:     # o usuário mexeu durante a abertura: já esperou; reconhece a tela de novo
                 pass

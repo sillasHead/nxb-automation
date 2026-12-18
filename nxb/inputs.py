@@ -55,6 +55,27 @@ class Pointer:
         self._post(win32con.WM_LBUTTONUP, 0, x, y)
         self._down = None
 
+    def tap(self, x: float, y: float, hold: float = 0.025):
+        """Toque RÁPIDO (sem o 'hover' de 0,12-0,25 s do click): para martelar um botão já visível em batalha (ex.: soltar de trap).
+        Não usar em menus/launcher (lá o hover é necessário)."""
+        self._last = time.monotonic()
+        x += random.randint(-self.jitter, self.jitter)
+        y += random.randint(-self.jitter, self.jitter)
+        self._post(win32con.WM_LBUTTONDOWN, win32con.MK_LBUTTON, x, y)
+        self._down = (x, y)
+        time.sleep(hold)
+        self._post(win32con.WM_LBUTTONUP, 0, x, y)
+        self._down = None
+
+    def key(self, vk: int, hold: float = 0.02):
+        """Tecla por PostMessage (WM_KEYDOWN/UP) no HD-Player: sem foco real, sem mexer no teclado do usuário.
+        O BlueStacks pode ignorar (mapeamento de teclas dele costuma ler entrada real): quem usa confere o efeito."""
+        sc = win32api.MapVirtualKey(vk, 0)
+        for hwnd in (self.win.input,):
+            win32gui.PostMessage(hwnd, win32con.WM_KEYDOWN, vk, 1 | (sc << 16))
+            time.sleep(hold)
+            win32gui.PostMessage(hwnd, win32con.WM_KEYUP, vk, 1 | (sc << 16) | (1 << 30) | (1 << 31))
+
     def release(self):
         """Solta um toque pressionado (ex.: Ctrl+C no meio de um arrasto), para o jogo não ficar com o dedo "preso"."""
         if self._down:

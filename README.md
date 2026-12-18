@@ -22,7 +22,7 @@ un.bat` (ou dê dois cliques nos arquivos pelo Explorer).
   "PRECISA DE VOCÊ" = o script parou por algo que exige você (o motivo aparece nela e no log).
 - **Repetir a Battle 4** (versão final do jogo): abra a Ninja Way Mission (Naruto's Return), deixe o jogo ali e inicie. Repete a fase
   em Auto pelo botão "Try Again" (3 corações por rodada); sem corações, espera recuperarem.
-- Os fluxos da versão beta foram retirados; serão refeitos para a versão final aos poucos.
+- Fluxos da versão final: **Repetir fase** (Ninja Way Mission) e **Attack Mission (Team Battle)**. Os da beta foram retirados.
 - **`run.bat`** (dois cliques) — **menu no terminal** (alternativa): escolha o fluxo com as setas ↑/↓ e Enter.
 - `run.bat doctor` — confere se tudo está ok.
 - `run.bat start` — leva o jogo até a tela inicial.

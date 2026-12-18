@@ -19,7 +19,11 @@ LOG_FILE = LOGS / "nxb.log"
 LOCAL = ROOT / "config.local.toml"
 GUI_PREFS = LOGS / "gui.json"
 
-STATE_PT = {"identify": "reconhecendo a tela", "boot": "abrindo o jogo", "to_roundup": "indo à Roundup Mission",
+STATE_PT = {"identify": "reconhecendo a tela", "boot": "abrindo o jogo",
+            "lista": "escolhendo equipe", "caution": "confirmando (Caution)", "aguarda_entrada": "entrando na equipe",
+            "nao_entrou": "equipe cheia: tentando outra", "sala": "na sala (esperando jogadores)", "sem_squad": "sem equipes",
+            "sem_shuriken": "esperando shurikens recarregarem", "recusa": "recusando popup de compra",
+            "missions": "menu Mission", "aba": "aba Team Battle", "team": "abrindo a lista", "home": "tela inicial", "to_roundup": "indo à Roundup Mission",
             "stage": "escolhendo o estágio", "squad": "seleção de squad", "squad_back": "voltando à lista",
             "wait_battle_start": "carregando a batalha", "battle": "em batalha", "after_battle": "fim da batalha",
             "result": "tela de resultado", "no_hearts": "sem corações (esperando)", "restore_lp": "coletando LP armazenado",
@@ -46,6 +50,8 @@ SETTINGS = [
     ("Botão dessa skill", "perfil", "skill_inicio_botao", "choice", ("alta", "meio", "baixa")),
     ("Destravar se o personagem ficar parado por (s)", "farm", "auto_parado_segundos", int, (3, 60)),
     ("Destravar se nada progredir na batalha por (s)", "farm", "sem_progresso_segundos", int, (10, 120)),
+    ("Soltar sozinho quando o personagem ficar preso numa trap (barra de espaço = melee)", "batalha", "soltar_trap", bool, None),
+    ("Toques seguidos para soltar da trap antes de conferir de novo", "batalha", "trap_toques_por_conferencia", int, (1, 6)),
     ("Dash (experimental)", None, None, "header", None),
     ("Usar o dash antes do andar final", "perfil", "usar_dash_final", bool, None),
     ("Botão do dash", "perfil", "dash_botao", "choice", ("alta", "meio", "baixa")),
@@ -62,6 +68,15 @@ SETTINGS = [
     ("Apagar imagens com mais de N dias (0 = não apagar por data)", "limpeza", "dias", int, (0, 365)),
     ("Tamanho máximo das imagens em logs/, em MB (0 = sem limite)", "limpeza", "max_mb", int, (0, 100000)),
     ("Bipe quando parar por algo que precisa de mim", "aviso", "bipe_ao_parar", bool, None),
+    ("Attack Mission (Team Battle)", None, None, "header", None),
+    ("Usar a skill de velocidade sempre que estiver pronta", "fluxo.attack_mission", "usar_skill_velocidade", bool, None),
+    ("Botão da skill de velocidade", "fluxo.attack_mission", "skill_botao", "choice", ("alta", "meio", "baixa")),
+    ("Esperar N s depois que a skill fica pronta (poupa chakra)", "fluxo.attack_mission", "skill_atraso_s", int, (0, 10)),
+    ("Não usar a skill com chakra (CP) abaixo de N% do máximo", "fluxo.attack_mission", "skill_chakra_minimo_pct", int, (0, 100)),
+    ("Fugir em círculos quando selado com inimigo (em teste)", "fluxo.attack_mission", "fugir_quando_selado", bool, None),
+    ("Sair da sala se faltar gente a N segundos do fim", "fluxo.attack_mission", "sair_com_segundos", int, (0, 30)),
+    ("Jogadores na sala para ficar", "fluxo.attack_mission", "jogadores_minimos", int, (2, 4)),
+    ("Parar quando derrotas > vitórias, a partir de N derrotas", "fluxo.attack_mission", "derrotas_minimas_para_parar", int, (1, 20)),
     ("Farm alternado (Shura EX + Estágio 4)", None, None, "header", None),
     ("Ryo Summon 10x", None, None, "header", None),
 ]
@@ -838,7 +853,7 @@ class App:
         f["rounds"].config(text=f"{n} de {mx}" if mx else str(n))
         w, l = s.get("wins", 0), s.get("losses", 0)
         f["wl"].config(text=f"{w} / {l}" + (f"  ({100 * w // (w + l)}%)" if w + l else ""))
-        f["hearts"].config(text=s.get("coracoes", "—") + (f"  ·  bilhetes {s['bilhetes']}" if "bilhetes" in s else ""))
+        f["hearts"].config(text=str(s.get("coracoes", "—")) + (f"  ·  bilhetes {s['bilhetes']}" if "bilhetes" in s else ""))
         f["mode"].config(text=s.get("modo", "—"))
         f["stock"].config(text=str(s.get("estoque_ultimo", "—")))
         drop = s.get("drop_total")

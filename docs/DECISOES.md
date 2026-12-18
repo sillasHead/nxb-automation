@@ -23,4 +23,5 @@
   Auto e ao soltar ele volta).
 - Testes de 18/12: 11 partidas, 11 vitórias.
 - Motor: o guard nunca sai do jogo com o cabeçalho visível; o fluxo pode dizer ao preflight que conhece a tela (`conhece_tela`).
-  Trap: `[batalha] trap_toques_por_conferencia` (padrão 2; com 1 demorava a soltar).
+  Trap: `[batalha] trap_toques_por_conferencia` (padrão 2; com 1 demorava a soltar) e só para de apertar com o ícone sumido
+  por 0,4 s (ele pisca; antes saía no 1º quadro sem ele e apertava em rajadas separadas).

@@ -112,17 +112,27 @@ class Ctx:
             # de primeira). Configurável: [batalha] trap_toques_por_conferencia
             n = max(1, int(config.CFG.get("batalha", {}).get("trap_toques_por_conferencia", 2)))
             t_tecla = end = time.monotonic(); end += 15
-            while m and time.monotonic() < end:
+            centro = m.center; sumiu = None
+            # Só sai depois de o ícone ficar SUMIDO por 0,4 s seguidos, sem parar de apertar. Antes saía no 1º quadro sem o ícone
+            # (ele pisca na animação): o fluxo voltava às leituras dele (~1,5 s) e a trap era apertada em rajadas separadas
+            # (visto pelo usuário em 18/12).
+            while time.monotonic() < end:
                 for _ in range(n):
                     if usar_tecla:
                         self.ptr.key(0x20)
                     else:
-                        self.ptr.tap(*m.center)
+                        self.ptr.tap(*centro)
                     self.stats.inc("clicks")
                 if usar_tecla and time.monotonic() - t_tecla > 1.5:
                     usar_tecla = False; self._tecla_ok = False
                     log.info("Barra de espaço (PostMessage) não soltou da trap: passo ao toque rápido.")
                 m = find(self.snap(), "of_battle_trap", 0.75, self.TRAP_ROI)
+                if m:
+                    centro = m.center; sumiu = None
+                elif sumiu is None:
+                    sumiu = time.monotonic()
+                elif time.monotonic() - sumiu >= 0.4:
+                    break
             if not m and usar_tecla and getattr(self, "_tecla_ok", None) is None:
                 self._tecla_ok = True
                 log.info("Barra de espaço (PostMessage) soltou da trap: passo a usá-la.")
